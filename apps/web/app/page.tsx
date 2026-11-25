@@ -16,6 +16,9 @@ interface Resumen {
   totalAportes: number;
   totalCompras: number;
   saldo: number;
+  solicitudesPendientes: number;
+  entregas: number;
+  personasBeneficiadas: number;
 }
 
 export default function Tablero() {
@@ -37,6 +40,9 @@ export default function Tablero() {
   const tarjetas = resumen
     ? [
         { t: 'Kg recibidos', v: num(resumen.kgRecibidos), href: '/donaciones' },
+        { t: 'Personas beneficiadas', v: num(resumen.personasBeneficiadas), href: '/entregas' },
+        { t: 'Solicitudes por atender', v: num(resumen.solicitudesPendientes), href: '/solicitudes' },
+        { t: 'Entregas realizadas', v: num(resumen.entregas), href: '/entregas' },
         { t: 'Donaciones', v: num(resumen.donaciones), href: '/donaciones' },
         { t: 'Lotes con stock', v: num(resumen.lotesActivos), href: '/lotes' },
         { t: 'Donantes activos', v: num(resumen.donantes), href: '/donantes' },

@@ -36,8 +36,10 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
     ],
   },
   {
-    grupo: 'Beneficiarios',
+    grupo: 'Beneficiarios y entregas',
     items: [
+      { href: '/solicitudes', texto: 'Solicitudes', roles: ['administrador', 'coordinador', 'voluntario', 'organizacion'] },
+      { href: '/entregas', texto: 'Entregas', roles: BODEGA },
       { href: '/organizaciones', texto: 'Organizaciones', roles: GESTION },
       { href: '/emergencias', texto: 'Emergencias', roles: GESTION },
     ],

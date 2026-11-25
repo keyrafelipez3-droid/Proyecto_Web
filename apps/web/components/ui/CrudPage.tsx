@@ -47,7 +47,9 @@ interface Props {
   /** Reglas extra; modo indica si se está creando o editando. */
   validar?: (v: Registro, modo: 'crear' | 'editar') => Errores;
   puedeCrear?: boolean;
-  puedeEditar?: boolean;
+  puedeEditar?: boolean | ((r: Registro) => boolean);
+  /** Texto del botón de desactivar (por ejemplo, "Cancelar"). */
+  textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   /** Filtro por estado o tipo que aparece arriba de la tabla. */
   filtro?: { clave: string; opciones: string[] };
@@ -144,7 +146,7 @@ export function CrudPage(props: Props) {
   };
 
   const desactivar = async (r: Registro) => {
-    if (!confirm('¿Desactivar este registro? No se borra: queda en el historial.')) return;
+    if (!confirm(`¿${props.textoDesactivar ?? 'Desactivar'} este registro? No se borra: queda en el historial.`)) return;
     try {
       await api(`${endpoint}/${r._id}/desactivar`, { method: 'PATCH' });
       avisar('Registro desactivado');
@@ -157,7 +159,7 @@ export function CrudPage(props: Props) {
   const ctx: AccionesCtx = { abrir, recargar, avisar };
   const totalPaginas = pagina ? Math.max(1, Math.ceil(pagina.total / pagina.limit)) : 1;
   const inactivo = (r: Registro) =>
-    r.activo === false || ['inactivo', 'inactiva', 'cerrada', 'reemplazado'].includes(r.estado);
+    r.activo === false || ['inactivo', 'inactiva', 'cerrada', 'reemplazado', 'cancelada', 'rechazada'].includes(r.estado);
 
   return (
     <div className="pagina">
@@ -251,7 +253,7 @@ export function CrudPage(props: Props) {
                 ))}
                 <td className="acciones">
                   {props.acciones?.(r, ctx)}
-                  {puedeEditar && campos.length > 0 && !inactivo(r) ? (
+                  {(typeof puedeEditar === 'function' ? puedeEditar(r) : puedeEditar) && campos.length > 0 && !inactivo(r) ? (
                     <button
                       className="boton-texto"
                       onClick={() =>
@@ -271,7 +273,7 @@ export function CrudPage(props: Props) {
                   ) : null}
                   {(typeof puedeDesactivar === 'function' ? puedeDesactivar(r) : puedeDesactivar) && !inactivo(r) ? (
                     <button className="boton-texto peligro" onClick={() => desactivar(r)}>
-                      Desactivar
+                      {props.textoDesactivar ?? 'Desactivar'}
                     </button>
                   ) : null}
                 </td>

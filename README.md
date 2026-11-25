@@ -20,9 +20,10 @@ banco-alimentos/
 | Donantes y dinero | donantes (4), convenios (5), aportes (6), proveedores (10), compras (11) | ✔ CRUD, versiones de convenio, saldo, compra rechazada sin saldo | ✔ | — |
 | Bodega e inventario | categorías (8), productos (9), ubicaciones (12), donaciones (7), lotes (13), movimientos (14) | ✔ CRUD, recepción con lotes en una transacción, movimientos que nunca dejan negativo | ✔ | ✔ recepción con foto, nueva donación, stock |
 | Tablero | — | ✔ `GET /api/informes/resumen`, stock, por vencer | ✔ | ✔ |
-| Después del avance | solicitudes (17), entregas (18), informes | módulos creados vacíos | — | — |
+| Solicitudes y entregas | solicitudes (17), entregas (18) | ✔ aprobar/rechazar, entregas que descuentan lotes (primero en vencer), sin entregar más de lo pedido | ✔ con comprobante imprimible | — |
+| Marca | — | — | ✔ logo Jucumari, colores y tipografías oficiales del BAB | ✔ ícono y pantalla de carga |
 
-La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **40 de 40 correctas**.
+La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **57 de 57 correctas**.
 
 ## Cómo correrlo
 
@@ -117,4 +118,6 @@ Son solo para desarrollo: cámbialos o desactívalos antes de usar datos reales.
 | `GET /api/lotes/:id/verificacion` | ¿El disponible cuadra con la suma de movimientos? |
 | `GET /api/lotes/stock` · `GET /api/lotes/por-vencer` | Stock por producto y lotes que vencen pronto |
 | `POST /api/movimientos` | Salida, traslado, ajuste o merma; nunca deja el lote en negativo |
+| `POST /api/solicitudes` · `PATCH /api/solicitudes/:id/aprobar` · `PATCH /api/solicitudes/:id/rechazar` | Pedidos de organizaciones verificadas o emergencias activas |
+| `POST /api/entregas` | Entrega una solicitud aprobada: elige lotes por vencimiento, crea salidas y genera el comprobante E-AAAAMMDD-NNN |
 | `GET /api/informes/resumen` | Números del tablero |

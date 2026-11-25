@@ -990,3 +990,113 @@ img.marca-logo {
 @media (prefers-reduced-motion: reduce) {
   .logo-login { animation: none; }
 }
+
+/* ---------- Comprobante de entrega (imprimible) ---------- */
+.comprobante {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 32px 36px;
+  max-width: 860px;
+  box-shadow: var(--sombra);
+}
+.comprobante-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 3px solid var(--primario);
+  margin-bottom: 18px;
+}
+.comprobante-cabecera h1 {
+  margin: 0;
+  color: var(--primario);
+}
+.comprobante-cabecera p {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+}
+.comprobante-numero {
+  margin-left: auto;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+.comprobante-numero strong {
+  font-size: 1.25rem;
+  color: var(--texto);
+}
+.comprobante-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  margin: 0 0 18px;
+}
+.comprobante-datos dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave);
+}
+.comprobante-datos dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.comprobante-obs {
+  margin-top: 14px;
+}
+.firmas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  margin: 70px 20px 20px;
+}
+.firmas div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.firmas span {
+  width: 100%;
+  border-top: 1px solid var(--texto);
+  margin-bottom: 6px;
+}
+.firmas small {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+.comprobante-pie {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  text-align: center;
+  margin-top: 24px;
+}
+@media print {
+  .lateral,
+  .no-imprimir,
+  nextjs-portal {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  .contenido {
+    padding: 0;
+  }
+  body {
+    background: #fff;
+  }
+  .comprobante {
+    border: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
