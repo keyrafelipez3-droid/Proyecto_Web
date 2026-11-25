@@ -59,8 +59,8 @@ export default function AportesPage() {
       ]}
       campos={[
         { clave: 'donanteId', etiqueta: 'Donante', tipo: 'ref', endpoint: '/donantes?activo=true', requerido: true },
-        { clave: 'monto', etiqueta: 'Monto (Bs)', tipo: 'number', min: 0, requerido: true },
-        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true },
+        { clave: 'monto', etiqueta: 'Monto (Bs)', tipo: 'number', positivo: true, max: 10000000, requerido: true },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, noFutura: true },
         { clave: 'formaPago', etiqueta: 'Forma de pago', tipo: 'select', opciones: ['efectivo', 'transferencia', 'qr', 'cheque'], requerido: true },
         { clave: 'comprobanteId', etiqueta: 'Comprobante', tipo: 'archivo', tabla: 'aportes', aceptar: '.pdf,.jpg,.jpeg,.png' },
       ]}

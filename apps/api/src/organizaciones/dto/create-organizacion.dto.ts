@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { EsTelefono } from '../../common/validacion';
 import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsMongoId, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { ESTADOS_ORGANIZACION, TIPOS_ORGANIZACION } from '../schemas/organizacion.schema';
@@ -11,7 +12,7 @@ export class ResponsableDto {
 
   @ApiPropertyOptional({ example: '71234567' })
   @IsOptional()
-  @IsString()
+  @EsTelefono()
   telefono?: string;
 }
 

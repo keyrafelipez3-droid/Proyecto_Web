@@ -5,6 +5,7 @@ import { api, Pagina } from '@/lib/api';
 import { leer, nuevo } from '@/lib/formato';
 import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs } from './campos';
 import { Estado } from './Estado';
+import { Errores, validarCampos } from '@/lib/validacion';
 
 export type Registro = Record<string, any>;
 
@@ -22,6 +23,8 @@ interface Formulario {
   valores: Registro;
   /** Ajusta los valores antes de enviarlos. */
   preparar?: (v: Registro) => Registro;
+  /** Reglas extra que dependen de varios campos (por ejemplo, rango de fechas). */
+  validar?: (v: Registro) => Errores;
 }
 
 export interface AccionesCtx {
@@ -41,6 +44,8 @@ interface Props {
   /** Valores por defecto al crear. */
   inicial?: Registro;
   preparar?: (v: Registro) => Registro;
+  /** Reglas extra; modo indica si se está creando o editando. */
+  validar?: (v: Registro, modo: 'crear' | 'editar') => Errores;
   puedeCrear?: boolean;
   puedeEditar?: boolean;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
@@ -75,6 +80,7 @@ export function CrudPage(props: Props) {
   const [aviso, setAviso] = useState('');
   const [form, setForm] = useState<Formulario | null>(null);
   const [errorForm, setErrorForm] = useState('');
+  const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
@@ -103,14 +109,25 @@ export function CrudPage(props: Props) {
 
   const abrir: AccionesCtx['abrir'] = (f) => {
     setErrorForm('');
+    setErrores({});
     setForm({ ...f, valores: f.valores ?? {} });
   };
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
-    setGuardando(true);
     setErrorForm('');
+    const errs = { ...validarCampos(form.campos, form.valores), ...(form.validar?.(form.valores) ?? {}) };
+    setErrores(errs);
+    if (Object.keys(errs).length > 0) {
+      setErrorForm(`Revisa ${Object.keys(errs).length === 1 ? 'el campo marcado' : 'los campos marcados'} en rojo.`);
+      requestAnimationFrame(() => {
+        const primero = document.querySelector<HTMLElement>('.modal .con-error input, .modal .con-error select, .modal .con-error textarea');
+        primero?.focus();
+      });
+      return;
+    }
+    setGuardando(true);
     try {
       let cuerpo = limpiar(form.valores) as Registro;
       if (form.preparar) cuerpo = form.preparar(cuerpo);
@@ -153,7 +170,7 @@ export function CrudPage(props: Props) {
           <button
             className="boton"
             onClick={() =>
-              abrir({ titulo: nuevo(singular), url: endpoint, metodo: 'POST', campos, valores: { ...inicial }, preparar: props.preparar })
+              abrir({ titulo: nuevo(singular), url: endpoint, metodo: 'POST', campos, valores: { ...inicial }, preparar: props.preparar, validar: (v) => props.validar?.(v, 'crear') ?? {} })
             }
           >
             + {nuevo(singular)}
@@ -213,13 +230,18 @@ export function CrudPage(props: Props) {
                 </td>
               </tr>
             ) : null}
-            {!pagina ? (
-              <tr>
-                <td colSpan={columnas.length + 1} className="vacio">
-                  Cargando…
-                </td>
-              </tr>
-            ) : null}
+            {!pagina
+              ? [0, 1, 2, 3].map((i) => (
+                  <tr key={`esq-${i}`} aria-hidden>
+                    {columnas.map((c) => (
+                      <td key={c.clave}>
+                        <span className="esqueleto" />
+                      </td>
+                    ))}
+                    <td />
+                  </tr>
+                ))
+              : null}
             {pagina?.data.map((r) => (
               <tr key={r._id} className={inactivo(r) ? 'inactivo' : undefined}>
                 {columnas.map((c) => (
@@ -240,6 +262,7 @@ export function CrudPage(props: Props) {
                           campos,
                           valores: aFormulario(r, campos),
                           preparar: props.preparar,
+                          validar: (v) => props.validar?.(v, 'editar') ?? {},
                         })
                       }
                     >
@@ -274,7 +297,7 @@ export function CrudPage(props: Props) {
 
       {form ? (
         <div className="modal-fondo" onClick={() => setForm(null)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate>
             <h2>{form.titulo}</h2>
             <div className="formulario">
               {form.campos.map((c) => (
@@ -282,7 +305,10 @@ export function CrudPage(props: Props) {
                   key={c.clave}
                   campo={c}
                   valores={form.valores}
-                  cambiar={(clave, valor) =>
+                  errores={errores}
+                  cambiar={(clave, valor) => {
+                    // Al corregir un campo se borra su error (y los de sus filas, si es una lista).
+                    setErrores((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== clave && !k.startsWith(`${clave}.`))));
                     setForm((f) => {
                       if (!f) return f;
                       const valores = structuredClone(f.valores);
@@ -294,8 +320,8 @@ export function CrudPage(props: Props) {
                       });
                       d[partes[partes.length - 1]] = valor;
                       return { ...f, valores };
-                    })
-                  }
+                    });
+                  }}
                 />
               ))}
             </div>

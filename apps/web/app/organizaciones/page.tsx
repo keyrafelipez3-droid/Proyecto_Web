@@ -3,6 +3,7 @@
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, num } from '@/lib/formato';
 import { api } from '@/lib/api';
+import { PATRONES } from '@/lib/validacion';
 
 export default function OrganizacionesPage() {
   return (
@@ -21,12 +22,12 @@ export default function OrganizacionesPage() {
         { clave: 'estado', titulo: 'Estado' },
       ]}
       campos={[
-        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true },
+        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
         { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['hogar', 'asilo', 'comedor', 'acogida', 'otro'], requerido: true },
         { clave: 'zona', etiqueta: 'Zona', tipo: 'text' },
         { clave: 'responsable.nombre', etiqueta: 'Responsable', tipo: 'text' },
-        { clave: 'responsable.telefono', etiqueta: 'Teléfono del responsable', tipo: 'text' },
-        { clave: 'personasAtendidas', etiqueta: 'Personas atendidas', tipo: 'number', min: 0, paso: 1 },
+        { clave: 'responsable.telefono', etiqueta: 'Teléfono del responsable', tipo: 'text', patron: PATRONES.telefono },
+        { clave: 'personasAtendidas', etiqueta: 'Personas atendidas', tipo: 'number', min: 0, entero: true, requerido: true },
       ]}
       acciones={(r, ctx) =>
         r.estado === 'pendiente' ? (

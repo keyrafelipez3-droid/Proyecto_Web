@@ -6,14 +6,14 @@ import { etiqueta, fecha, num, ref } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
 
 const camposRecibir: Campo[] = [
-  { clave: 'pesoKg', etiqueta: 'Peso total (kg)', tipo: 'number', min: 0 },
+  { clave: 'pesoKg', etiqueta: 'Peso total (kg)', tipo: 'number', min: 0, max: 100000, requerido: true },
   {
     clave: 'lotes',
     etiqueta: 'Productos aceptados (cada uno crea un lote)',
     tipo: 'lista',
     subcampos: [
       { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
-      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
+      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
       { clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' },
     ],
   },
@@ -23,8 +23,8 @@ const camposRecibir: Campo[] = [
     tipo: 'lista',
     subcampos: [
       { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
-      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
-      { clave: 'motivo', etiqueta: 'Motivo', tipo: 'text', requerido: true },
+      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
+      { clave: 'motivo', etiqueta: 'Motivo', tipo: 'text', requerido: true, maxLargo: 120 },
     ],
   },
   { clave: 'archivos', etiqueta: 'Fotos o videos de la recepción', tipo: 'archivos', tabla: 'donaciones', aceptar: '.jpg,.jpeg,.png,.mp4' },
@@ -72,6 +72,17 @@ export default function DonacionesPage() {
                 campos: camposRecibir,
                 valores: { lotes: [{}], rechazos: [] },
                 preparar: (v) => ({ lotes: [], ...v }),
+                validar: (v) => {
+                  const lotes = (v.lotes as any[]) ?? [];
+                  const rechazos = (v.rechazos as any[]) ?? [];
+                  const hoyStr = new Date().toLocaleDateString('en-CA');
+                  const errs: Record<string, string> = {};
+                  if (lotes.length === 0 && rechazos.length === 0) errs.lotes = 'Agrega al menos un producto aceptado o rechazado';
+                  lotes.forEach((l, i) => {
+                    if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
+                  });
+                  return errs;
+                },
               })
             }
           >

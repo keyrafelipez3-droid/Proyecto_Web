@@ -18,7 +18,7 @@ export default function ProductosPage() {
         { clave: 'activo', titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No') },
       ]}
       campos={[
-        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true },
+        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, maxLargo: 80 },
         { clave: 'categoriaId', etiqueta: 'Categoría', tipo: 'ref', endpoint: '/categorias?activo=true', requerido: true },
         { clave: 'unidad', etiqueta: 'Unidad', tipo: 'select', opciones: ['kg', 'l', 'unidad', 'paquete'], requerido: true },
       ]}

@@ -15,7 +15,7 @@ export default function CategoriasPage() {
         { clave: 'activo', titulo: 'Activa', render: (r) => (r.activo ? 'Sí' : 'No') },
       ]}
       campos={[
-        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true },
+        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, maxLargo: 60 },
         { clave: 'requiereFrio', etiqueta: 'Requiere frío', tipo: 'checkbox' },
       ]}
     />

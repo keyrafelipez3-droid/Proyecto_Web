@@ -4,6 +4,7 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import type { Campo } from '@/components/ui/campos';
 import { aFormulario } from '@/components/ui/campos';
 import { etiqueta, fecha, ref } from '@/lib/formato';
+import { rangoFechas } from '@/lib/validacion';
 
 const campos: Campo[] = [
   { clave: 'donanteId', etiqueta: 'Donante', tipo: 'ref', endpoint: '/donantes?activo=true', requerido: true },
@@ -16,12 +17,15 @@ const campos: Campo[] = [
     tipo: 'lista',
     subcampos: [
       { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
-      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
+      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
     ],
   },
   { clave: 'condiciones', etiqueta: 'Condiciones', tipo: 'textarea' },
   { clave: 'archivoId', etiqueta: 'PDF firmado', tipo: 'archivo', tabla: 'convenios', aceptar: '.pdf' },
 ];
+
+const validarVigencia = (v: Record<string, unknown>) =>
+  rangoFechas(v, 'vigencia.desde', 'vigencia.hasta', 'La fecha de fin no puede ser anterior a la de inicio');
 
 // En una nueva versión no se cambia el donante.
 const camposVersion = campos.filter((c) => c.clave !== 'donanteId');
@@ -55,6 +59,7 @@ export default function ConveniosPage() {
         { clave: 'estado', titulo: 'Estado' },
       ]}
       campos={campos}
+      validar={validarVigencia}
       acciones={(r, ctx) =>
         r.estado === 'vigente' && r.activo ? (
           <button
@@ -65,6 +70,7 @@ export default function ConveniosPage() {
                 url: `/convenios/${r._id}/nueva-version`,
                 metodo: 'POST',
                 campos: camposVersion,
+                validar: validarVigencia,
                 valores: aFormulario(r, camposVersion),
               })
             }

@@ -2,6 +2,7 @@
 
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, num, ref } from '@/lib/formato';
+import { validarMovimiento } from '@/lib/reglas-movimiento';
 
 export default function MovimientosPage() {
   return (
@@ -24,6 +25,7 @@ export default function MovimientosPage() {
         { clave: 'motivo', titulo: 'Motivo' },
         { clave: 'responsableId', titulo: 'Responsable', render: (r) => ref(r.responsableId) },
       ]}
+      validar={validarMovimiento}
       campos={[
         {
           clave: 'loteId',

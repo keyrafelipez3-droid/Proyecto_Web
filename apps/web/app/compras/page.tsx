@@ -38,15 +38,16 @@ export default function ComprasPage() {
       ]}
       campos={[
         { clave: 'proveedorId', etiqueta: 'Proveedor', tipo: 'ref', endpoint: '/proveedores?activo=true', requerido: true },
-        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, noFutura: true },
         {
           clave: 'items',
           etiqueta: 'Items',
           tipo: 'lista',
+          minimo: 1,
           subcampos: [
             { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
-            { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
-            { clave: 'precioUnitario', etiqueta: 'Precio unitario (Bs)', tipo: 'number', min: 0, requerido: true },
+            { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
+            { clave: 'precioUnitario', etiqueta: 'Precio unitario (Bs)', tipo: 'number', positivo: true, requerido: true },
           ],
         },
         { clave: 'facturaId', etiqueta: 'Factura', tipo: 'archivo', tabla: 'compras', aceptar: '.pdf,.jpg,.jpeg,.png' },

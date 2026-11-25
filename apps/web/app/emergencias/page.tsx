@@ -3,6 +3,7 @@
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, fecha, num } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
+import { PATRONES } from '@/lib/validacion';
 
 export default function EmergenciasPage() {
   return (
@@ -24,11 +25,11 @@ export default function EmergenciasPage() {
       campos={[
         { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['inundacion', 'incendio', 'sequia', 'crisis', 'otra'], requerido: true },
         { clave: 'zona', etiqueta: 'Zona', tipo: 'text', requerido: true },
-        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true },
-        { clave: 'afectados', etiqueta: 'Personas afectadas', tipo: 'number', min: 0, paso: 1 },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, noFutura: true },
+        { clave: 'afectados', etiqueta: 'Personas afectadas', tipo: 'number', min: 0, entero: true, requerido: true },
         { clave: 'autoridad.nombre', etiqueta: 'Autoridad: nombre', tipo: 'text' },
         { clave: 'autoridad.cargo', etiqueta: 'Autoridad: cargo', tipo: 'text' },
-        { clave: 'autoridad.telefono', etiqueta: 'Autoridad: teléfono', tipo: 'text' },
+        { clave: 'autoridad.telefono', etiqueta: 'Autoridad: teléfono', tipo: 'text', patron: PATRONES.telefono },
       ]}
     />
   );

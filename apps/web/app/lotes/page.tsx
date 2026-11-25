@@ -3,6 +3,7 @@
 import { CrudPage } from '@/components/ui/CrudPage';
 import { api } from '@/lib/api';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
+import { validarMovimiento } from '@/lib/reglas-movimiento';
 
 export default function LotesPage() {
   return (
@@ -39,6 +40,13 @@ export default function LotesPage() {
                   { clave: 'motivo', etiqueta: 'Motivo (obligatorio en ajuste y merma)', tipo: 'text' },
                 ],
                 preparar: (v) => ({ ...v, loteId: r._id }),
+                validar: (v) => {
+                  const errs = validarMovimiento(v);
+                  if ((v.tipo === 'salida' || v.tipo === 'merma') && Number(v.cantidad) > r.disponible) {
+                    errs.cantidad = `Solo hay ${r.disponible} disponible en este lote`;
+                  }
+                  return errs;
+                },
               })
             }
           >

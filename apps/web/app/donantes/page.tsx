@@ -2,6 +2,7 @@
 
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta } from '@/lib/formato';
+import { PATRONES } from '@/lib/validacion';
 
 export default function DonantesPage() {
   return (
@@ -19,13 +20,14 @@ export default function DonantesPage() {
         { clave: 'contacto.telefono', titulo: 'Teléfono' },
         { clave: 'activo', titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No') },
       ]}
+      validar={(v): Record<string, string> => (v.tipo !== 'persona' && !v.nitCi ? { nitCi: 'Las empresas e instituciones deben registrar su NIT' } : {})}
       campos={[
         { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['empresa', 'institucion', 'persona'], requerido: true },
-        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true },
-        { clave: 'nitCi', etiqueta: 'NIT o CI', tipo: 'text', ayuda: 'NIT para empresas e instituciones, CI para personas' },
+        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
+        { clave: 'nitCi', etiqueta: 'NIT o CI', tipo: 'text', patron: PATRONES.nitCi, ayuda: 'NIT para empresas e instituciones, CI para personas' },
         { clave: 'direccion', etiqueta: 'Dirección', tipo: 'text' },
         { clave: 'contacto.nombre', etiqueta: 'Persona de contacto', tipo: 'text' },
-        { clave: 'contacto.telefono', etiqueta: 'Teléfono', tipo: 'text' },
+        { clave: 'contacto.telefono', etiqueta: 'Teléfono', tipo: 'text', patron: PATRONES.telefono, placeholder: '70012345' },
         { clave: 'contacto.email', etiqueta: 'Email', tipo: 'email' },
       ]}
     />

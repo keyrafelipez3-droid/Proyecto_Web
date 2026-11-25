@@ -6,8 +6,30 @@ import { etiqueta, leer } from '@/lib/formato';
 
 /** Definición de un campo de formulario. La clave puede ser anidada: "contacto.telefono". */
 export type Campo =
-  | { clave: string; etiqueta: string; tipo: 'text' | 'email' | 'password' | 'textarea' | 'date'; requerido?: boolean; ayuda?: string }
-  | { clave: string; etiqueta: string; tipo: 'number'; requerido?: boolean; min?: number; paso?: number; ayuda?: string }
+  | {
+      clave: string;
+      etiqueta: string;
+      tipo: 'text' | 'textarea';
+      requerido?: boolean;
+      ayuda?: string;
+      patron?: { re: RegExp; mensaje: string };
+      maxLargo?: number;
+      placeholder?: string;
+    }
+  | { clave: string; etiqueta: string; tipo: 'email' | 'password'; requerido?: boolean; ayuda?: string; placeholder?: string }
+  | { clave: string; etiqueta: string; tipo: 'date'; requerido?: boolean; ayuda?: string; noFutura?: boolean }
+  | {
+      clave: string;
+      etiqueta: string;
+      tipo: 'number';
+      requerido?: boolean;
+      min?: number;
+      max?: number;
+      paso?: number;
+      entero?: boolean;
+      positivo?: boolean;
+      ayuda?: string;
+    }
   | { clave: string; etiqueta: string; tipo: 'checkbox'; ayuda?: string }
   | { clave: string; etiqueta: string; tipo: 'select'; opciones: string[]; requerido?: boolean; ayuda?: string }
   | {
@@ -21,7 +43,7 @@ export type Campo =
     }
   | { clave: string; etiqueta: string; tipo: 'archivo'; tabla: string; aceptar?: string; ayuda?: string }
   | { clave: string; etiqueta: string; tipo: 'archivos'; tabla: string; aceptar?: string; ayuda?: string }
-  | { clave: string; etiqueta: string; tipo: 'lista'; subcampos: Campo[]; ayuda?: string };
+  | { clave: string; etiqueta: string; tipo: 'lista'; subcampos: Campo[]; ayuda?: string; minimo?: number };
 
 type Valores = Record<string, unknown>;
 
@@ -115,12 +137,18 @@ export function CampoFormulario({
   campo,
   valores,
   cambiar,
+  errores = {},
+  prefijo = '',
 }: {
   campo: Campo;
   valores: Valores;
   cambiar: (clave: string, valor: unknown) => void;
+  /** Errores de validación por ruta ("contacto.email", "items.0.cantidad"). */
+  errores?: Record<string, string>;
+  prefijo?: string;
 }) {
   const valor = leer(valores, campo.clave);
+  const error = errores[`${prefijo}${campo.clave}`];
   let control: React.ReactNode;
   switch (campo.tipo) {
     case 'textarea':
@@ -134,7 +162,8 @@ export function CampoFormulario({
           type="number"
           value={valor === undefined || valor === null ? '' : String(valor)}
           min={campo.min}
-          step={campo.paso ?? 'any'}
+          max={campo.max}
+          step={campo.paso ?? (campo.entero ? 1 : 'any')}
           required={campo.requerido}
           onChange={(e) => cambiar(campo.clave, e.target.value === '' ? undefined : Number(e.target.value))}
         />
@@ -174,6 +203,8 @@ export function CampoFormulario({
                 <CampoFormulario
                   key={sc.clave}
                   campo={sc}
+                  errores={errores}
+                  prefijo={`${prefijo}${campo.clave}.${i}.`}
                   valores={fila}
                   cambiar={(k, v) => {
                     const nuevas = filas.map((f, j) => (j === i ? { ...f, [k]: v } : f));
@@ -198,20 +229,28 @@ export function CampoFormulario({
         <input
           type={campo.tipo}
           value={String(valor ?? '')}
-          required={campo.requerido}
+          placeholder={'placeholder' in campo ? campo.placeholder : undefined}
+          maxLength={'maxLargo' in campo ? campo.maxLargo : undefined}
+          aria-invalid={Boolean(error)}
           onChange={(e) => cambiar(campo.clave, e.target.value)}
         />
       );
   }
   const requerido = 'requerido' in campo && campo.requerido;
   return (
-    <label className={`campo campo-${campo.tipo}`}>
+    <label className={`campo campo-${campo.tipo} ${error ? 'con-error' : ''}`} data-campo={`${prefijo}${campo.clave}`}>
       <span className="campo-etiqueta">
         {campo.etiqueta}
         {requerido ? <b aria-hidden> *</b> : null}
       </span>
       {control}
-      {campo.ayuda ? <span className="ayuda">{campo.ayuda}</span> : null}
+      {error ? (
+        <span className="error-campo" role="alert">
+          {error}
+        </span>
+      ) : campo.ayuda ? (
+        <span className="ayuda">{campo.ayuda}</span>
+      ) : null}
     </label>
   );
 }

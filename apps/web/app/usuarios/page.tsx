@@ -3,6 +3,7 @@
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, fecha, ref } from '@/lib/formato';
 import { api } from '@/lib/api';
+import { PATRONES } from '@/lib/validacion';
 
 export default function UsuariosPage() {
   return (
@@ -20,8 +21,15 @@ export default function UsuariosPage() {
         { clave: 'createdAt', titulo: 'Creado', render: (r) => fecha(r.createdAt) },
         { clave: 'estado', titulo: 'Estado' },
       ]}
+      validar={(v, modo) => {
+        const errs: Record<string, string> = {};
+        const clave = String(v.password ?? '');
+        if (modo === 'crear' && !clave) errs.password = 'La contraseña es obligatoria al crear un usuario';
+        else if (clave && !(/[A-Za-z]/.test(clave) && /\d/.test(clave))) errs.password = 'Usa letras y números en la contraseña';
+        return errs;
+      }}
       campos={[
-        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true },
+        { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
         { clave: 'email', etiqueta: 'Email', tipo: 'email', requerido: true },
         { clave: 'password', etiqueta: 'Contraseña', tipo: 'password', ayuda: 'Mínimo 6 caracteres. Al editar, déjala vacía para no cambiarla.' },
         { clave: 'rolId', etiqueta: 'Rol', tipo: 'ref', endpoint: '/roles', mostrar: (r: any) => etiqueta(r.nombre), requerido: true },
