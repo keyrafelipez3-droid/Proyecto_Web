@@ -20,7 +20,9 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@fastify/helmet": "^13.2.0",
     "@fastify/multipart": "^9.4.0",
+    "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^10.1.12",
     "@nestjs/common": "^11.2.11",
     "@nestjs/config": "^4.0.4",
@@ -36,5 +38,8 @@
     "mongoose": "^8.24.11",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

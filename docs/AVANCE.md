@@ -2,7 +2,7 @@
 
 **Materia:** Programación Web III  
 **Fecha del corte:** 25 de noviembre de 2026  
-**Avance estimado:** **87 %** hoy; **93 %** al conectar Atlas y Cloudinary (detalle al final)
+**Avance estimado:** **89,5 %** hoy; **95,5 %** al conectar Atlas y Cloudinary (detalle al final)
 
 El sistema tiene tres aplicaciones en un solo repositorio:
 
@@ -12,7 +12,7 @@ El sistema tiene tres aplicaciones en un solo repositorio:
 | `apps/web` | Next.js 15 (React 19) | Panel de gestión para administradores, coordinadores, voluntarios y organizaciones. |
 | `apps/mobile` | Expo SDK 58 (React Native) | Recepción de donaciones desde el teléfono, con cámara. |
 
-Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 63 de 63 comprobaciones correctas.**
+Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 66 de 66 comprobaciones correctas.**
 
 ---
 
@@ -24,6 +24,7 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 - Login con **JWT** (8 horas), contraseñas cifradas con **bcrypt**, y dos guardas: `JwtAuthGuard` (401 sin sesión) y `RolesGuard` (403 si el rol no tiene permiso). Atajo `@Protegido('coordinador')` en cada ruta.
 - Servicio base de CRUD reutilizable: listar con búsqueda y páginas, ver, crear, editar y **desactivar** (nada se borra).
 - Transacciones de MongoDB para todo lo que toca inventario.
+- Endurecimiento: cabeceras de seguridad (helmet), límite de 300 peticiones por minuto por IP y **máximo 10 intentos de login por minuto** (frena a quien adivina contraseñas). Chequeo de salud público en `GET /api/salud`.
 
 **Cómo probarlo:** `POST /api/auth/login` con `admin@bab.bo` / `Admin123!` → copiar `access_token` → *Authorize* en Swagger. Sin token cualquier ruta responde 401; con un voluntario, `GET /api/usuarios` responde 403.
 
@@ -92,17 +93,17 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 | Seguridad, bitácora, transacciones y pruebas automáticas | 10 % | 100 % | 10 % |
 | Base de datos en la nube (Atlas) y archivos (Cloudinary) | 10 % | 40 % (clúster creado, falta usuario y conexión) | 4 % |
 | Manual de usuario (`docs/MANUAL.md`) | 5 % | 100 % | 5 % |
-| Publicación en internet | 5 % | 0 % | 0 % |
-| **Total** | **100 %** | | **87 %** |
+| Publicación en internet | 5 % | 50 % (configuración de Render y Vercel y guía lista; falta publicar) | 2,5 % |
+| **Total** | **100 %** | | **89,5 %** |
 
-> Al conectar Atlas y Cloudinary ese componente sube a 100 % y el total pasa a **93 %**. Si además se prueba el móvil en un teléfono, **95 %**. Lo único que queda después es publicar la API y la web en internet.
+> Al conectar Atlas y Cloudinary ese componente sube a 100 % y el total pasa a **95,5 %**. Si además se prueba el móvil en un teléfono, **97,5 %**. Lo que queda después es publicar con la guía `docs/DESPLIEGUE.md`.
 
 ## Pendiente para el 100 %
 
 1. Usuario de base de datos en Atlas y cadena de conexión en `apps/api/.env`; correr `npm run seed`.
 2. Cuenta de Cloudinary y sus tres claves en el `.env`.
 3. Probar la app móvil en un teléfono con Expo Go.
-4. Publicar la API y la web en internet (por ejemplo Render para la API y Vercel para la web).
+4. Publicar la API en Render y la web en Vercel siguiendo `docs/DESPLIEGUE.md` (la configuración `render.yaml` ya está lista).
 
 ## Historial de commits (orden de trabajo)
 

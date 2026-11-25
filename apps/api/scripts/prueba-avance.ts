@@ -56,6 +56,8 @@ async function main() {
   console.log(`Probando ${API}\n`);
   const hoy = new Date().toISOString().slice(0, 10);
 
+  const salud = await llamar('GET', '/salud');
+  check('Chequeo de salud responde con la base conectada', salud.status === 200 && salud.data.baseDeDatos === true, salud.data);
   console.log('Base, usuarios y archivos');
   const r = await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'Admin123!' });
   check('Login devuelve un token', r.status === 200 && typeof r.data.access_token === 'string', r.data);
@@ -237,6 +239,16 @@ async function main() {
 
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
   check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
+
+  console.log('\nSeguridad');
+  let bloqueado = false;
+  for (let i = 0; i < 12 && !bloqueado; i++) {
+    const r = await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'adivinando' });
+    bloqueado = r.status === 429;
+  }
+  check('Demasiados intentos de login seguidos: 429 (bloqueo por un minuto)', bloqueado);
+  const cab = await fetch(`${API}/salud`);
+  check('Cabeceras de seguridad (helmet) presentes', cab.headers.get('x-content-type-options') === 'nosniff');
 
   console.log(`\n${ok} correctas, ${fallos} fallidas`);
   process.exit(fallos ? 1 : 0);

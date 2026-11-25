@@ -23,6 +23,7 @@ import { MovimientosModule } from './movimientos/movimientos.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { EntregasModule } from './entregas/entregas.module';
 import { InformesModule } from './informes/informes.module';
+import { SaludController } from './common/salud.controller';
 
 @Module({
   imports: [
@@ -60,5 +61,6 @@ import { InformesModule } from './informes/informes.module';
     EntregasModule,
     InformesModule,
   ],
+  controllers: [SaludController],
 })
 export class AppModule {}
