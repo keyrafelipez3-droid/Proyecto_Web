@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
 import { etiqueta } from '@/lib/formato';
@@ -12,6 +12,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
   const router = useRouter();
   const esLogin = ['/login', '/registro', '/privacidad'].includes(ruta);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+
+  useEffect(() => setMenuAbierto(false), [ruta]);
 
   useEffect(() => {
     if (!cargando && !usuario && !esLogin) router.replace('/login');
@@ -25,7 +28,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#contenido" className="saltar">
         Saltar al contenido
       </a>
-      <aside className="lateral">
+      <header className="barra-movil">
+        <button
+          className="boton-menu"
+          aria-expanded={menuAbierto}
+          aria-controls="menu-lateral"
+          onClick={() => setMenuAbierto((v) => !v)}
+        >
+          {menuAbierto ? 'Cerrar' : 'Menú'}
+        </button>
+        <img src="/marca/jucumari-icono.svg" alt="" width={32} height={32} />
+        <span>Banco de Alimentos</span>
+      </header>
+      <aside className={`lateral ${menuAbierto ? 'abierto' : ''}`} id="menu-lateral">
         <Link href="/" className="marca">
           <img className="marca-logo" src="/marca/jucumari-icono.svg" alt="" aria-hidden width={44} height={44} />
           <span>

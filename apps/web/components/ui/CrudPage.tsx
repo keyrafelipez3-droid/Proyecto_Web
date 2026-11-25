@@ -139,18 +139,25 @@ export function CrudPage(props: Props) {
     }
   };
 
+  const [porDesactivar, setPorDesactivar] = useState<Registro | null>(null);
+  const verbo = props.textoDesactivar ?? 'Desactivar';
+
   useEffect(() => {
-    if (!form) return;
-    const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && setForm(null);
+    if (!form && !porDesactivar) return;
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setForm(null);
+      setPorDesactivar(null);
+    };
     window.addEventListener('keydown', alPulsar);
     return () => window.removeEventListener('keydown', alPulsar);
-  }, [form]);
+  }, [form, porDesactivar]);
 
   const desactivar = async (r: Registro) => {
-    if (!confirm(`¿${props.textoDesactivar ?? 'Desactivar'} este registro? No se borra: queda en el historial.`)) return;
+    setPorDesactivar(null);
     try {
       await api(`${endpoint}/${r._id}/desactivar`, { method: 'PATCH' });
-      avisar('Registro desactivado');
+      avisar(`${verbo === 'Desactivar' ? 'Registro desactivado' : 'Registro actualizado'}`);
       recargar();
     } catch (err) {
       setError((err as Error).message);
@@ -273,7 +280,7 @@ export function CrudPage(props: Props) {
                     </button>
                   ) : null}
                   {(typeof puedeDesactivar === 'function' ? puedeDesactivar(r) : puedeDesactivar) && !inactivo(r) ? (
-                    <button className="boton-texto peligro" onClick={() => desactivar(r)}>
+                    <button className="boton-texto peligro" onClick={() => setPorDesactivar(r)}>
                       {props.textoDesactivar ?? 'Desactivar'}
                     </button>
                   ) : null}
@@ -295,6 +302,30 @@ export function CrudPage(props: Props) {
           <button className="boton secundario" disabled={page >= totalPaginas} onClick={() => setPage((p) => p + 1)}>
             Siguiente
           </button>
+        </div>
+      ) : null}
+
+      {porDesactivar ? (
+        <div className="modal-fondo" onClick={() => setPorDesactivar(null)}>
+          <div
+            className="modal modal-chico"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="titulo-confirmar"
+            aria-describedby="texto-confirmar"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="titulo-confirmar">¿{verbo} este registro?</h2>
+            <p id="texto-confirmar">No se borra: queda guardado en el historial y en la bitácora.</p>
+            <div className="modal-botones">
+              <button type="button" className="boton secundario" onClick={() => setPorDesactivar(null)} autoFocus>
+                Volver
+              </button>
+              <button type="button" className="boton peligro" onClick={() => desactivar(porDesactivar)}>
+                {verbo}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
 

@@ -1248,3 +1248,61 @@ fieldset.campo {
 .consentimiento {
   align-items: flex-start;
 }
+
+.boton.peligro {
+  background: var(--peligro);
+}
+.boton.peligro:hover {
+  background: #8f1d17;
+}
+.modal.modal-chico {
+  width: min(440px, 100%);
+}
+.modal.modal-chico p {
+  color: var(--texto-suave);
+  margin: 0;
+}
+.barra-movil {
+  display: none;
+}
+@media (max-width: 900px) {
+  .barra-movil {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--primario);
+    color: #fff;
+    padding: 10px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    font-weight: 600;
+  }
+  .boton-menu {
+    font: inherit;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+  .lateral {
+    display: none;
+  }
+  .lateral.abierto {
+    display: flex;
+  }
+}
+@media (max-width: 900px) {
+  .app {
+    align-content: start;
+  }
+  .pagina-cabecera {
+    flex-wrap: wrap;
+  }
+  .contador {
+    white-space: nowrap;
+  }
+}
