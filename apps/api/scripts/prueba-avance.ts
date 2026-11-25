@@ -140,13 +140,14 @@ async function main() {
   const ubic = (await llamar('GET', '/ubicaciones', admin)).data.data;
   const central = ubic.find((u: any) => u.nombre === 'Bodega Central');
   const quillacollo = ubic.find((u: any) => u.nombre === 'Bodega Quillacollo');
+  const camara = ubic.find((u: any) => u.nombre === 'Cámara fría');
   const don1 = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[0]._id, punto: 'bodega', ubicacionId: central._id, fecha: hoy, estado: 'programada' });
   check('Registrar donación', don1.status === 201, don1.data);
   const rec1 = await llamar('POST', `/donaciones/${don1.data._id}/recibir`, voluntario, {
     pesoKg: 70,
     lotes: [
       { productoId: arroz._id, cantidad: 50, vencimiento: '2027-06-30' },
-      { productoId: leche._id, cantidad: 20, vencimiento: '2026-12-15' },
+      { productoId: leche._id, cantidad: 20, vencimiento: '2027-01-15', ubicacionId: camara._id },
     ],
     archivos: [subidoFoto.data._id],
   });
@@ -239,6 +240,48 @@ async function main() {
 
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
   check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
+
+  console.log('\nRoles y vistas propias');
+  const donanteUser = await login('donante@bab.bo', 'Donan123!');
+  check('Un donante no puede ver la lista de donantes (403)', (await llamar('GET', '/donantes', donanteUser)).status === 403);
+  check('Una organización no puede ver aportes ni saldo (403)', (await llamar('GET', '/aportes/saldo', orgUser)).status === 403);
+  check('Una organización no ve el resumen general del banco (403)', (await llamar('GET', '/informes/resumen', orgUser)).status === 403);
+  check('Un voluntario no puede ver compras (403)', (await llamar('GET', '/compras', voluntario)).status === 403);
+  const portalDon = await llamar('GET', '/mi/donante/resumen', donanteUser);
+  check('Portal del donante: ve sus propias donaciones e impacto', portalDon.status === 200 && portalDon.data.donante.nombre === 'Diego Donante', portalDon.data);
+  const portalOrg = await llamar('GET', '/mi/organizacion/resumen', orgUser);
+  check('Portal de la organización: ve sus entregas y personas beneficiadas', portalOrg.status === 200 && portalOrg.data.personasBeneficiadas === 90, portalOrg.data);
+  const entOrg = await llamar('GET', '/mi/organizacion/entregas', orgUser);
+  check('La organización ve el detalle de sus entregas', entOrg.status === 200 && entOrg.data.length === 2, entOrg.data);
+  check('Un donante no entra al portal de organizaciones (403)', (await llamar('GET', '/mi/organizacion/resumen', donanteUser)).status === 403);
+  const solAjena = (await llamar('GET', '/solicitudes?limit=50', coord)).data.data.find((x: any) => x.emergenciaId);
+  check('Una organización no puede ver la solicitud de otro (403)', (await llamar('GET', `/solicitudes/${solAjena._id}`, orgUser)).status === 403);
+
+  console.log('\nNormas de inocuidad');
+  const lecheAmbiente = await llamar('POST', '/lotes', admin, { origen: { tipo: 'donacion', id: don1.data._id }, productoId: leche._id, ubicacionId: central._id, cantidad: 5 });
+  check('Leche (requiere frío) en bodega a temperatura ambiente: rechazado', lecheAmbiente.status === 400 && /frío/.test(lecheAmbiente.data.message), lecheAmbiente.data);
+  const vencido = await llamar('POST', '/lotes', admin, { origen: { tipo: 'donacion', id: don1.data._id }, productoId: arroz._id, ubicacionId: central._id, cantidad: 5, vencimiento: '2020-01-01' });
+  check('Un producto vencido no entra como lote', vencido.status === 400 && /vencido/.test(vencido.data.message), vencido.data);
+  const loteLeche = rec1.data.lotes[1];
+  const trasladoMalo = await llamar('POST', '/movimientos', admin, { loteId: loteLeche._id, tipo: 'traslado', ubicacionDestinoId: quillacollo._id });
+  check('No se puede trasladar leche a una bodega sin frío', trasladoMalo.status === 400, trasladoMalo.data);
+
+  console.log('\nCuentas y privacidad');
+  const sinConsent = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante' });
+  check('Registro sin aceptar el aviso de privacidad: rechazado', sinConsent.status === 400, sinConsent.data);
+  const claveDebil = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: '123456', rol: 'donante', aceptaPrivacidad: true });
+  check('Contraseña débil (solo números): rechazada', claveDebil.status === 400, claveDebil.data);
+  const reg = await llamar('POST', '/auth/registro', undefined, { nombre: 'Panadería Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante', aceptaPrivacidad: true });
+  check('Registro con consentimiento: queda pendiente', reg.status === 201 && reg.data.usuario.estado === 'pendiente', reg.data);
+  const adminId = (await llamar('GET', '/auth/perfil', admin)).data.sub;
+  check('El administrador no puede desactivarse a sí mismo', (await llamar('PATCH', `/usuarios/${adminId}/desactivar`, admin)).status === 400);
+  const volId = (await llamar('GET', '/auth/perfil', voluntario)).data.sub;
+  await llamar('PATCH', `/usuarios/${volId}/desactivar`, admin);
+  check('Al desactivar un usuario, su sesión se corta de inmediato (401)', (await llamar('GET', '/donaciones', voluntario)).status === 401);
+  await llamar('PATCH', `/usuarios/${volId}`, admin, { estado: 'activo' });
+  const cc = await llamar('PATCH', '/auth/cambiar-clave', coord, { actual: 'Coord123!', nueva: 'Coord2026nueva' });
+  check('Cambiar la propia contraseña', cc.status === 200, cc.data);
+  await llamar('PATCH', '/auth/cambiar-clave', coord, { actual: 'Coord2026nueva', nueva: 'Coord123!' });
 
   console.log('\nSeguridad');
   let bloqueado = false;

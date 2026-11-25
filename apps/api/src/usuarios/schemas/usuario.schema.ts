@@ -22,6 +22,10 @@ export class Usuario {
   /** Donantes y organizaciones que se registran solos quedan pendiente. */
   @Prop({ enum: ESTADOS_USUARIO, default: 'activo' })
   estado: string;
+
+  /** Cuándo aceptó el aviso de privacidad (registro público). */
+  @Prop()
+  fechaConsentimiento?: Date;
 }
 
 export type UsuarioDocument = HydratedDocument<Usuario>;

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
@@ -33,6 +33,9 @@ export class UsuariosService extends BaseCrudService<Usuario> {
   }
 
   async editar(id: string, dto: UpdateUsuarioDto, usuarioId?: string): Promise<Usuario> {
+    if (id === usuarioId && ((dto.estado && dto.estado !== 'activo') || dto.rolId)) {
+      throw new BadRequestException('No puedes cambiar tu propio rol ni desactivar tu propia cuenta');
+    }
     const cambios: Record<string, unknown> = { ...dto };
     if (dto.password) cambios.password = await bcrypt.hash(dto.password, 10);
     if (dto.email) {
@@ -42,6 +45,30 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     }
     if (dto.rolId) cambios.rolId = new Types.ObjectId(dto.rolId);
     return super.editar(id, cambios, usuarioId);
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Usuario> {
+    if (id === usuarioId) throw new BadRequestException('No puedes desactivar tu propia cuenta');
+    return super.desactivar(id, usuarioId);
+  }
+
+  registrarConsentimiento(id: string) {
+    return this.model.updateOne({ _id: id }, { $set: { fechaConsentimiento: new Date() } });
+  }
+
+  /** Cambia la contraseña del propio usuario, verificando la actual. */
+  async cambiarClave(usuarioId: string, actual: string, nueva: string) {
+    const u = await this.model.findById(usuarioId).select('+password');
+    if (!u || !(await bcrypt.compare(actual, u.password))) {
+      throw new BadRequestException('La contraseña actual no es correcta');
+    }
+    if (await bcrypt.compare(nueva, u.password)) {
+      throw new BadRequestException('La nueva contraseña debe ser distinta de la actual');
+    }
+    u.password = await bcrypt.hash(nueva, 10);
+    await u.save();
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, usuarioId);
+    return { mensaje: 'Contraseña actualizada' };
   }
 
   /** Para el login: trae el hash de la contraseña y el rol. */

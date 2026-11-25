@@ -15,14 +15,14 @@ export class DonantesController {
   constructor(private readonly service: DonantesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar donantes (?q=texto&page=1&limit=20)' })
   listar(@Query() query: ListarQueryDto) {
     return this.service.listar({ ...query });
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de donantes' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

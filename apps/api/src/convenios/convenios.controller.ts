@@ -15,7 +15,7 @@ export class ConveniosController {
   constructor(private readonly service: ConveniosService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar convenios (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'donanteId', required: false })
   @ApiQuery({ name: 'frecuencia', required: false })
@@ -26,7 +26,7 @@ export class ConveniosController {
   }
 
   @Get('por-vencer')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Convenios vigentes que vencen en los próximos días (?dias=30)' })
   @ApiQuery({ name: 'dias', required: false, example: 30 })
   porVencer(@Query('dias') dias?: string) {
@@ -34,7 +34,7 @@ export class ConveniosController {
   }
 
   @Get(':id/historial')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Todas las versiones de un convenio' })
   historial(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.historial(id);
@@ -52,7 +52,7 @@ export class ConveniosController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de convenios' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

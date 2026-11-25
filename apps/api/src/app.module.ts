@@ -24,6 +24,7 @@ import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { EntregasModule } from './entregas/entregas.module';
 import { InformesModule } from './informes/informes.module';
 import { SaludController } from './common/salud.controller';
+import { PortalModule } from './portal/portal.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { SaludController } from './common/salud.controller';
     SolicitudesModule,
     EntregasModule,
     InformesModule,
+    PortalModule,
   ],
   controllers: [SaludController],
 })

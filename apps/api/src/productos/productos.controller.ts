@@ -15,7 +15,7 @@ export class ProductosController {
   constructor(private readonly service: ProductosService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario', 'organizacion')
   @ApiOperation({ summary: 'Listar productos (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'categoriaId', required: false })
   @ApiQuery({ name: 'unidad', required: false })
@@ -26,7 +26,7 @@ export class ProductosController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario', 'organizacion')
   @ApiOperation({ summary: 'Ver un registro de productos' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

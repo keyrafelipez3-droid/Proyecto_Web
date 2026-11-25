@@ -15,14 +15,14 @@ export class RolesController {
   constructor(private readonly service: RolesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('administrador')
   @ApiOperation({ summary: 'Listar roles' })
   listar(@Query() query: ListarQueryDto) {
     return this.service.listar(query as any);
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('administrador')
   @ApiOperation({ summary: 'Ver un rol' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

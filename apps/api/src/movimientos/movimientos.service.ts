@@ -5,6 +5,7 @@ import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
 import { Pagina } from '../common/dto/listar-query.dto';
 import { Lote } from '../lotes/schemas/lote.schema';
+import { LotesService } from '../lotes/lotes.service';
 import { efectoEnDisponible, Movimiento, TipoMovimiento } from './schemas/movimiento.schema';
 import { CreateMovimientoDto } from './dto/create-movimiento.dto';
 import { ListarMovimientosDto } from './dto/listar-movimientos.dto';
@@ -17,6 +18,7 @@ export class MovimientosService {
     @InjectModel(Lote.name) private readonly lotes: Model<Lote>,
     private readonly bitacora: BitacoraService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly lotesService: LotesService,
   ) {}
 
   /**
@@ -57,6 +59,7 @@ export class MovimientosService {
           .collection('ubicaciones')
           .findOne({ _id: new Types.ObjectId(dto.ubicacionDestinoId), activo: true }, { session });
         if (!existe) throw new BadRequestException('La ubicación de destino no existe o está inactiva');
+        await this.lotesService.validarAlmacenamiento(String(lote.productoId), dto.ubicacionDestinoId!, undefined, session);
         cantidad = lote.disponible;
         extra.ubicacionOrigenId = lote.ubicacionId;
         extra.ubicacionDestinoId = new Types.ObjectId(dto.ubicacionDestinoId);

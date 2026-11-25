@@ -15,7 +15,7 @@ export class ComprasController {
   constructor(private readonly service: ComprasService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Listar compras (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'proveedorId', required: false })
   listar(@Query() query: ListarQueryDto,
@@ -24,7 +24,7 @@ export class ComprasController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Ver un registro de compras' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

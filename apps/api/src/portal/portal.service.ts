@@ -1,0 +1,169 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection, Types } from 'mongoose';
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Portal de autoservicio: lo que ven el donante y la organización con su propia cuenta.
+ * Solo devuelve datos vinculados a su usuario (donantes.usuarioId / organizaciones.usuarioId).
+ */
+@Injectable()
+export class PortalService {
+  constructor(@InjectConnection() private readonly connection: Connection) {}
+
+  private col(n: string) {
+    return this.connection.collection(n);
+  }
+
+  private async donanteDe(usuarioId: string) {
+    const d = await this.col('donantes').findOne({ usuarioId: new Types.ObjectId(usuarioId) });
+    if (!d) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
+    return d;
+  }
+
+  private async organizacionDe(usuarioId: string) {
+    const o = await this.col('organizaciones').findOne({ usuarioId: new Types.ObjectId(usuarioId) });
+    if (!o) throw new ForbiddenException('Tu cuenta todavía no está vinculada a una organización. Pide al Banco que la vincule.');
+    return o;
+  }
+
+  // ---------- Donante ----------
+
+  async resumenDonante(usuarioId: string) {
+    const d = await this.donanteDe(usuarioId);
+    const donaciones = await this.col('donaciones').find({ donanteId: d._id, activo: true }).toArray();
+    const recibidas = donaciones.filter((x) => x.estado === 'recibida');
+    const [aportes] = await this.col('aportes')
+      .aggregate([{ $match: { donanteId: d._id, activo: true } }, { $group: { _id: null, t: { $sum: '$monto' }, n: { $sum: 1 } } }])
+      .toArray();
+    // Trazabilidad: lotes que salieron de sus donaciones y cuánto de eso ya se entregó.
+    const lotes = await this.col('lotes')
+      .find({ 'origen.tipo': 'donacion', 'origen.id': { $in: donaciones.map((x) => x._id) } })
+      .project({ _id: 1 })
+      .toArray();
+    const [entregado] = await this.col('entregas')
+      .aggregate([
+        { $match: { activo: true, 'items.loteId': { $in: lotes.map((l) => l._id) } } },
+        { $unwind: '$items' },
+        { $match: { 'items.loteId': { $in: lotes.map((l) => l._id) } } },
+        { $group: { _id: null, cantidad: { $sum: '$items.cantidad' }, entregas: { $addToSet: '$_id' }, organizaciones: { $addToSet: '$solicitudId' } } },
+      ])
+      .toArray();
+    const convenios = await this.col('convenios').countDocuments({ donanteId: d._id, estado: 'vigente', activo: true });
+    return {
+      donante: { nombre: d.nombre, tipo: d.tipo },
+      donaciones: donaciones.length,
+      recibidas: recibidas.length,
+      kgDonados: r2(recibidas.reduce((s, x) => s + (x.pesoKg ?? 0), 0)),
+      aportesBs: r2(aportes?.t ?? 0),
+      aportes: aportes?.n ?? 0,
+      conveniosVigentes: convenios,
+      impacto: {
+        unidadesEntregadas: r2(entregado?.cantidad ?? 0),
+        entregas: entregado?.entregas?.length ?? 0,
+        solicitudesAtendidas: entregado?.organizaciones?.length ?? 0,
+      },
+    };
+  }
+
+  async donacionesDonante(usuarioId: string) {
+    const d = await this.donanteDe(usuarioId);
+    return this.col('donaciones')
+      .aggregate([
+        { $match: { donanteId: d._id, activo: true } },
+        { $sort: { fecha: -1 } },
+        { $lookup: { from: 'ubicaciones', localField: 'ubicacionId', foreignField: '_id', as: 'u' } },
+        { $lookup: { from: 'lotes', let: { id: '$_id' }, pipeline: [{ $match: { $expr: { $eq: ['$origen.id', '$$id'] } } }, { $lookup: { from: 'productos', localField: 'productoId', foreignField: '_id', as: 'p' } }, { $project: { _id: 0, codigo: 1, cantidad: 1, producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] } } }], as: 'lotes' } },
+        {
+          $project: {
+            fecha: 1,
+            estado: 1,
+            punto: 1,
+            pesoKg: 1,
+            ubicacion: { $arrayElemAt: ['$u.nombre', 0] },
+            rechazos: { $size: { $ifNull: ['$rechazos', []] } },
+            lotes: 1,
+          },
+        },
+      ])
+      .toArray();
+  }
+
+  async aportesDonante(usuarioId: string) {
+    const d = await this.donanteDe(usuarioId);
+    return this.col('aportes')
+      .find({ donanteId: d._id, activo: true })
+      .project({ fecha: 1, monto: 1, formaPago: 1 })
+      .sort({ fecha: -1 })
+      .toArray();
+  }
+
+  async conveniosDonante(usuarioId: string) {
+    const d = await this.donanteDe(usuarioId);
+    return this.col('convenios')
+      .aggregate([
+        { $match: { donanteId: d._id, activo: true } },
+        { $sort: { version: -1 } },
+        { $lookup: { from: 'archivos', localField: 'archivoId', foreignField: '_id', as: 'a' } },
+        {
+          $project: {
+            version: 1,
+            frecuencia: 1,
+            vigencia: 1,
+            estado: 1,
+            condiciones: 1,
+            pdf: { $arrayElemAt: ['$a.url', 0] },
+          },
+        },
+      ])
+      .toArray();
+  }
+
+  // ---------- Organización ----------
+
+  async resumenOrganizacion(usuarioId: string) {
+    const o = await this.organizacionDe(usuarioId);
+    const porEstado = await this.col('solicitudes')
+      .aggregate([{ $match: { organizacionId: o._id } }, { $group: { _id: '$estado', n: { $sum: 1 } } }])
+      .toArray();
+    const solicitudes = await this.col('solicitudes').find({ organizacionId: o._id }).project({ _id: 1 }).toArray();
+    const [ent] = await this.col('entregas')
+      .aggregate([
+        { $match: { activo: true, solicitudId: { $in: solicitudes.map((s) => s._id) } } },
+        { $group: { _id: null, n: { $sum: 1 }, personas: { $sum: '$personas' }, ultima: { $max: '$fecha' } } },
+      ])
+      .toArray();
+    return {
+      organizacion: { nombre: o.nombre, tipo: o.tipo, zona: o.zona, estado: o.estado, personasAtendidas: o.personasAtendidas },
+      solicitudes: Object.fromEntries(porEstado.map((x) => [x._id, x.n])),
+      entregas: ent?.n ?? 0,
+      personasBeneficiadas: ent?.personas ?? 0,
+      ultimaEntrega: ent?.ultima ?? null,
+    };
+  }
+
+  async entregasOrganizacion(usuarioId: string) {
+    const o = await this.organizacionDe(usuarioId);
+    const solicitudes = await this.col('solicitudes').find({ organizacionId: o._id }).project({ _id: 1 }).toArray();
+    return this.col('entregas')
+      .aggregate([
+        { $match: { activo: true, solicitudId: { $in: solicitudes.map((s) => s._id) } } },
+        { $sort: { fecha: -1 } },
+        { $unwind: '$items' },
+        { $lookup: { from: 'productos', localField: 'items.productoId', foreignField: '_id', as: 'p' } },
+        {
+          $group: {
+            _id: '$_id',
+            codigo: { $first: '$codigo' },
+            fecha: { $first: '$fecha' },
+            personas: { $first: '$personas' },
+            recibidoPor: { $first: '$recibidoPor.nombre' },
+            items: { $push: { producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] }, cantidad: '$items.cantidad' } },
+          },
+        },
+        { $sort: { fecha: -1 } },
+      ])
+      .toArray();
+  }
+}

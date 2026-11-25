@@ -47,6 +47,16 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     return this.listar(query);
   }
 
+  /** Una organización solo puede ver sus propias solicitudes. */
+  async verPara(id: string, user: UsuarioToken) {
+    const sol = (await this.buscarPorId(id)) as Solicitud & { organizacionId?: { _id: Types.ObjectId } };
+    if (user.rol === 'organizacion') {
+      const org = await this.organizacionDelUsuario(user.sub);
+      if (String(sol.organizacionId?._id) !== String(org._id)) throw new ForbiddenException('No es una solicitud de tu organización');
+    }
+    return sol;
+  }
+
   async crearPara(dto: CreateSolicitudDto, user: UsuarioToken): Promise<Solicitud> {
     if (user.rol === 'organizacion') {
       const org = await this.organizacionDelUsuario(user.sub);
@@ -133,7 +143,8 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'rechazada', usuarioId, { motivoRechazo: motivo });
   }
 
-  cancelar(id: string, usuarioId: string) {
-    return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'cancelada', usuarioId);
+  async cancelar(id: string, user: UsuarioToken) {
+    if (user.rol === 'organizacion') await this.verPara(id, user);
+    return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'cancelada', user.sub);
   }
 }

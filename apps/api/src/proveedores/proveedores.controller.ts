@@ -15,14 +15,14 @@ export class ProveedoresController {
   constructor(private readonly service: ProveedoresService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Listar proveedores (?q=texto&page=1&limit=20)' })
   listar(@Query() query: ListarQueryDto) {
     return this.service.listar({ ...query });
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Ver un registro de proveedores' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

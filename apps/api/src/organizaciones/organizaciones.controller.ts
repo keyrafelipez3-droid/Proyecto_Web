@@ -15,7 +15,7 @@ export class OrganizacionesController {
   constructor(private readonly service: OrganizacionesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar organizaciones (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'zona', required: false })
   listar(@Query() query: ListarQueryDto,
@@ -24,7 +24,7 @@ export class OrganizacionesController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de organizaciones' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

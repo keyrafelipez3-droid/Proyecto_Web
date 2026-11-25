@@ -32,8 +32,8 @@ export class SolicitudesController {
   @Get(':id')
   @Protegido('coordinador', 'voluntario', 'organizacion')
   @ApiOperation({ summary: 'Ver una solicitud' })
-  ver(@Param('id', ParseObjectIdPipe) id: string) {
-    return this.service.buscarPorId(id);
+  ver(@Param('id', ParseObjectIdPipe) id: string, @UsuarioActual() user: UsuarioToken) {
+    return this.service.verPara(id, user);
   }
 
   @Post()
@@ -76,6 +76,6 @@ export class SolicitudesController {
   @Protegido('coordinador', 'organizacion')
   @ApiOperation({ summary: 'Cancelar una solicitud (estado = cancelada). No se borra.' })
   cancelar(@Param('id', ParseObjectIdPipe) id: string, @UsuarioActual() user: UsuarioToken) {
-    return this.service.cancelar(id, user.sub);
+    return this.service.cancelar(id, user);
   }
 }

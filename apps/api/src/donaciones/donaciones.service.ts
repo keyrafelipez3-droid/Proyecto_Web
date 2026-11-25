@@ -57,7 +57,7 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       for (const l of dto.lotes) {
         lotes.push(
           await this.lotes.crear(
-            { ...l, origen: { tipo: 'donacion', id }, ubicacionId: String(donacion.ubicacionId) },
+            { ...l, origen: { tipo: 'donacion', id }, ubicacionId: l.ubicacionId ?? String(donacion.ubicacionId) },
             usuarioId,
             session,
           ),

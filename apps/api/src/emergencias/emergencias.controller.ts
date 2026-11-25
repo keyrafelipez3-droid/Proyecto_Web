@@ -15,7 +15,7 @@ export class EmergenciasController {
   constructor(private readonly service: EmergenciasService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar emergencias (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'zona', required: false })
   listar(@Query() query: ListarQueryDto,
@@ -24,7 +24,7 @@ export class EmergenciasController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de emergencias' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

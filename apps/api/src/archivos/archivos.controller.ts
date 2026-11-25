@@ -23,12 +23,13 @@ import { UsuarioToken } from '../common/auth/roles';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
 @ApiTags('archivos')
-@Protegido()
+@Protegido('coordinador', 'voluntario')
 @Controller('archivos')
 export class ArchivosController {
   constructor(private readonly service: ArchivosService) {}
 
   @Post()
+  @Protegido('coordinador', 'voluntario', 'organizacion', 'donante')
   @ApiOperation({ summary: 'Subir un archivo (multipart: archivo + tabla). Devuelve { _id, url, ... }' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: SubirArchivoDto })

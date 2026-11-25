@@ -15,14 +15,14 @@ export class MovimientosController {
   constructor(private readonly service: MovimientosService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar movimientos (filtros: loteId, tipo)' })
   listar(@Query() query: ListarMovimientosDto) {
     return this.service.listar(query);
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un movimiento' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

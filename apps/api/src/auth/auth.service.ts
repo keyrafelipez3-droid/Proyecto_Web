@@ -43,8 +43,9 @@ export class AuthService {
 
   async registro(dto: RegistroDto) {
     const rol = await this.roles.buscarPorNombre(dto.rol);
-    const { rol: _r, ...datos } = dto;
+    const { rol: _r, aceptaPrivacidad: _a, ...datos } = dto;
     const creado = await this.usuarios.crear({ ...datos, rolId: String(rol._id), estado: 'pendiente' });
+    await this.usuarios.registrarConsentimiento(String((creado as any)._id));
     return {
       mensaje: 'Cuenta creada. Un coordinador debe aprobarla antes de que puedas entrar.',
       usuario: creado,

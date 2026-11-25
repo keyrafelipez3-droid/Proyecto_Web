@@ -15,7 +15,7 @@ export class AportesController {
   constructor(private readonly service: AportesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Listar aportes (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'donanteId', required: false })
   @ApiQuery({ name: 'formaPago', required: false })
@@ -26,14 +26,14 @@ export class AportesController {
   }
 
   @Get('saldo')
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Saldo disponible: suma de aportes menos suma de compras (Bs)' })
   saldo() {
     return this.service.saldo();
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador')
   @ApiOperation({ summary: 'Ver un registro de aportes' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

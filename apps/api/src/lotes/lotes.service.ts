@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
@@ -43,11 +43,48 @@ export class LotesService extends BaseCrudService<Lote> {
   }
 
   /**
+   * Reglas de inocuidad alimentaria al guardar un lote:
+   * - no entra al inventario un producto ya vencido (se registra como rechazo);
+   * - un producto de una categoría que requiere frío no puede guardarse en una ubicación a temperatura ambiente.
+   */
+  async validarAlmacenamiento(productoId: string, ubicacionId: string, vencimiento?: string | Date, session?: ClientSession) {
+    if (vencimiento) {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      if (new Date(vencimiento) < hoy) {
+        throw new BadRequestException('Ese producto ya está vencido: regístralo como rechazado, no como lote');
+      }
+    }
+    const [producto] = await this.connection
+      .collection('productos')
+      .aggregate(
+        [
+          { $match: { _id: new Types.ObjectId(productoId) } },
+          { $lookup: { from: 'categorias', localField: 'categoriaId', foreignField: '_id', as: 'c' } },
+          { $project: { nombre: 1, requiereFrio: { $arrayElemAt: ['$c.requiereFrio', 0] } } },
+        ],
+        { session },
+      )
+      .toArray();
+    if (!producto) throw new BadRequestException('El producto no existe');
+    const ubicacion = await this.connection
+      .collection('ubicaciones')
+      .findOne({ _id: new Types.ObjectId(ubicacionId) }, { session });
+    if (!ubicacion || ubicacion.activo === false) throw new BadRequestException('La ubicación no existe o está inactiva');
+    if (producto.requiereFrio && (ubicacion.conservacion ?? 'ambiente') === 'ambiente') {
+      throw new BadRequestException(
+        `${producto.nombre} requiere cadena de frío: guárdalo en una ubicación refrigerada o congelada (no en "${ubicacion.nombre}")`,
+      );
+    }
+  }
+
+  /**
    * Crea el lote y, en la misma transacción, su movimiento de entrada.
    * Si se pasa una sesión (por ejemplo desde la recepción de una donación), usa esa.
    */
   async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession): Promise<Lote> {
     const trabajo = async (s: ClientSession | undefined) => {
+      await this.validarAlmacenamiento(dto.productoId, dto.ubicacionId, dto.vencimiento, s);
       const [lote] = await this.model.create(
         [
           {

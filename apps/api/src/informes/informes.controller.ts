@@ -69,7 +69,7 @@ export class InformesController {
   }
 
   @Get('resumen')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Números del tablero: donantes, donaciones, kg recibidos, lotes, saldo' })
   async resumen() {
     const c = (nombre: string) => this.connection.collection(nombre);

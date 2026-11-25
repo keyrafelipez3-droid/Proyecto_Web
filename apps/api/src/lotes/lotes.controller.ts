@@ -15,7 +15,7 @@ export class LotesController {
   constructor(private readonly service: LotesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar lotes (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'productoId', required: false })
   @ApiQuery({ name: 'ubicacionId', required: false })
@@ -26,14 +26,14 @@ export class LotesController {
   }
 
   @Get('stock')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Stock disponible por producto' })
   stock() {
     return this.service.stock();
   }
 
   @Get('por-vencer')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Lotes que vencen en los próximos días (?dias=30), ordenados por vencimiento' })
   @ApiQuery({ name: 'dias', required: false, example: 30 })
   porVencer(@Query('dias') dias?: string) {
@@ -41,14 +41,14 @@ export class LotesController {
   }
 
   @Get(':id/verificacion')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Control de calidad: ¿disponible cuadra con la suma de movimientos?' })
   verificar(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.verificar(id);
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de lotes' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

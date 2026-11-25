@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { RegistroDto } from '../usuarios/dto/create-usuario.dto';
+import { CambiarClaveDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
+import { UsuariosService } from '../usuarios/usuarios.service';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -11,7 +12,10 @@ import { UsuarioToken } from '../common/auth/roles';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly service: AuthService) {}
+  constructor(
+    private readonly service: AuthService,
+    private readonly usuarios: UsuariosService,
+  ) {}
 
   @Post('login')
   @HttpCode(200)
@@ -24,6 +28,7 @@ export class AuthController {
   }
 
   @Post('registro')
+  @RouteConfig({ rateLimit: { max: 5, timeWindow: '10 minutes' } })
   @ApiOperation({ summary: 'Registro de donantes u organizaciones (queda pendiente de aprobación)' })
   registro(@Body() dto: RegistroDto) {
     return this.service.registro(dto);
@@ -34,5 +39,12 @@ export class AuthController {
   @ApiOperation({ summary: 'Datos del usuario del token' })
   perfil(@UsuarioActual() user: UsuarioToken) {
     return user;
+  }
+
+  @Patch('cambiar-clave')
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @ApiOperation({ summary: 'Cambiar la propia contraseña (pide la actual)' })
+  cambiarClave(@Body() dto: CambiarClaveDto, @UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.cambiarClave(user.sub, dto.actual, dto.nueva);
   }
 }

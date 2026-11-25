@@ -15,7 +15,7 @@ export class DonacionesController {
   constructor(private readonly service: DonacionesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar donaciones (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'donanteId', required: false })
   @ApiQuery({ name: 'ubicacionId', required: false })
@@ -30,7 +30,7 @@ export class DonacionesController {
   }
 
   @Get(':id/lotes')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Lotes que entraron al inventario desde esta donación' })
   lotes(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.lotesDeDonacion(id);
@@ -48,7 +48,7 @@ export class DonacionesController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de donaciones' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);

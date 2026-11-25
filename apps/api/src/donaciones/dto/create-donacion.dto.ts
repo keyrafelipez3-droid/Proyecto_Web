@@ -48,6 +48,11 @@ export class LoteRecepcionDto {
   @IsOptional()
   @IsDateString()
   vencimiento?: string;
+
+  @ApiPropertyOptional({ description: 'Dónde se guarda el lote (por defecto, la ubicación de la donación). Obligatorio refrigerada para productos que requieren frío.' })
+  @IsOptional()
+  @IsMongoId()
+  ubicacionId?: string;
 }
 
 export class CreateDonacionDto {

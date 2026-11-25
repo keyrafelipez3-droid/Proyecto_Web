@@ -15,7 +15,7 @@ export class UbicacionesController {
   constructor(private readonly service: UbicacionesService) {}
 
   @Get()
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar ubicaciones (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'conservacion', required: false })
   listar(@Query() query: ListarQueryDto,
@@ -24,7 +24,7 @@ export class UbicacionesController {
   }
 
   @Get(':id')
-  @Protegido()
+  @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de ubicaciones' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {
     return this.service.buscarPorId(id);
