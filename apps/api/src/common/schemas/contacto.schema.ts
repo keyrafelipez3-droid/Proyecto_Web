@@ -1,6 +1,5 @@
 import { Prop, Schema } from '@nestjs/mongoose';
 
-/** Sub-documento { nombre, telefono, email } (donantes y proveedores). */
 @Schema({ _id: false })
 export class Contacto {
   @Prop() nombre?: string;

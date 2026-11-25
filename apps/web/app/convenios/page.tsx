@@ -27,7 +27,6 @@ const campos: Campo[] = [
 const validarVigencia = (v: Record<string, unknown>) =>
   rangoFechas(v, 'vigencia.desde', 'vigencia.hasta', 'La fecha de fin no puede ser anterior a la de inicio');
 
-// En una nueva versión no se cambia el donante.
 const camposVersion = campos.filter((c) => c.clave !== 'donanteId');
 
 export default function ConveniosPage() {

@@ -36,7 +36,6 @@ export class ComprasService extends BaseCrudService<Compra> {
     return { items: conSubtotal, total };
   }
 
-  /** Calcula subtotales y total, y rechaza la compra si el saldo no alcanza. */
   async crear(dto: CreateCompraDto, usuarioId?: string): Promise<Compra> {
     const { items, total } = this.calcular(dto.items);
     const { saldo } = await this.aportes.saldo();
@@ -55,7 +54,6 @@ export class ComprasService extends BaseCrudService<Compra> {
       if (!actual) throw new NotFoundException(`No existe la compra ${id}`);
       const { items, total } = this.calcular(dto.items);
       const { saldo } = await this.aportes.saldo();
-      // El total actual ya está descontado del saldo: se compara solo la diferencia.
       if (actual.activo && total - actual.total > saldo) {
         throw new BadRequestException('El saldo no alcanza para esta compra');
       }

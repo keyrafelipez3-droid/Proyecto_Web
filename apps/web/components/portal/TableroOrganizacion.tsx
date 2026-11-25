@@ -14,7 +14,6 @@ interface Resumen {
   ultimaEntrega: string | null;
 }
 
-/** Vista del rol organización: sus pedidos y lo que recibió. */
 export function TableroOrganizacion() {
   const [r, setR] = useState<Resumen | null>(null);
   const [entregas, setEntregas] = useState<any[]>([]);

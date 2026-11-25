@@ -37,27 +37,23 @@ import { PortalModule } from './portal/portal.module';
     }),
     AuthCommonModule,
     BitacoraModule,
-    // Base, usuarios y archivos
     AuthModule,
     UsuariosModule,
     RolesModule,
     ArchivosModule,
     OrganizacionesModule,
     EmergenciasModule,
-    // Donantes y dinero
     DonantesModule,
     ConveniosModule,
     AportesModule,
     ProveedoresModule,
     ComprasModule,
-    // Bodega e inventario
     CategoriasModule,
     ProductosModule,
     UbicacionesModule,
     DonacionesModule,
     LotesModule,
     MovimientosModule,
-    // Después del avance
     SolicitudesModule,
     EntregasModule,
     InformesModule,

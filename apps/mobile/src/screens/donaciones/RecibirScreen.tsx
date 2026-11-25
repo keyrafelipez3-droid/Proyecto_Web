@@ -20,7 +20,6 @@ interface FilaLote {
   productoId?: string;
   cantidad: string;
   vencimiento: string;
-  /** Solo para productos que requieren frío. */
   ubicacionId?: string;
 }
 interface FilaRechazo {
@@ -37,7 +36,6 @@ interface Foto {
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Recepción desde el teléfono: peso, productos aceptados (lotes), rechazados y fotos. */
 export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string; donante: string; ir: Navegar }) {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [frias, setFrias] = useState<Ubicacion[]>([]);

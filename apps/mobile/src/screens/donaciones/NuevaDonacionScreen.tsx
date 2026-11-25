@@ -15,7 +15,6 @@ const PUNTOS = [
   { _id: 'acopio', nombre: 'Acopio' },
 ];
 
-/** Registra una donación que llega sin aviso y pasa directo a recibirla. */
 export function NuevaDonacionScreen({ ir }: { ir: Navegar }) {
   const [donantes, setDonantes] = useState<Opcion[]>([]);
   const [ubicaciones, setUbicaciones] = useState<Opcion[]>([]);

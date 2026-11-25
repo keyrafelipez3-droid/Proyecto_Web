@@ -4,7 +4,6 @@ const MB = 1024 * 1024;
 export const MAX_GENERAL = 10 * MB;
 export const MAX_VIDEO = 100 * MB;
 
-/** Formatos permitidos (Tabla 3 del proyecto): extensión → tipo y MIME aceptados. */
 export const FORMATOS: Record<string, { tipo: string; mimes: string[] }> = {
   pdf: { tipo: 'documento', mimes: ['application/pdf'] },
   docx: {
@@ -21,7 +20,6 @@ export const FORMATOS: Record<string, { tipo: string; mimes: string[] }> = {
   mp4: { tipo: 'video', mimes: ['video/mp4'] },
 };
 
-/** Revisa extensión, tipo MIME y tamaño. Lanza un error con mensaje claro si algo no cumple. */
 export function validarArchivo(nombre: string, mime: string, tamano: number) {
   const ext = (nombre.split('.').pop() || '').toLowerCase();
   const regla = FORMATOS[ext];
@@ -30,7 +28,6 @@ export function validarArchivo(nombre: string, mime: string, tamano: number) {
       `Formato .${ext} no permitido. Solo se aceptan: pdf, docx, xlsx, jpg, png y mp4`,
     );
   }
-  // application/octet-stream lo mandan algunos clientes (curl, móviles): se acepta si la extensión es válida.
   if (mime && mime !== 'application/octet-stream' && !regla.mimes.includes(mime)) {
     throw new BadRequestException(`El contenido (${mime}) no coincide con la extensión .${ext}`);
   }

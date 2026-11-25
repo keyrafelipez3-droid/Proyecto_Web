@@ -19,7 +19,6 @@ export class Vigencia {
   @Prop({ required: true }) hasta: Date;
 }
 
-/** Tabla 5: convenios con donantes. Cada cambio crea una versión nueva. */
 @Schema({ collection: 'convenios', timestamps: true })
 export class Convenio {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Donante', required: true })
@@ -28,7 +27,6 @@ export class Convenio {
   @Prop({ default: 1, min: 1 })
   version: number;
 
-  /** Id del convenio original (la versión 1); agrupa todas las versiones. */
   @Prop({ type: SchemaTypes.ObjectId })
   convenioOrigenId?: Types.ObjectId;
 
@@ -44,7 +42,6 @@ export class Convenio {
   @Prop()
   condiciones?: string;
 
-  /** PDF firmado (id en archivos). */
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
   archivoId?: Types.ObjectId;
 

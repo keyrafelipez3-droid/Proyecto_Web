@@ -8,7 +8,6 @@ import { InformesService, Rango } from './informes.service';
 
 type Informe = Awaited<ReturnType<InformesService['inventario']>>;
 
-/** Informes de gestión. Todos aceptan ?formato=csv para descargarlos y abrirlos en Excel. */
 @ApiTags('informes')
 @Controller('informes')
 export class InformesController {

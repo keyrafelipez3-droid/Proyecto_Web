@@ -4,7 +4,6 @@ import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 export const ACCIONES_BITACORA = ['crear', 'editar', 'desactivar', 'login'] as const;
 export type AccionBitacora = (typeof ACCIONES_BITACORA)[number];
 
-/** Tabla 3: bitacora. Registro de auditoría. No se edita ni se borra. */
 @Schema({ collection: 'bitacora', timestamps: true })
 export class Bitacora {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })

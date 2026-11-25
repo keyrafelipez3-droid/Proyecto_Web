@@ -1,4 +1,3 @@
-/** Pantallas de la app y sus parámetros (navegación simple por estado, sin librerías nativas). */
 export type Ruta =
   | { pantalla: 'inicio' }
   | { pantalla: 'recepcion' }

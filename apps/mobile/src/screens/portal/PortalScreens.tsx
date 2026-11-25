@@ -35,7 +35,6 @@ function usarCarga<T>(ruta: string) {
   return { datos, error, cargando, cargar };
 }
 
-/** Inicio del rol donante: lo que donó y a cuántas entregas llegó. */
 export function InicioDonante({ usuario, salir }: { usuario: UsuarioSesion; salir: () => void }) {
   const resumen = usarCarga<any>('/mi/donante/resumen');
   const donaciones = usarCarga<any[]>('/mi/donante/donaciones');
@@ -83,7 +82,6 @@ const ESTADOS: Record<string, string> = {
   cancelada: 'Cancelada',
 };
 
-/** Inicio del rol organización: estado de sus pedidos y entregas recibidas. */
 export function InicioOrganizacion({ salir }: { salir: () => void }) {
   const resumen = usarCarga<any>('/mi/organizacion/resumen');
   const solicitudes = usarCarga<{ data: any[] }>('/solicitudes?limit=20');

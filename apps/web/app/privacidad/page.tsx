@@ -2,7 +2,6 @@ import Link from 'next/link';
 
 export const metadata = { title: 'Aviso de privacidad · Banco de Alimentos de Bolivia' };
 
-/** Aviso de privacidad (página pública). */
 export default function PrivacidadPage() {
   return (
     <div className="publica">

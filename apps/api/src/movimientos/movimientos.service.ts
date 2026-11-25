@@ -10,7 +10,6 @@ import { efectoEnDisponible, Movimiento, TipoMovimiento } from './schemas/movimi
 import { CreateMovimientoDto } from './dto/create-movimiento.dto';
 import { ListarMovimientosDto } from './dto/listar-movimientos.dto';
 
-/** Movimientos: solo se crean y se consultan. Nunca se editan ni se borran. */
 @Injectable()
 export class MovimientosService {
   constructor(
@@ -21,12 +20,6 @@ export class MovimientosService {
     private readonly lotesService: LotesService,
   ) {}
 
-  /**
-   * Registra el movimiento y actualiza el lote en la misma transacción:
-   * - salida y merma restan de disponible (nunca queda negativo)
-   * - ajuste suma o resta (motivo obligatorio)
-   * - traslado cambia la ubicación del lote completo
-   */
   async crear(dto: CreateMovimientoDto, usuarioId: string) {
     const tipo = dto.tipo as TipoMovimiento;
     return enTransaccion(this.connection, async (session) => {

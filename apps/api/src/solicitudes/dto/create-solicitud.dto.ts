@@ -62,7 +62,6 @@ export class CreateSolicitudDto {
   observaciones?: string;
 }
 
-/** Al editar no se cambia quién pide: solo productos, prioridad, fecha y observaciones. */
 export class UpdateSolicitudDto extends PartialType(
   PickType(CreateSolicitudDto, ['productos', 'prioridad', 'fechaRequerida', 'observaciones'] as const),
 ) {}

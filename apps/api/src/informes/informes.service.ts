@@ -8,7 +8,6 @@ export interface Rango {
   hasta?: string;
 }
 
-/** Convierte ?desde=AAAA-MM-DD&hasta=AAAA-MM-DD en un filtro de fechas (hasta incluye todo el día). */
 function filtroFechas(r: Rango): Record<string, Date> | undefined {
   const f: Record<string, Date> = {};
   if (r.desde) {
@@ -27,7 +26,6 @@ function filtroFechas(r: Rango): Record<string, Date> | undefined {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Informes de gestión. Cada uno devuelve { columnas, filas, totales } para mostrarse o exportarse a Excel (CSV). */
 @Injectable()
 export class InformesService {
   constructor(@InjectConnection() private readonly connection: Connection) {}
@@ -36,7 +34,6 @@ export class InformesService {
     return this.connection.collection(n);
   }
 
-  /** Donaciones recibidas agrupadas por donante. */
   async donacionesPorDonante(r: Rango) {
     const fecha = filtroFechas(r);
     const filas = await this.col('donaciones')
@@ -108,7 +105,6 @@ export class InformesService {
     };
   }
 
-  /** Entregas agrupadas por beneficiario (organización o emergencia). */
   async entregasPorBeneficiario(r: Rango) {
     const fecha = filtroFechas(r);
     const filas = await this.col('entregas')
@@ -164,7 +160,6 @@ export class InformesService {
     };
   }
 
-  /** Kardex: movimientos de un producto en orden, con saldo acumulado. */
   async kardex(productoId: string, r: Rango) {
     if (!productoId || !Types.ObjectId.isValid(productoId)) throw new BadRequestException('Elige un producto (productoId)');
     const producto = await this.col('productos').findOne({ _id: new Types.ObjectId(productoId) });
@@ -218,7 +213,6 @@ export class InformesService {
     };
   }
 
-  /** Inventario actual por lote: dónde está, cuánto queda y cuándo vence. */
   async inventario() {
     const hoy = new Date();
     const filas = await this.col('lotes')
@@ -264,7 +258,6 @@ export class InformesService {
     };
   }
 
-  /** Convierte un informe a CSV (se abre directo en Excel). Usa ; y BOM para tildes y Excel en español. */
   aCsv(informe: { columnas: { clave: string; titulo: string; fecha?: boolean; fechaHora?: boolean }[]; filas: Record<string, unknown>[] }) {
     const celda = (v: unknown, c: { fecha?: boolean; fechaHora?: boolean }) => {
       if (v === null || v === undefined) return '';
@@ -273,7 +266,7 @@ export class InformesService {
         v = c.fechaHora ? d.toISOString().replace('T', ' ').slice(0, 16) : d.toISOString().slice(0, 10);
       }
       let s = String(v);
-      if (/^[=+\-@]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // evita fórmulas inyectadas
+      if (/^[=+\-@]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`;
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lineas = [

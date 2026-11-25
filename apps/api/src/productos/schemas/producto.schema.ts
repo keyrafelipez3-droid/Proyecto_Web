@@ -3,7 +3,6 @@ import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const UNIDADES = ['kg', 'l', 'unidad', 'paquete'] as const;
 
-/** Tabla 9: productos. */
 @Schema({ collection: 'productos', timestamps: true })
 export class Producto {
   @Prop({ required: true, trim: true })

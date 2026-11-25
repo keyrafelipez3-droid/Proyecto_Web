@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsMongoId, IsNumber, IsOptional, IsString, ValidateIf } from 'class-validator';
 
-/** entrada no se registra a mano: se crea sola al crear un lote. */
 export const TIPOS_MOVIMIENTO_MANUAL = ['salida', 'traslado', 'ajuste', 'merma'] as const;
 
 export class CreateMovimientoDto {

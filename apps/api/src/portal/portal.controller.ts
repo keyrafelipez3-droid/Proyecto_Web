@@ -5,7 +5,6 @@ import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
 
-/** /api/mi/... — vistas propias del donante y de la organización (solo sus datos). */
 @ApiTags('mi (portal)')
 @Controller('mi')
 export class PortalController {

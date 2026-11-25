@@ -30,7 +30,6 @@ export default function Inicio() {
   return <Tablero />;
 }
 
-/** Tablero del personal del banco (administrador, coordinador, voluntario). */
 function Tablero() {
   const { usuario } = useSesion();
   const [resumen, setResumen] = useState<Resumen | null>(null);

@@ -11,7 +11,6 @@ export class Autoridad {
   @Prop() telefono?: string;
 }
 
-/** Tabla 16: emergencias (atención a desastres). */
 @Schema({ collection: 'emergencias', timestamps: true })
 export class Emergencia {
   @Prop({ enum: TIPOS_EMERGENCIA, required: true })
@@ -23,11 +22,9 @@ export class Emergencia {
   @Prop({ required: true })
   fecha: Date;
 
-  /** Personas afectadas. */
   @Prop({ min: 0, default: 0 })
   afectados: number;
 
-  /** Alcaldía, Defensa Civil o junta vecinal. */
   @Prop({ type: Autoridad, default: {} })
   autoridad?: Autoridad;
 

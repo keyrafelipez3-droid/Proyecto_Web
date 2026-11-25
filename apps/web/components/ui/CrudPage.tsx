@@ -22,9 +22,7 @@ interface Formulario {
   metodo: 'POST' | 'PATCH';
   campos: Campo[];
   valores: Registro;
-  /** Ajusta los valores antes de enviarlos. */
   preparar?: (v: Registro) => Registro;
-  /** Reglas extra que dependen de varios campos (por ejemplo, rango de fechas). */
   validar?: (v: Registro) => Errores;
 }
 
@@ -38,32 +36,22 @@ interface Props {
   titulo: string;
   descripcion?: string;
   endpoint: string;
-  /** Nombre en singular para los botones: "donante" */
   singular: string;
   columnas: Columna[];
   campos?: Campo[];
-  /** Valores por defecto al crear. */
   inicial?: Registro;
   preparar?: (v: Registro) => Registro;
-  /** Reglas extra; modo indica si se está creando o editando. */
   validar?: (v: Registro, modo: 'crear' | 'editar') => Errores;
   puedeCrear?: boolean;
   puedeEditar?: boolean | ((r: Registro) => boolean);
-  /** Roles que pueden crear, editar y desactivar (el administrador siempre). Por defecto, todos los que ven la pantalla. */
   rolesEscritura?: string[];
-  /** Texto del botón de desactivar (por ejemplo, "Cancelar"). */
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
-  /** Filtro por estado o tipo que aparece arriba de la tabla. */
   filtro?: { clave: string; opciones: string[] };
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
 }
 
-/**
- * Pantalla estándar de un módulo: lista con búsqueda y páginas, formulario de alta/edición y desactivar.
- * Llama a GET/POST/PATCH de la API con la forma de la guía (sección 5).
- */
 export function CrudPage(props: Props) {
   const {
     titulo,
@@ -151,7 +139,6 @@ export function CrudPage(props: Props) {
     }
   };
 
-  // Escape cierra el formulario (accesibilidad de teclado).
   useEffect(() => {
     if (!form) return;
     const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && setForm(null);
@@ -331,7 +318,6 @@ export function CrudPage(props: Props) {
                   valores={form.valores}
                   errores={errores}
                   cambiar={(clave, valor) => {
-                    // Al corregir un campo se borra su error (y los de sus filas, si es una lista).
                     setErrores((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== clave && !k.startsWith(`${clave}.`))));
                     setForm((f) => {
                       if (!f) return f;

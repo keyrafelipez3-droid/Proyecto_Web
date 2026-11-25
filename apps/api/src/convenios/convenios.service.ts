@@ -43,10 +43,6 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     return super.editar(id, dto, usuarioId);
   }
 
-  /**
-   * POST /api/convenios/:id/nueva-version
-   * Copia el convenio con los cambios, sube version en 1 y marca el anterior como reemplazado.
-   */
   async nuevaVersion(id: string, cambios: UpdateConvenioDto, usuarioId?: string): Promise<Convenio> {
     const anterior = await this.model.findById(id).lean();
     if (!anterior) throw new BadRequestException(`No existe el convenio ${id}`);
@@ -72,14 +68,12 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     return nueva.toObject();
   }
 
-  /** Todas las versiones de un convenio, de la más nueva a la más vieja. */
   async historial(id: string) {
     const conv = await this.buscarPorId(id);
     const origen = conv.convenioOrigenId ?? (conv as unknown as { _id: Types.ObjectId })._id;
     return this.model.find({ convenioOrigenId: origen }).sort({ version: -1 }).lean();
   }
 
-  /** Convenios vigentes que vencen en los próximos N días. */
   porVencer(dias: number) {
     const hoy = new Date();
     const limite = new Date(hoy.getTime() + dias * 24 * 60 * 60 * 1000);

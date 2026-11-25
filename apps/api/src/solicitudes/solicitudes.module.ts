@@ -4,7 +4,6 @@ import { Solicitud, SolicitudSchema } from './schemas/solicitud.schema';
 import { SolicitudesService } from './solicitudes.service';
 import { SolicitudesController } from './solicitudes.controller';
 
-/** Tabla 17: solicitudes de organizaciones y emergencias. */
 @Module({
   imports: [MongooseModule.forFeature([{ name: Solicitud.name, schema: SolicitudSchema }])],
   controllers: [SolicitudesController],

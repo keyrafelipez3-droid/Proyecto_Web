@@ -5,7 +5,6 @@ import { Movimiento, MovimientoSchema } from '../movimientos/schemas/movimiento.
 import { LotesService } from './lotes.service';
 import { LotesController } from './lotes.controller';
 
-/** Registra Lote y Movimiento: al crear un lote se crea su movimiento de entrada. */
 @Module({
   imports: [
     MongooseModule.forFeature([

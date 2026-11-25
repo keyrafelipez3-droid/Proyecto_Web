@@ -14,12 +14,10 @@ export class ItemCompra {
   @Prop({ required: true, min: 0 })
   precioUnitario: number;
 
-  /** cantidad × precioUnitario (lo calcula el servicio). */
   @Prop({ required: true, min: 0 })
   subtotal: number;
 }
 
-/** Tabla 11: compras a proveedores. */
 @Schema({ collection: 'compras', timestamps: true })
 export class Compra {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Proveedor', required: true })
@@ -28,18 +26,15 @@ export class Compra {
   @Prop({ type: [ItemCompra], default: [] })
   items: ItemCompra[];
 
-  /** Total en Bs. Lo calcula el servicio, no se recibe del cliente. */
   @Prop({ required: true, min: 0 })
   total: number;
 
   @Prop({ required: true })
   fecha: Date;
 
-  /** Factura del proveedor (id en archivos). */
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
   facturaId?: Types.ObjectId;
 
-  /** recibida cuando se crean sus lotes. */
   @Prop({ enum: ESTADOS_COMPRA, default: 'registrada' })
   estado: string;
 

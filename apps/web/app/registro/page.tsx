@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { claveSegura, esEmail } from '@/lib/validacion';
 
-/** Registro público para donantes y organizaciones (queda pendiente de aprobación). */
 export default function RegistroPage() {
   const [v, setV] = useState({ nombre: '', email: '', password: '', repetir: '', rol: '', acepta: false });
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -49,7 +48,6 @@ export default function RegistroPage() {
   return (
     <div className="publica">
       <form className="login-form publica-form" onSubmit={enviar} noValidate>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/marca/jucumari.svg" alt="" width={72} height={72} className="publica-logo" />
         <h1>Crear una cuenta</h1>
         <p className="ayuda">Para donantes y organizaciones (hogares, comedores, asilos). El Banco revisará tu cuenta antes de activarla.</p>

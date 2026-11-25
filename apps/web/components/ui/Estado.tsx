@@ -18,7 +18,6 @@ const TONO: Record<string, string> = {
   cerrada: 'neutro',
 };
 
-/** Etiqueta de estado con color y texto (el color nunca es el único indicador). */
 export function Estado({ valor }: { valor?: string }) {
   if (!valor) return <>—</>;
   return <span className={`estado estado-${TONO[valor] ?? 'neutro'}`}>{etiqueta(valor)}</span>;

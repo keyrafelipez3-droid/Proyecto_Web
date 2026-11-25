@@ -8,7 +8,6 @@ import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
-/** Solo POST y GET: los movimientos nunca se editan ni se borran. */
 @ApiTags('movimientos')
 @Controller('movimientos')
 export class MovimientosController {

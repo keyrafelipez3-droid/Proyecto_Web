@@ -3,29 +3,15 @@ import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
 import { BitacoraService } from '../../bitacora/bitacora.service';
 import { ListarQueryDto, Pagina } from '../dto/listar-query.dto';
 
-/** Escapa un texto para usarlo dentro de una expresión regular. */
 export function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/**
- * Servicio base con el CRUD estándar de la guía (sección 5):
- * listar con búsqueda y página, ver uno, crear, editar y desactivar (nunca se borra).
- * Cada crear/editar/desactivar deja una fila en la bitácora.
- *
- * Cada módulo lo extiende y solo define su tabla, sus campos de búsqueda y,
- * si hace falta, reglas propias (sobrescribiendo crear/editar).
- */
 export abstract class BaseCrudService<T> {
-  /** Nombre de la colección (se guarda en la bitácora). */
   protected abstract readonly tabla: string;
-  /** Campos donde busca el parámetro ?q= */
   protected camposBusqueda: string[] = ['nombre'];
-  /** Qué cambia al "desactivar". Por defecto activo: false. */
   protected desactivacion: Record<string, unknown> = { activo: false };
-  /** Referencias que se rellenan al listar y ver uno. */
   protected populate: PopulateOptions[] = [];
-  /** Filtros directos permitidos en el listado (además de q, activo, estado, tipo). */
   protected filtrosPermitidos: string[] = [];
 
   protected constructor(

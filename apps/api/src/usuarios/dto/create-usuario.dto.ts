@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Equals, IsEmail, IsEnum, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { ESTADOS_USUARIO } from '../schemas/usuario.schema';
 
-/** Contraseña: mínimo 8 caracteres, con letras y números. */
 export const REGLA_CLAVE = /^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*\d).{8,72}$/;
 export const MENSAJE_CLAVE = 'La contraseña debe tener al menos 8 caracteres, con letras y números';
 
@@ -34,13 +33,11 @@ export class CreateUsuarioDto {
 
 export class UpdateUsuarioDto extends PartialType(CreateUsuarioDto) {}
 
-/** Registro público: donantes y organizaciones crean su cuenta y quedan pendiente. */
 export class RegistroDto extends OmitType(CreateUsuarioDto, ['rolId', 'estado'] as const) {
   @ApiProperty({ enum: ['donante', 'organizacion'] })
   @IsEnum(['donante', 'organizacion'], { message: 'Solo donantes u organizaciones pueden registrarse' })
   rol: 'donante' | 'organizacion';
 
-  /** Consentimiento informado para el tratamiento de datos personales (CPE art. 21 y 130). */
   @ApiProperty({ example: true, description: 'Debe ser true: acepta el aviso de privacidad' })
   @Equals(true, { message: 'Debes aceptar el aviso de privacidad para registrarte' })
   aceptaPrivacidad: boolean;

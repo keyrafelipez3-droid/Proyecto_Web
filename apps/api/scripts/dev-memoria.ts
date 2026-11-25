@@ -1,9 +1,3 @@
-/**
- * npm run start:memoria
- * Levanta la API con una base MongoDB en memoria (con réplica, para que funcionen las transacciones)
- * y la llena con el seed. Sirve para probar o para la demo SIN internet ni Atlas.
- * Los datos se pierden al cerrar.
- */
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
@@ -13,7 +7,6 @@ async function main() {
   process.env.MONGODB_URI = replSet.getUri('bab_demo');
   Logger.log(`MongoDB en memoria listo: ${process.env.MONGODB_URI} (puedes abrirlo con Compass)`, 'Memoria');
 
-  // Se importan después de fijar MONGODB_URI.
   const { crearApp } = await import('../src/main');
   const { sembrar } = await import('./seed');
   const app = await crearApp();

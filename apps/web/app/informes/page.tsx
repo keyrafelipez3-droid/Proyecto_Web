@@ -166,7 +166,6 @@ export default function InformesPage() {
       {informe ? (
         <section className="panel informe">
           <div className="informe-cabecera">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/jucumari-icono.svg" alt="" width={48} height={48} />
             <div>
               <h2>{informe.titulo}</h2>

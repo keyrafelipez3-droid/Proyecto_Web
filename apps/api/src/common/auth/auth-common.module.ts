@@ -4,7 +4,6 @@ import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 
-/** Módulo global: deja JwtService y los guards disponibles en todos los módulos. */
 @Global()
 @Module({
   imports: [

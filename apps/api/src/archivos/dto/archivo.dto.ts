@@ -12,7 +12,6 @@ export class AsociarArchivoDto {
   tabla?: string;
 }
 
-/** Solo para documentar el formulario multipart en Swagger. */
 export class SubirArchivoDto {
   @ApiProperty({ type: 'string', format: 'binary', description: 'pdf, docx, xlsx, jpg, png (10 MB) o mp4 (100 MB)' })
   archivo: unknown;

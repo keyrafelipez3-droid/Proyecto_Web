@@ -1,4 +1,3 @@
-/** Reglas del formulario de movimientos (las mismas que valida la API). */
 export const validarMovimiento = (v: any) => {
   const errs: Record<string, string> = {};
   if (v.tipo !== 'traslado' && (v.cantidad === undefined || v.cantidad === '')) errs.cantidad = 'Indica la cantidad';

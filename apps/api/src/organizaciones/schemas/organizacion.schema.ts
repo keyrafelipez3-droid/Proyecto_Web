@@ -10,7 +10,6 @@ export class Responsable {
   @Prop() telefono?: string;
 }
 
-/** Tabla 15: organizaciones beneficiarias. Solo "verificada" puede pedir alimentos. */
 @Schema({ collection: 'organizaciones', timestamps: true })
 export class Organizacion {
   @Prop({ required: true, trim: true })
@@ -31,7 +30,6 @@ export class Organizacion {
   @Prop({ enum: ESTADOS_ORGANIZACION, default: 'pendiente' })
   estado: string;
 
-  /** Cuenta con la que entra a la app (opcional). */
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   usuarioId?: Types.ObjectId;
 }

@@ -4,7 +4,6 @@ import './globals.css';
 import { SesionProvider } from '@/lib/sesion';
 import { Shell } from '@/components/Shell';
 
-// Tipografías del sitio oficial del BAB: Onest para el texto y DM Serif Display para los títulos.
 const texto = Onest({ subsets: ['latin'], variable: '--fuente-texto', display: 'swap' });
 const titulos = DM_Serif_Display({ subsets: ['latin'], weight: '400', variable: '--fuente-titulos', display: 'swap' });
 

@@ -19,7 +19,6 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  // Máximo 10 intentos por minuto por IP: frena a quien intenta adivinar contraseñas.
   @RouteConfig({ rateLimit: { max: 10, timeWindow: '1 minute' } })
   @ApiTooManyRequestsResponse({ description: 'Más de 10 intentos en un minuto' })
   @ApiOperation({ summary: 'Iniciar sesión. Devuelve el token JWT (access_token).' })

@@ -12,10 +12,8 @@ export class Campana {
   @Prop({ min: 0 }) metaKg?: number;
 }
 
-/** Tabla 12: ubicaciones (bodegas, zonas dentro de bodega y centros de acopio de campañas). */
 @Schema({ collection: 'ubicaciones', timestamps: true })
 export class Ubicacion {
-  /** acopio = centro de una campaña. */
   @Prop({ enum: TIPOS_UBICACION, required: true })
   tipo: string;
 
@@ -28,7 +26,6 @@ export class Ubicacion {
   @Prop({ enum: CONSERVACION, default: 'ambiente' })
   conservacion: string;
 
-  /** Solo para acopio. Así se guardan las campañas. */
   @Prop({ type: Campana })
   campana?: Campana;
 

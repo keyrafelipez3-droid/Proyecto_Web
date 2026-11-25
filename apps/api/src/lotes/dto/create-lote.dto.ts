@@ -38,7 +38,6 @@ export class CreateLoteDto {
   vencimiento?: string;
 }
 
-/** Al editar un lote solo se puede cambiar el vencimiento (la cantidad y ubicación cambian con movimientos). */
 export class EditarLoteDto {
   @ApiPropertyOptional({ example: '2027-06-30' })
   @IsOptional()

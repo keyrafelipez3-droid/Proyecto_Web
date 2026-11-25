@@ -33,7 +33,6 @@ export class RechazoDto {
   fotoId?: string;
 }
 
-/** Lote que entra al inventario junto con la recepción. */
 export class LoteRecepcionDto {
   @ApiProperty({ description: 'Id del producto' })
   @IsMongoId()
@@ -117,7 +116,6 @@ export class CreateDonacionDto {
   observaciones?: string;
 }
 
-/** POST /api/donaciones/:id/recibir — marca recibida y crea los lotes en una sola operación. */
 export class RecibirDonacionDto {
   @ApiProperty({ type: [LoteRecepcionDto] })
   @IsArray()

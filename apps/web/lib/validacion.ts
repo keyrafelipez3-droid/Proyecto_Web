@@ -1,15 +1,11 @@
 import type { Campo } from '@/components/ui/campos';
 import { leer } from './formato';
 
-/** Validaciones de los formularios (se revisan antes de llamar a la API). */
-
-/** Misma regla que la API: 8+ caracteres con letras y números. Devuelve el mensaje de error o ''. */
 export const claveSegura = (v: string) =>
   !v ? 'Escribe una contraseña' : v.length < 8 || !/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v) || !/\d/.test(v) ? 'Mínimo 8 caracteres, con letras y números' : '';
 
 export const esEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
-/** Reglas reutilizables para la propiedad "patron" de un campo. */
 export const PATRONES = {
   telefono: { re: /^[67]\d{7}$|^[2-4]\d{6}$/, mensaje: 'Teléfono boliviano: 8 dígitos (celular, empieza en 6 o 7) o 7 dígitos (fijo)' },
   nit: { re: /^\d{7,13}$/, mensaje: 'El NIT tiene solo números (7 a 13 dígitos)' },
@@ -59,10 +55,6 @@ function validarValor(c: Campo, v: unknown): string {
   }
 }
 
-/**
- * Revisa todos los campos. Las claves de error son la ruta del campo
- * (por ejemplo "contacto.email" o "items.0.cantidad" para listas).
- */
 export function validarCampos(campos: Campo[], valores: Record<string, unknown>): Errores {
   const errores: Errores = {};
   for (const c of campos) {
@@ -84,7 +76,6 @@ export function validarCampos(campos: Campo[], valores: Record<string, unknown>)
   return errores;
 }
 
-/** Valida que "hasta" no sea anterior a "desde". */
 export function rangoFechas(valores: Record<string, unknown>, desde: string, hasta: string, mensaje: string): Errores {
   const a = leer(valores, desde);
   const b = leer(valores, hasta);

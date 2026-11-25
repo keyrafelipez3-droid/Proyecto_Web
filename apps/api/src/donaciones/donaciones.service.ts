@@ -38,11 +38,6 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
   }
 
-  /**
-   * Recepción: marca la donación como recibida, guarda pesaje, rechazos y fotos,
-   * y crea un lote (con su movimiento de entrada) por cada producto aceptado.
-   * Todo en una sola transacción. Lo rechazado no entra al inventario.
-   */
   async recibir(id: string, dto: RecibirDonacionDto, usuarioId: string) {
     return enTransaccion(this.connection, async (session) => {
       const donacion = await this.model.findById(id).session(session ?? null);
@@ -82,7 +77,6 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     });
   }
 
-  /** Lotes que salieron de esta donación. */
   lotesDeDonacion(id: string) {
     return this.lotesModel
       .find({ 'origen.tipo': 'donacion', 'origen.id': new Types.ObjectId(id) })

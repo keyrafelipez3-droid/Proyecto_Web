@@ -11,7 +11,6 @@ export interface ItemMenu {
 const GESTION: Rol[] = ['administrador', 'coordinador'];
 const BODEGA: Rol[] = ['administrador', 'coordinador', 'voluntario'];
 
-/** Menú lateral con enlaces a todos los módulos, agrupado como en la guía. */
 export const MENU: { grupo: string; items: ItemMenu[] }[] = [
   {
     grupo: 'General',

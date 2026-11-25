@@ -30,10 +30,7 @@ export async function crearApp(): Promise<NestFastifyApplication> {
     new ValidationPipe({ whitelist: true, transform: true, forbidUnknownValues: false }),
   );
 
-  // Cabeceras de seguridad. La CSP se desactiva porque Swagger UI usa scripts en línea;
-  // cross-origin permite que la web muestre las fotos servidas por la API.
   await app.register(helmet as any, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } });
-  // Límite general de peticiones por IP (el login tiene uno más estricto en su controlador).
   await app.register(rateLimit as any, {
     max: Number(process.env.RATE_LIMIT_MAX) || 300,
     timeWindow: '1 minute',
@@ -42,7 +39,6 @@ export async function crearApp(): Promise<NestFastifyApplication> {
 
   await app.register(multipart as any, { limits: { fileSize: MAX_VIDEO, files: 1 } });
 
-  // Archivos guardados en disco cuando Cloudinary no está configurado (modo desarrollo).
   mkdirSync(CARPETA_UPLOADS, { recursive: true });
   await app.register(fastifyStatic as any, { root: CARPETA_UPLOADS, prefix: '/uploads/', decorateReply: false });
 

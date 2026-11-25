@@ -16,7 +16,6 @@ interface Resumen {
   impacto: { unidadesEntregadas: number; entregas: number; solicitudesAtendidas: number };
 }
 
-/** Vista del rol donante: lo que donó y a dónde llegó (trazabilidad). */
 export function TableroDonante() {
   const [r, setR] = useState<Resumen | null>(null);
   const [donaciones, setDonaciones] = useState<any[]>([]);

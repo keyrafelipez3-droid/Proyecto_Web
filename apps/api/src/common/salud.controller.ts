@@ -3,7 +3,6 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Connection } from 'mongoose';
 
-/** Chequeo de salud para el servidor de publicación (Render) y para monitoreo. Público. */
 @ApiTags('salud')
 @Controller('salud')
 export class SaludController {

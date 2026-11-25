@@ -56,7 +56,6 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return this.model.updateOne({ _id: id }, { $set: { fechaConsentimiento: new Date() } });
   }
 
-  /** Cambia la contraseña del propio usuario, verificando la actual. */
   async cambiarClave(usuarioId: string, actual: string, nueva: string) {
     const u = await this.model.findById(usuarioId).select('+password');
     if (!u || !(await bcrypt.compare(actual, u.password))) {
@@ -71,7 +70,6 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return { mensaje: 'Contraseña actualizada' };
   }
 
-  /** Para el login: trae el hash de la contraseña y el rol. */
   buscarParaLogin(email: string) {
     return this.model
       .findOne({ email: email.toLowerCase().trim() })

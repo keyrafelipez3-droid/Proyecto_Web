@@ -4,10 +4,6 @@ import { Connection, Types } from 'mongoose';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/**
- * Portal de autoservicio: lo que ven el donante y la organización con su propia cuenta.
- * Solo devuelve datos vinculados a su usuario (donantes.usuarioId / organizaciones.usuarioId).
- */
 @Injectable()
 export class PortalService {
   constructor(@InjectConnection() private readonly connection: Connection) {}
@@ -28,8 +24,6 @@ export class PortalService {
     return o;
   }
 
-  // ---------- Donante ----------
-
   async resumenDonante(usuarioId: string) {
     const d = await this.donanteDe(usuarioId);
     const donaciones = await this.col('donaciones').find({ donanteId: d._id, activo: true }).toArray();
@@ -37,7 +31,6 @@ export class PortalService {
     const [aportes] = await this.col('aportes')
       .aggregate([{ $match: { donanteId: d._id, activo: true } }, { $group: { _id: null, t: { $sum: '$monto' }, n: { $sum: 1 } } }])
       .toArray();
-    // Trazabilidad: lotes que salieron de sus donaciones y cuánto de eso ya se entregó.
     const lotes = await this.col('lotes')
       .find({ 'origen.tipo': 'donacion', 'origen.id': { $in: donaciones.map((x) => x._id) } })
       .project({ _id: 1 })
@@ -120,8 +113,6 @@ export class PortalService {
       .toArray();
   }
 
-  // ---------- Organización ----------
-
   async resumenOrganizacion(usuarioId: string) {
     const o = await this.organizacionDe(usuarioId);
     const porEstado = await this.col('solicitudes')
@@ -165,7 +156,6 @@ export class PortalService {
         { $sort: { fecha: -1 } },
       ])
       .toArray();
-    // Un mismo producto puede salir de varios lotes: se muestra sumado.
     return entregas.map((e) => {
       const porProducto = new Map<string, { producto: string; unidad: string; cantidad: number }>();
       for (const i of e.items) {

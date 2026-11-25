@@ -3,7 +3,6 @@ import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const FORMAS_PAGO = ['efectivo', 'transferencia', 'qr', 'cheque'] as const;
 
-/** Tabla 6: aportes en dinero de los donantes (en Bs). */
 @Schema({ collection: 'aportes', timestamps: true })
 export class Aporte {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Donante', required: true })
@@ -18,7 +17,6 @@ export class Aporte {
   @Prop({ enum: FORMAS_PAGO, required: true })
   formaPago: string;
 
-  /** Comprobante (id en archivos). */
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
   comprobanteId?: Types.ObjectId;
 

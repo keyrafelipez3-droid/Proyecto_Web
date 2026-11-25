@@ -8,7 +8,6 @@ import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
-/** Las entregas no se editan: descuentan inventario. Si hay un error se corrige con un ajuste. */
 @ApiTags('entregas')
 @Controller('entregas')
 export class EntregasController {

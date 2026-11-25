@@ -7,7 +7,6 @@ import { etiqueta } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
 import { claveSegura } from '@/lib/validacion';
 
-/** Mi cuenta: datos del usuario y cambio de contraseña (todos los roles). */
 export default function CuentaPage() {
   const { usuario } = useSesion();
   const [actual, setActual] = useState('');

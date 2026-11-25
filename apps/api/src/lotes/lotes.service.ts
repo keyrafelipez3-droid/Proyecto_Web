@@ -28,7 +28,6 @@ export class LotesService extends BaseCrudService<Lote> {
     super(model, bitacora);
   }
 
-  /** Genera el siguiente código del día: L-20261126-001 */
   private async siguienteCodigo(session?: ClientSession): Promise<string> {
     const hoy = new Date();
     const fecha = `${hoy.getFullYear()}${String(hoy.getMonth() + 1).padStart(2, '0')}${String(hoy.getDate()).padStart(2, '0')}`;
@@ -42,11 +41,6 @@ export class LotesService extends BaseCrudService<Lote> {
     return `${prefijo}${String(n).padStart(3, '0')}`;
   }
 
-  /**
-   * Reglas de inocuidad alimentaria al guardar un lote:
-   * - no entra al inventario un producto ya vencido (se registra como rechazo);
-   * - un producto de una categoría que requiere frío no puede guardarse en una ubicación a temperatura ambiente.
-   */
   async validarAlmacenamiento(productoId: string, ubicacionId: string, vencimiento?: string | Date, session?: ClientSession) {
     if (vencimiento) {
       const hoy = new Date();
@@ -78,10 +72,6 @@ export class LotesService extends BaseCrudService<Lote> {
     }
   }
 
-  /**
-   * Crea el lote y, en la misma transacción, su movimiento de entrada.
-   * Si se pasa una sesión (por ejemplo desde la recepción de una donación), usa esa.
-   */
   async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession): Promise<Lote> {
     const trabajo = async (s: ClientSession | undefined) => {
       await this.validarAlmacenamiento(dto.productoId, dto.ubicacionId, dto.vencimiento, s);
@@ -115,7 +105,6 @@ export class LotesService extends BaseCrudService<Lote> {
     return session ? trabajo(session) : enTransaccion(this.connection, trabajo);
   }
 
-  /** Control de calidad: disponible debe ser igual a la suma de sus movimientos. */
   async verificar(id: string) {
     const lote = (await this.buscarPorId(id)) as Lote & { _id: Types.ObjectId };
     const movs = await this.movimientos.find({ loteId: lote._id }).sort({ fecha: 1 }).lean();
@@ -131,7 +120,6 @@ export class LotesService extends BaseCrudService<Lote> {
     };
   }
 
-  /** Stock disponible por producto (suma de lotes activos). */
   stock() {
     return this.model.aggregate([
       { $match: { activo: true, disponible: { $gt: 0 } } },
@@ -160,7 +148,6 @@ export class LotesService extends BaseCrudService<Lote> {
     ]);
   }
 
-  /** Lotes con vencimiento en los próximos N días (primero en vencer, primero en salir). */
   porVencer(dias: number) {
     const limite = new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
     return this.model

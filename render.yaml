@@ -1,6 +1,3 @@
-# Publicación de la API en Render (https://render.com) con "Blueprint".
-# Render lee este archivo del repositorio y crea el servicio. Los valores secretos (sync: false)
-# se escriben a mano en el panel de Render: nunca se suben al repositorio.
 services:
   - type: web
     name: bab-api

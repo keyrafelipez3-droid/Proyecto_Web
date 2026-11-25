@@ -1,13 +1,11 @@
-/* Banco de Alimentos de Bolivia — estilos de la web */
 :root {
-  /* Colores oficiales del Banco de Alimentos de Bolivia (tomados de bab.org.bo) */
-  --primario: #c02126; /* rojo BAB (theme-color del sitio oficial) */
+  --primario: #c02126;
   --primario-oscuro: #8e161a;
   --primario-claro: #fef2f2;
-  --exito: #379542; /* verde BAB */
+  --exito: #379542;
   --exito-oscuro: #1f6b2c;
   --exito-claro: #e8f5ea;
-  --naranja: #f39900; /* naranja BAB */
+  --naranja: #f39900;
   --naranja-claro: #fff4e0;
   --fondo: #f7f6f4;
   --superficie: #ffffff;
@@ -51,7 +49,6 @@ h2 {
   font-size: 1.1rem;
   margin: 0 0 12px;
 }
-/* Texto que no se parte (códigos de lote) */
 .nowrap {
   white-space: nowrap;
 }
@@ -60,7 +57,6 @@ code {
   color: var(--texto-suave);
 }
 
-/* ---------- Estructura ---------- */
 .app {
   display: grid;
   grid-template-columns: 240px 1fr;
@@ -167,7 +163,6 @@ code {
   color: var(--texto-suave);
 }
 
-/* ---------- Página ---------- */
 .pagina {
   max-width: 1200px;
 }
@@ -198,7 +193,6 @@ code {
   font-size: 0.85rem;
 }
 
-/* ---------- Controles ---------- */
 input,
 select,
 textarea {
@@ -278,7 +272,6 @@ input[type='checkbox'] {
   background: var(--peligro-claro);
 }
 
-/* ---------- Mensajes ---------- */
 .error,
 .aviso {
   border-radius: 8px;
@@ -307,7 +300,6 @@ input[type='checkbox'] {
   padding: 24px;
 }
 
-/* ---------- Tabla ---------- */
 .tabla-contenedor {
   background: var(--superficie);
   border: 1px solid var(--borde);
@@ -364,7 +356,6 @@ input[type='checkbox'] {
   margin-top: 14px;
 }
 
-/* ---------- Estados ---------- */
 .estado {
   display: inline-block;
   padding: 2px 9px;
@@ -410,7 +401,6 @@ input[type='checkbox'] {
   color: #8a4708;
 }
 
-/* ---------- Tarjetas y paneles ---------- */
 .tarjetas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -473,7 +463,6 @@ a.tarjeta:hover {
   padding-left: 18px;
 }
 
-/* ---------- Formularios ---------- */
 .modal-fondo {
   position: fixed;
   inset: 0;
@@ -553,7 +542,6 @@ a.tarjeta:hover {
   margin-top: 18px;
 }
 
-/* ---------- Login ---------- */
 .login {
   min-height: 100vh;
   display: grid;
@@ -608,7 +596,6 @@ a.tarjeta:hover {
   }
 }
 
-/* ---------- Animación del login (ciclo de 9 s) ---------- */
 .anim-banco {
   width: 100%;
   max-width: 560px;
@@ -740,7 +727,6 @@ a.tarjeta:hover {
   .anim-pasos .p1 { opacity: 1; }
 }
 
-/* ---------- Validaciones ---------- */
 .campo.con-error input,
 .campo.con-error select,
 .campo.con-error textarea {
@@ -787,7 +773,6 @@ a.tarjeta:hover {
   text-align: center;
 }
 
-/* ---------- Login renovado ---------- */
 .login {
   grid-template-columns: 1.15fr 1fr;
 }
@@ -854,12 +839,10 @@ a.tarjeta:hover {
   margin: 0 0 4px;
 }
 
-/* ---------- Pulido general ---------- */
 @keyframes aparecer {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-/* Solo opacidad: un transform en .pagina rompería la posición de los modales (position: fixed). */
 .pagina {
   animation: fundido 0.25s ease-out both;
 }
@@ -968,7 +951,6 @@ a.tarjeta:hover {
   }
 }
 
-/* ---------- Logo Jucumari ---------- */
 img.marca-logo {
   width: 44px;
   height: 44px;
@@ -991,7 +973,6 @@ img.marca-logo {
   .logo-login { animation: none; }
 }
 
-/* ---------- Comprobante de entrega (imprimible) ---------- */
 .comprobante {
   background: #fff;
   border: 1px solid var(--borde);
@@ -1101,7 +1082,6 @@ img.marca-logo {
   }
 }
 
-/* ---------- Informes ---------- */
 .pestanas {
   display: flex;
   gap: 4px;
@@ -1158,7 +1138,6 @@ img.marca-logo {
   }
 }
 
-/* ---------- Accesibilidad y páginas públicas ---------- */
 .saltar {
   position: absolute;
   left: -9999px;

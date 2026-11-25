@@ -1,6 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
-/** Colores oficiales del Banco de Alimentos de Bolivia (bab.org.bo). */
 export const colores = {
   primario: '#c02126',
   primarioOscuro: '#8e161a',
@@ -63,7 +62,6 @@ export function Error({ texto }: { texto?: string }) {
   return <Text style={estilos.error}>{texto}</Text>;
 }
 
-/** Selector simple con "chips" (no necesita librerías nativas). */
 export function Chips<T extends { _id: string }>({
   opciones,
   valor,

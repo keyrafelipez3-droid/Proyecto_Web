@@ -8,7 +8,6 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { RolNombre, UsuarioToken } from './roles';
 
-/** Revisa que el rol del usuario esté en @Roles(...). Responde 403 si no. Va después de JwtAuthGuard. */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

@@ -2,7 +2,6 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { EsTelefono } from '../validacion';
 import { IsEmail, IsOptional, IsString } from 'class-validator';
 
-/** Sub-objeto { nombre, telefono, email } usado por donantes y proveedores. */
 export class ContactoDto {
   @ApiPropertyOptional({ example: 'María Quispe' })
   @IsOptional()

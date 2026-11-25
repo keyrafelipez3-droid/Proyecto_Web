@@ -4,11 +4,6 @@ import { ClientSession, Connection } from 'mongoose';
 const logger = new Logger('Transaccion');
 let avisado = false;
 
-/**
- * Ejecuta fn dentro de una transacción de MongoDB (session.withTransaction).
- * Atlas siempre soporta transacciones. Si la base es un servidor suelto sin réplica
- * (solo pasa en algunas instalaciones locales), se ejecuta sin transacción y se avisa una vez.
- */
 export async function enTransaccion<T>(
   connection: Connection,
   fn: (session: ClientSession | undefined) => Promise<T>,

@@ -8,7 +8,6 @@ import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
-/** Los 5 roles son fijos (los crea el seed): aquí solo se listan y se editan sus permisos. */
 @ApiTags('roles')
 @Controller('roles')
 export class RolesController {

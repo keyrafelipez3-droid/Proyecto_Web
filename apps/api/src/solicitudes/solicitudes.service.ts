@@ -29,7 +29,6 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     super(model, bitacora);
   }
 
-  /** Organización del usuario con rol "organizacion" (organizaciones.usuarioId). */
   private async organizacionDelUsuario(usuarioId: string) {
     const org = await this.connection
       .collection('organizaciones')
@@ -38,7 +37,6 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     return org;
   }
 
-  /** Las organizaciones solo ven sus propias solicitudes. */
   async listarPara(query: ListarQueryDto & Record<string, unknown>, user: UsuarioToken): Promise<Pagina<Solicitud>> {
     if (user.rol === 'organizacion') {
       const org = await this.organizacionDelUsuario(user.sub);
@@ -47,7 +45,6 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     return this.listar(query);
   }
 
-  /** Una organización solo puede ver sus propias solicitudes. */
   async verPara(id: string, user: UsuarioToken) {
     const sol = (await this.buscarPorId(id)) as Solicitud & { organizacionId?: { _id: Types.ObjectId } };
     if (user.rol === 'organizacion') {

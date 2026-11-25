@@ -20,7 +20,6 @@ export class RolesService extends BaseCrudService<Rol> {
     return rol;
   }
 
-  /** Crea los 5 roles si no existen (lo usa el seed). */
   async asegurarRoles(): Promise<void> {
     for (const nombre of ROLES) {
       await this.model.updateOne(

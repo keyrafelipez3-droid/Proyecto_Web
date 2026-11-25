@@ -2,13 +2,11 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { ROLES, RolNombre } from '../../common/auth/roles';
 
-/** Tabla 2: roles. */
 @Schema({ collection: 'roles', timestamps: true })
 export class Rol {
   @Prop({ enum: ROLES, required: true, unique: true })
   nombre: RolNombre;
 
-  /** Ejemplo: ['donantes:leer', 'donantes:escribir'] */
   @Prop({ type: [String], default: [] })
   permisos: string[];
 
@@ -19,7 +17,6 @@ export class Rol {
 export type RolDocument = HydratedDocument<Rol>;
 export const RolSchema = SchemaFactory.createForClass(Rol);
 
-/** Permisos por defecto que carga el seed. */
 export const PERMISOS_POR_ROL: Record<RolNombre, string[]> = {
   administrador: ['*'],
   coordinador: [

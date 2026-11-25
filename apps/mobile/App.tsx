@@ -29,7 +29,6 @@ function Aplicacion() {
 
   const ir = (r: Ruta) =>
     setPila((p) => {
-      // Volver a una pantalla que ya está en la pila la deja arriba (por ejemplo, después de recibir).
       const i = p.findIndex((x) => x.pantalla === r.pantalla);
       return i >= 0 ? [...p.slice(0, i), r] : [...p, r];
     });

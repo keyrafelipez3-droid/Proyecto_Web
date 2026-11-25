@@ -1,16 +1,3 @@
-/**
- * npm run seed
- * Crea los 5 roles, un usuario de prueba por rol y datos de ejemplo
- * (categorías, productos, ubicaciones, donantes, proveedor, organización y emergencia).
- * Se puede correr varias veces: no duplica lo que ya existe.
- *
- * USUARIOS DE PRUEBA (solo desarrollo):
- *   admin@bab.bo         Admin123!
- *   coordinador@bab.bo   Coord123!
- *   voluntario@bab.bo    Volun123!
- *   donante@bab.bo       Donan123!
- *   organizacion@bab.bo  Organ123!
- */
 import 'reflect-metadata';
 import { INestApplicationContext, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -34,7 +21,6 @@ export async function sembrar(app: INestApplicationContext) {
   const ahora = new Date();
   const conFechas = <T extends object>(o: T) => ({ ...o, createdAt: ahora, updatedAt: ahora });
 
-  /** Inserta si no existe un documento con el filtro dado. Devuelve el _id. */
   const asegurar = async (coleccion: string, filtro: object, doc: object): Promise<Types.ObjectId> => {
     const existente = await db.collection(coleccion).findOne(filtro);
     if (existente) return existente._id as Types.ObjectId;
@@ -42,13 +28,11 @@ export async function sembrar(app: INestApplicationContext) {
     return r.insertedId as Types.ObjectId;
   };
 
-  // 1. Roles
   await app.get(RolesService).asegurarRoles();
   const roles = await db.collection('roles').find().toArray();
   const rolId = (nombre: string) => roles.find((r) => r.nombre === nombre)!._id;
   log.log(`Roles: ${roles.map((r) => r.nombre).join(', ')}`);
 
-  // 2. Usuarios de prueba (uno por rol)
   for (const u of USUARIOS_PRUEBA) {
     await asegurar('usuarios', { email: u.email }, {
       nombre: u.nombre,
@@ -59,7 +43,6 @@ export async function sembrar(app: INestApplicationContext) {
   }
   log.log(`Usuarios de prueba: ${USUARIOS_PRUEBA.map((u) => u.email).join(', ')}`);
 
-  // 3. Inventario: categorías, productos y ubicaciones
   const cat = {
     granos: await asegurar('categorias', { nombre: 'Granos y cereales' }, { requiereFrio: false, activo: true }),
     lacteos: await asegurar('categorias', { nombre: 'Lácteos' }, { requiereFrio: true, activo: true }),
@@ -95,7 +78,6 @@ export async function sembrar(app: INestApplicationContext) {
   });
   log.log(`Inventario: ${Object.keys(cat).length} categorías, ${productos.length} productos, 4 ubicaciones`);
 
-  // 4. Donantes (uno de cada tipo), proveedor, organización y emergencia
   await asegurar('donantes', { nombre: 'Supermercado El Ahorro S.R.L.' }, {
     tipo: 'empresa', nitCi: '1020304025', direccion: 'Av. América #123',
     contacto: { nombre: 'María Quispe', telefono: '70012345', email: 'rse@elahorro.bo' }, activo: true,

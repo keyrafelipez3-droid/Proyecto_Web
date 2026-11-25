@@ -1,8 +1,3 @@
-/**
- * Cliente de la API. Todas las pantallas llaman a la API con estas funciones.
- *   const { data } = await api<Pagina<Donante>>('/donantes?q=arroz')
- *   await api('/donantes', { method: 'POST', body: { ... } })
- */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 const CLAVE_TOKEN = 'bab_token';
@@ -74,7 +69,6 @@ export async function api<T = unknown>(
   return data as T;
 }
 
-/** Sube un archivo a POST /api/archivos y devuelve { _id, url, ... }. */
 export async function subirArchivo(archivo: File, tabla: string) {
   const form = new FormData();
   form.append('tabla', tabla);

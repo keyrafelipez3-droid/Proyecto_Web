@@ -7,7 +7,6 @@ import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
 import { etiqueta } from '@/lib/formato';
 
-/** Estructura de la app: menú lateral + contenido. Manda al login si no hay sesión. */
 export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
@@ -28,7 +27,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </a>
       <aside className="lateral">
         <Link href="/" className="marca">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="marca-logo" src="/marca/jucumari-icono.svg" alt="" aria-hidden width={44} height={44} />
           <span>
             Banco de Alimentos

@@ -5,10 +5,6 @@ import { AccionBitacora, Bitacora } from './schemas/bitacora.schema';
 import { Pagina } from '../common/dto/listar-query.dto';
 import { ListarBitacoraDto } from './dto/listar-bitacora.dto';
 
-/**
- * Servicio global de auditoría. Cualquier módulo puede inyectarlo y llamar:
- *   this.bitacora.registrar(usuarioId, 'crear', 'donantes', registro._id)
- */
 @Injectable()
 export class BitacoraService {
   private readonly logger = new Logger(BitacoraService.name);
@@ -36,7 +32,6 @@ export class BitacoraService {
         { session },
       );
     } catch (e) {
-      // La bitácora nunca debe tumbar la operación principal.
       this.logger.error(`No se pudo registrar en bitácora: ${(e as Error).message}`);
     }
   }

@@ -1,9 +1,3 @@
-/**
- * Animación del login: un camión trae donaciones desde los Andes hasta la bodega,
- * se descargan las cajas (frutas, granos, leche) y salen corazones hacia las familias.
- * Ciclo de 9 s, sincronizado con los tres textos de abajo. Se detiene si el usuario
- * pidió "reducir movimiento" en su sistema.
- */
 export function AnimacionBanco() {
   return (
     <div className="anim-banco" aria-hidden>
@@ -19,7 +13,6 @@ export function AnimacionBanco() {
           </linearGradient>
         </defs>
 
-        {/* Sol */}
         <g className="anim-sol">
           <circle cx="500" cy="80" r="34" fill="#f39900" />
           {Array.from({ length: 12 }).map((_, i) => (
@@ -27,7 +20,6 @@ export function AnimacionBanco() {
           ))}
         </g>
 
-        {/* Nubes */}
         <g className="anim-nube" fill="#ffffff" opacity="0.9">
           <ellipse cx="120" cy="70" rx="46" ry="14" />
           <ellipse cx="150" cy="60" rx="30" ry="14" />
@@ -37,14 +29,12 @@ export function AnimacionBanco() {
           <ellipse cx="360" cy="100" rx="30" ry="12" />
         </g>
 
-        {/* Cordillera (inspirada en el Illimani) */}
         <polygon points="0,290 90,170 150,230 230,120 300,215 360,150 450,250 520,190 600,260 600,330 0,330" fill="#4fae5a" />
         <polygon points="230,120 205,155 222,150 238,165 252,148 262,152" fill="url(#nieve)" />
         <polygon points="360,150 342,172 356,170 366,182 378,168" fill="url(#nieve)" />
         <polygon points="90,170 74,192 88,189 98,198 108,186" fill="url(#nieve)" />
         <polygon points="0,320 110,240 200,290 300,235 420,300 520,255 600,300 600,340 0,340" fill="#379542" />
 
-        {/* Bodega */}
         <g>
           <rect x="400" y="230" width="160" height="100" fill="url(#bodegaG)" />
           <polygon points="390,232 480,190 570,232" fill="#c02126" />
@@ -57,7 +47,6 @@ export function AnimacionBanco() {
           </text>
         </g>
 
-        {/* Corazones que salen de la bodega hacia las familias */}
         {[0, 1, 2].map((i) => (
           <path
             key={i}
@@ -68,11 +57,9 @@ export function AnimacionBanco() {
           />
         ))}
 
-        {/* Camino */}
         <rect x="0" y="330" width="600" height="70" fill="#3b3b3b" />
         <line x1="0" y1="365" x2="600" y2="365" stroke="#ffffff" strokeWidth="4" strokeDasharray="26 22" className="anim-linea" />
 
-        {/* Cajas que se descargan */}
         {[
           { c: '#c02126', d: 'a' },
           { c: '#f39900', d: 'b' },
@@ -85,7 +72,6 @@ export function AnimacionBanco() {
           </g>
         ))}
 
-        {/* Camión */}
         <g className="anim-camion">
           <rect x="0" y="262" width="104" height="58" rx="4" fill="#f7f3ea" />
           <rect x="0" y="262" width="104" height="10" fill="#c02126" />

@@ -4,7 +4,6 @@ import { BitacoraService } from './bitacora.service';
 import { ListarBitacoraDto } from './dto/listar-bitacora.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 
-/** Solo lectura: la bitácora no tiene POST, PATCH ni DELETE públicos. */
 @ApiTags('bitacora')
 @Protegido('administrador', 'coordinador')
 @Controller('bitacora')

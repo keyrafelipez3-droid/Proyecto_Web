@@ -1,9 +1,3 @@
-/**
- * npm run test:e2e
- * Prueba de punta a punta de los criterios de "terminado" de la guía (sección 9).
- * Necesita la API corriendo (npm run start:memoria o start:dev con seed).
- * API_URL=http://localhost:3001/api por defecto.
- */
 const API = process.env.API_URL || 'http://localhost:3001/api';
 
 let ok = 0;

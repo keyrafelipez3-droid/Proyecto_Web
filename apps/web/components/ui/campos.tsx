@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { api, Pagina, subirArchivo } from '@/lib/api';
 import { etiqueta, leer } from '@/lib/formato';
 
-/** Definición de un campo de formulario. La clave puede ser anidada: "contacto.telefono". */
 export type Campo =
   | {
       clave: string;
@@ -49,7 +48,6 @@ type Valores = Record<string, unknown>;
 
 const cacheRefs = new Map<string, Promise<Record<string, unknown>[]>>();
 
-/** Carga las opciones de un select de referencia (GET endpoint?limit=100). */
 function useOpciones(endpoint: string) {
   const [opciones, setOpciones] = useState<Record<string, unknown>[]>([]);
   useEffect(() => {
@@ -143,7 +141,6 @@ export function CampoFormulario({
   campo: Campo;
   valores: Valores;
   cambiar: (clave: string, valor: unknown) => void;
-  /** Errores de validación por ruta ("contacto.email", "items.0.cantidad"). */
   errores?: Record<string, string>;
   prefijo?: string;
 }) {
@@ -255,7 +252,6 @@ export function CampoFormulario({
   );
 }
 
-/** Prepara los valores de un registro para el formulario (ids de referencias, fechas AAAA-MM-DD). */
 export function aFormulario(registro: Valores, campos: Campo[]): Valores {
   const salida: Valores = {};
   const copiar = (origen: unknown, cs: Campo[], destino: Valores) => {
@@ -287,7 +283,6 @@ export function aFormulario(registro: Valores, campos: Campo[]): Valores {
   return salida;
 }
 
-/** Quita textos vacíos para no mandar campos opcionales en blanco a la API. */
 export function limpiar(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(limpiar);
   if (v && typeof v === 'object') {

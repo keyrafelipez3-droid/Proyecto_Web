@@ -24,10 +24,6 @@ export class AportesService extends BaseCrudService<Aporte> {
     super(model, bitacora);
   }
 
-  /**
-   * Saldo disponible = suma de aportes activos − suma de compras activas (en Bs).
-   * Se lee la colección compras directamente para no importar el schema de otro módulo.
-   */
   async saldo(session?: ClientSession) {
     const sumar = async (coleccion: string, campo: string) => {
       const [r] = await this.connection

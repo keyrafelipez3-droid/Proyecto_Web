@@ -1,5 +1,3 @@
-/** Utilidades de formato para mostrar datos en pantalla. */
-
 export function leer(obj: unknown, ruta: string): unknown {
   return ruta.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), obj);
 }
@@ -22,7 +20,6 @@ export const bs = (v: unknown) =>
 
 export const num = (v: unknown) => Number(v ?? 0).toLocaleString('es-BO');
 
-/** Muestra el nombre de una referencia ya rellenada por la API ({ _id, nombre }). */
 export const ref = (v: unknown, campo = 'nombre') =>
   v && typeof v === 'object' ? String((v as Record<string, unknown>)[campo] ?? '—') : '—';
 
@@ -41,9 +38,7 @@ export const etiqueta = (v: unknown) => {
   return ETIQUETAS[s] ?? (s ? s.charAt(0).toUpperCase() + s.slice(1) : '—');
 };
 
-/** Fecha local de hoy en formato AAAA-MM-DD (para campos date). */
 export const hoy = () => new Date().toLocaleDateString('en-CA');
 
-/** "Nuevo donante" / "Nueva donación": concordancia simple de género. */
 export const nuevo = (singular: string) =>
   /(a|ón)$/.test(singular) ? `Nueva ${singular}` : `Nuevo ${singular}`;

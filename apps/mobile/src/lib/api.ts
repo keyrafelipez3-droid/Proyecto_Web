@@ -1,10 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/**
- * Cliente de la API para el móvil.
- * En el teléfono no sirve "localhost": EXPO_PUBLIC_API_URL debe tener la IP de la PC,
- * por ejemplo http://192.168.1.50:3001/api (mismo Wi-Fi).
- */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.50:3001/api';
 
 const CLAVE_TOKEN = 'bab_token';
@@ -71,12 +66,10 @@ export async function api<T = unknown>(ruta: string, opciones: { method?: string
   return data as T;
 }
 
-/** Sube una foto tomada con la cámara a POST /api/archivos. */
 export async function subirFoto(uri: string, tabla: string, mimeType = 'image/jpeg') {
   const extension = mimeType === 'image/png' ? 'png' : 'jpg';
   const form = new FormData();
   form.append('tabla', tabla);
-  // React Native acepta { uri, name, type } como archivo dentro de FormData.
   form.append('archivo', { uri, name: `recepcion-${Date.now()}.${extension}`, type: mimeType } as unknown as Blob);
   const res = await fetch(`${API_URL}/archivos`, {
     method: 'POST',

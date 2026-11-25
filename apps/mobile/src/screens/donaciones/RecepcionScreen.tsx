@@ -13,7 +13,6 @@ interface Donacion {
   ubicacionId?: { nombre: string };
 }
 
-/** Lista de donaciones anunciadas o programadas, listas para recibir. */
 export function RecepcionScreen({ ir }: { ir: Navegar }) {
   const [donaciones, setDonaciones] = useState<Donacion[]>([]);
   const [error, setError] = useState('');

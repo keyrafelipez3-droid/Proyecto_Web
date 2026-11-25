@@ -9,11 +9,6 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { RolNombre, UsuarioToken } from './roles';
 
-/**
- * Exige un token válido en la cabecera Authorization: Bearer <token>. Responde 401 si falta.
- * Además consulta el usuario en cada petición: si fue desactivado o le cambiaron el rol,
- * el cambio rige de inmediato (no hay que esperar a que venza el token).
- */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(

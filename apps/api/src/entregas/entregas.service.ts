@@ -56,13 +56,6 @@ export class EntregasService extends BaseCrudService<Entrega> {
     return `${prefijo}${String(n).padStart(3, '0')}`;
   }
 
-  /**
-   * Registra una entrega en una sola transacción:
-   * 1. Revisa que la solicitud esté aprobada (o parcial) y que no se entregue más de lo pedido.
-   * 2. Elige lotes "primero en vencer, primero en salir" (salvo que se indique el lote) y no usa lotes vencidos.
-   * 3. Por cada lote crea un movimiento de salida y descuenta el disponible (nunca negativo).
-   * 4. Actualiza lo entregado en la solicitud y la marca como parcial o entregada.
-   */
   async registrar(dto: CreateEntregaDto, usuarioId: string) {
     return enTransaccion(this.connection, async (session) => {
       const solicitud = await this.solicitudes.findById(dto.solicitudId).session(session ?? null);
@@ -95,7 +88,6 @@ export class EntregasService extends BaseCrudService<Entrega> {
           throw new BadRequestException(`Se pide entregar ${it.cantidad} pero a la solicitud solo le faltan ${falta}`);
         }
 
-        // Lotes candidatos: el indicado, o los que vencen primero (sin vencer y con stock).
         const filtro: Record<string, unknown> = {
           productoId: new Types.ObjectId(it.productoId),
           activo: true,
@@ -117,7 +109,7 @@ export class EntregasService extends BaseCrudService<Entrega> {
             { $inc: { disponible: -toma } },
             { new: true, session },
           );
-          if (!actualizado) continue; // otro usuario lo tomó: se prueba con el siguiente lote
+          if (!actualizado) continue;
           const [mov] = await this.movimientos.create(
             [
               {
@@ -142,7 +134,6 @@ export class EntregasService extends BaseCrudService<Entrega> {
       }
 
       if (faltantes.length > 0) {
-        // Se revierte todo: es mejor avisar que entregar a medias sin querer.
         throw new BadRequestException(`No hay stock suficiente (sin contar lotes vencidos). ${faltantes.join('; ')}`);
       }
 

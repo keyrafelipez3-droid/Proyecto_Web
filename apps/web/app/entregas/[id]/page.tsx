@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
 
-/** Comprobante de entrega imprimible (acta para firmar). */
 export default function ComprobantePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [e, setE] = useState<any>(null);
@@ -38,7 +37,6 @@ export default function ComprobantePage({ params }: { params: Promise<{ id: stri
 
       <article className="comprobante">
         <header className="comprobante-cabecera">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/jucumari.svg" alt="" width={84} height={84} />
           <div>
             <h1>Banco de Alimentos de Bolivia</h1>

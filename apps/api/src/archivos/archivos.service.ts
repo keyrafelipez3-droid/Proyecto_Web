@@ -82,7 +82,6 @@ export class ArchivosService extends BaseCrudService<Archivo> {
   }
 
   private subirACloudinary(buffer: Buffer, tabla: string, tipo: string): Promise<UploadApiResponse> {
-    // pdf e imágenes como "image" (Cloudinary genera vista previa), video como "video", el resto "raw".
     const resource_type = tipo === 'video' ? 'video' : tipo === 'imagen' ? 'image' : 'raw';
     return new Promise((resolve, reject) => {
       cloudinary.uploader
