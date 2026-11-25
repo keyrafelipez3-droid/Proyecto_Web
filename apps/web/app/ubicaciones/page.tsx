@@ -13,6 +13,7 @@ export default function UbicacionesPage() {
       singular="ubicación"
       filtro={{ clave: 'tipo', opciones: ['bodega', 'zona', 'acopio'] }}
       inicial={{ conservacion: 'ambiente' }}
+      rolesEscritura={['coordinador']}
       columnas={[
         { clave: 'nombre', titulo: 'Nombre' },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },

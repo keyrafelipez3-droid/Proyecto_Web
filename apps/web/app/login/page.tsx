@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSesion } from '@/lib/sesion';
 import { AnimacionBanco } from '@/components/AnimacionBanco';
 import { esEmail } from '@/lib/validacion';
@@ -18,7 +19,7 @@ export default function LoginPage() {
 
   const errores = {
     email: !email.trim() ? 'Escribe tu email' : !esEmail(email) ? 'El email no tiene un formato válido (ejemplo: nombre@bab.bo)' : '',
-    password: !password ? 'Escribe tu contraseña' : password.length < 6 ? 'La contraseña tiene al menos 6 caracteres' : '',
+    password: !password ? 'Escribe tu contraseña' : '',
   };
 
   const enviar = async (e: React.FormEvent) => {
@@ -104,7 +105,12 @@ export default function LoginPage() {
           <button className="boton ancho" disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
-          <p className="ayuda centrado">Los usuarios de prueba están en el README (se crean con npm run seed).</p>
+          <p className="ayuda centrado">
+            ¿Eres donante o una organización? <Link href="/registro">Crea tu cuenta</Link>
+          </p>
+          <p className="ayuda centrado">
+            <Link href="/privacidad">Aviso de privacidad</Link>
+          </p>
         </form>
       </div>
     </div>

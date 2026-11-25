@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { bs, fecha, num, ref } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
+import { TableroDonante } from '@/components/portal/TableroDonante';
+import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
 
 interface Resumen {
   donantes: number;
@@ -21,7 +23,15 @@ interface Resumen {
   personasBeneficiadas: number;
 }
 
-export default function Tablero() {
+export default function Inicio() {
+  const { usuario } = useSesion();
+  if (usuario?.rol === 'donante') return <TableroDonante />;
+  if (usuario?.rol === 'organizacion') return <TableroOrganizacion />;
+  return <Tablero />;
+}
+
+/** Tablero del personal del banco (administrador, coordinador, voluntario). */
+function Tablero() {
   const { usuario } = useSesion();
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [stock, setStock] = useState<any[]>([]);

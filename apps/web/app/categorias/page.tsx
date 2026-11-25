@@ -9,6 +9,7 @@ export default function CategoriasPage() {
       descripcion="Agrupan los productos. Las que requieren frío van a ubicaciones refrigeradas."
       endpoint="/categorias"
       singular="categoría"
+      rolesEscritura={['coordinador']}
       columnas={[
         { clave: 'nombre', titulo: 'Nombre' },
         { clave: 'requiereFrio', titulo: 'Requiere frío', render: (r) => (r.requiereFrio ? 'Sí' : 'No') },

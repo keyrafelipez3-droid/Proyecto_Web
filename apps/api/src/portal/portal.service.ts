@@ -146,7 +146,7 @@ export class PortalService {
   async entregasOrganizacion(usuarioId: string) {
     const o = await this.organizacionDe(usuarioId);
     const solicitudes = await this.col('solicitudes').find({ organizacionId: o._id }).project({ _id: 1 }).toArray();
-    return this.col('entregas')
+    const entregas = await this.col('entregas')
       .aggregate([
         { $match: { activo: true, solicitudId: { $in: solicitudes.map((s) => s._id) } } },
         { $sort: { fecha: -1 } },
@@ -165,5 +165,16 @@ export class PortalService {
         { $sort: { fecha: -1 } },
       ])
       .toArray();
+    // Un mismo producto puede salir de varios lotes: se muestra sumado.
+    return entregas.map((e) => {
+      const porProducto = new Map<string, { producto: string; unidad: string; cantidad: number }>();
+      for (const i of e.items) {
+        const k = `${i.producto}|${i.unidad}`;
+        const actual = porProducto.get(k) ?? { producto: i.producto, unidad: i.unidad, cantidad: 0 };
+        actual.cantidad = r2(actual.cantidad + i.cantidad);
+        porProducto.set(k, actual);
+      }
+      return { ...e, items: [...porProducto.values()] };
+    });
   }
 }

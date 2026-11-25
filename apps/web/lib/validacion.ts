@@ -3,6 +3,10 @@ import { leer } from './formato';
 
 /** Validaciones de los formularios (se revisan antes de llamar a la API). */
 
+/** Misma regla que la API: 8+ caracteres con letras y números. Devuelve el mensaje de error o ''. */
+export const claveSegura = (v: string) =>
+  !v ? 'Escribe una contraseña' : v.length < 8 || !/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v) || !/\d/.test(v) ? 'Mínimo 8 caracteres, con letras y números' : '';
+
 export const esEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
 /** Reglas reutilizables para la propiedad "patron" de un campo. */
@@ -41,7 +45,7 @@ function validarValor(c: Campo, v: unknown): string {
       return '';
     }
     case 'password':
-      return String(v).length < 6 ? 'La contraseña debe tener al menos 6 caracteres' : '';
+      return claveSegura(String(v));
     case 'text':
     case 'textarea': {
       const s = String(v).trim();

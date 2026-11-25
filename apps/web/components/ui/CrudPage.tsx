@@ -6,6 +6,7 @@ import { leer, nuevo } from '@/lib/formato';
 import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
+import { useSesion } from '@/lib/sesion';
 
 export type Registro = Record<string, any>;
 
@@ -48,6 +49,8 @@ interface Props {
   validar?: (v: Registro, modo: 'crear' | 'editar') => Errores;
   puedeCrear?: boolean;
   puedeEditar?: boolean | ((r: Registro) => boolean);
+  /** Roles que pueden crear, editar y desactivar (el administrador siempre). Por defecto, todos los que ven la pantalla. */
+  rolesEscritura?: string[];
   /** Texto del botón de desactivar (por ejemplo, "Cancelar"). */
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
@@ -70,10 +73,13 @@ export function CrudPage(props: Props) {
     columnas,
     campos = [],
     inicial = {},
-    puedeCrear = true,
-    puedeEditar = true,
-    puedeDesactivar = true,
+    puedeDesactivar: puedeDesactivarProp = true,
   } = props;
+  const { usuario } = useSesion();
+  const escribe = !props.rolesEscritura || usuario?.rol === 'administrador' || props.rolesEscritura.includes(usuario?.rol ?? '');
+  const puedeCrear = escribe && (props.puedeCrear ?? true);
+  const puedeEditar = escribe ? (props.puedeEditar ?? true) : false;
+  const puedeDesactivar = escribe ? puedeDesactivarProp : false;
   const [pagina, setPagina] = useState<Pagina<Registro> | null>(null);
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
@@ -144,6 +150,14 @@ export function CrudPage(props: Props) {
       setGuardando(false);
     }
   };
+
+  // Escape cierra el formulario (accesibilidad de teclado).
+  useEffect(() => {
+    if (!form) return;
+    const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && setForm(null);
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [form]);
 
   const desactivar = async (r: Registro) => {
     if (!confirm(`¿${props.textoDesactivar ?? 'Desactivar'} este registro? No se borra: queda en el historial.`)) return;
@@ -299,8 +313,16 @@ export function CrudPage(props: Props) {
 
       {form ? (
         <div className="modal-fondo" onClick={() => setForm(null)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate>
-            <h2>{form.titulo}</h2>
+          <form
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-formulario"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={guardar}
+            noValidate
+          >
+            <h2 id="titulo-formulario">{form.titulo}</h2>
             <div className="formulario">
               {form.campos.map((c) => (
                 <CampoFormulario

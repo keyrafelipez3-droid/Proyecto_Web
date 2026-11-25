@@ -25,13 +25,13 @@ export default function UsuariosPage() {
         const errs: Record<string, string> = {};
         const clave = String(v.password ?? '');
         if (modo === 'crear' && !clave) errs.password = 'La contraseña es obligatoria al crear un usuario';
-        else if (clave && !(/[A-Za-z]/.test(clave) && /\d/.test(clave))) errs.password = 'Usa letras y números en la contraseña';
+
         return errs;
       }}
       campos={[
         { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
         { clave: 'email', etiqueta: 'Email', tipo: 'email', requerido: true },
-        { clave: 'password', etiqueta: 'Contraseña', tipo: 'password', ayuda: 'Mínimo 6 caracteres. Al editar, déjala vacía para no cambiarla.' },
+        { clave: 'password', etiqueta: 'Contraseña', tipo: 'password', ayuda: 'Mínimo 8 caracteres con letras y números. Al editar, déjala vacía para no cambiarla.' },
         { clave: 'rolId', etiqueta: 'Rol', tipo: 'ref', endpoint: '/roles', mostrar: (r: any) => etiqueta(r.nombre), requerido: true },
         { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['pendiente', 'activo', 'inactivo'] },
       ]}

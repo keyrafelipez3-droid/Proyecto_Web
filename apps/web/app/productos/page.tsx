@@ -10,6 +10,7 @@ export default function ProductosPage() {
       descripcion="Catálogo de alimentos que recibe y entrega el banco."
       endpoint="/productos"
       singular="producto"
+      rolesEscritura={['coordinador']}
       columnas={[
         { clave: 'nombre', titulo: 'Nombre' },
         { clave: 'categoriaId', titulo: 'Categoría', render: (r) => ref(r.categoriaId) },

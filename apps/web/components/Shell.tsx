@@ -12,7 +12,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ruta === '/login';
+  const esLogin = ['/login', '/registro', '/privacidad'].includes(ruta);
 
   useEffect(() => {
     if (!cargando && !usuario && !esLogin) router.replace('/login');
@@ -23,6 +23,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app">
+      <a href="#contenido" className="saltar">
+        Saltar al contenido
+      </a>
       <aside className="lateral">
         <Link href="/" className="marca">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -32,7 +35,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <small>de Bolivia</small>
           </span>
         </Link>
-        <nav>
+        <nav aria-label="Menú principal">
           {MENU.map((g) => {
             const items = g.items.filter((i) => puedeVer(i, usuario.rol));
             if (items.length === 0) return null;
@@ -44,6 +47,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     key={i.href}
                     href={i.href}
                     className={`menu-item ${ruta === i.href || (i.href !== '/' && ruta.startsWith(i.href)) ? 'activo' : ''}`}
+                    aria-current={ruta === i.href ? 'page' : undefined}
                   >
                     {i.texto}
                   </Link>
@@ -68,7 +72,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </aside>
-      <main className="contenido">{children}</main>
+      <main className="contenido" id="contenido" tabIndex={-1}>
+        {children}
+      </main>
     </div>
   );
 }

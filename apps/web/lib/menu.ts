@@ -16,7 +16,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
   {
     grupo: 'General',
     items: [
-      { href: '/', texto: 'Tablero' },
+      { href: '/', texto: 'Inicio' },
       { href: '/informes', texto: 'Informes', roles: BODEGA },
     ],
   },
@@ -58,6 +58,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/bitacora', texto: 'Bitácora', roles: GESTION },
     ],
   },
+  { grupo: 'Mi cuenta', items: [{ href: '/cuenta', texto: 'Mi cuenta y contraseña' }] },
 ];
 
 export const puedeVer = (item: ItemMenu, rol?: Rol) =>

@@ -15,6 +15,14 @@ const camposRecibir: Campo[] = [
       { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
       { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
       { clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' },
+      {
+        clave: 'ubicacionId',
+        etiqueta: 'Guardar en',
+        tipo: 'ref',
+        endpoint: '/ubicaciones?activo=true',
+        mostrar: (u: any) => `${u.nombre} (${u.conservacion})`,
+        ayuda: 'Vacío = donde se recibió. Lácteos y frescos van a refrigerado.',
+      },
     ],
   },
   {
