@@ -1,0 +1,185 @@
+/**
+ * npm run test:e2e
+ * Prueba de punta a punta de los criterios de "terminado" de la guía (sección 9).
+ * Necesita la API corriendo (npm run start:memoria o start:dev con seed).
+ * API_URL=http://localhost:3001/api por defecto.
+ */
+const API = process.env.API_URL || 'http://localhost:3001/api';
+
+let ok = 0;
+let fallos = 0;
+function check(nombre: string, condicion: boolean, detalle?: unknown) {
+  if (condicion) {
+    ok++;
+    console.log(`  ✔ ${nombre}`);
+  } else {
+    fallos++;
+    console.log(`  ✘ ${nombre}`, detalle ?? '');
+  }
+}
+
+async function llamar(metodo: string, ruta: string, token?: string, body?: unknown) {
+  const res = await fetch(`${API}${ruta}`, {
+    method: metodo,
+    headers: {
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const texto = await res.text();
+  let data: any;
+  try {
+    data = JSON.parse(texto);
+  } catch {
+    data = texto;
+  }
+  return { status: res.status, data };
+}
+
+async function subir(token: string, nombre: string, mime: string, bytes: Buffer, tabla: string) {
+  const form = new FormData();
+  form.append('tabla', tabla);
+  form.append('archivo', new Blob([new Uint8Array(bytes)], { type: mime }), nombre);
+  const res = await fetch(`${API}/archivos`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+
+const login = async (email: string, password: string) =>
+  (await llamar('POST', '/auth/login', undefined, { email, password })).data.access_token as string;
+
+async function main() {
+  console.log(`Probando ${API}\n`);
+  const hoy = new Date().toISOString().slice(0, 10);
+
+  console.log('Base, usuarios y archivos');
+  const r = await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'Admin123!' });
+  check('Login devuelve un token', r.status === 200 && typeof r.data.access_token === 'string', r.data);
+  const admin = r.data.access_token;
+  check('Login con clave mala → 401', (await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'x' })).status === 401);
+  check('Ruta protegida sin token → 401', (await llamar('GET', '/usuarios')).status === 401);
+  const voluntario = await login('voluntario@bab.bo', 'Volun123!');
+  check('Ruta de administrador con rol voluntario → 403', (await llamar('GET', '/usuarios', voluntario)).status === 403);
+  const roles = await llamar('GET', '/roles', admin);
+  check('Existen los 5 roles', roles.data.total === 5, roles.data);
+  const usuarios = await llamar('GET', '/usuarios?limit=50', admin);
+  const rolesConUsuario = new Set(usuarios.data.data.map((u: any) => u.rolId?.nombre));
+  check('Hay un usuario de prueba para cada rol', rolesConUsuario.size === 5, [...rolesConUsuario]);
+  check('La contraseña nunca sale en las respuestas', !JSON.stringify(usuarios.data).includes('password'));
+
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  const subidoPdf = await subir(admin, 'convenio.pdf', 'application/pdf', pdf, 'convenios');
+  check('Se sube un PDF', subidoPdf.status === 201 && subidoPdf.data?.url, subidoPdf.data);
+  const subidoFoto = await subir(voluntario, 'recepcion.png', 'image/png', png, 'donaciones');
+  check('Se sube una foto', subidoFoto.status === 201 && subidoFoto.data?.tipo === 'imagen', subidoFoto.data);
+  const exe = await subir(admin, 'virus.exe', 'application/octet-stream', Buffer.from('MZ'), 'aportes');
+  check('Un .exe se rechaza con mensaje claro', exe.status === 400 && /no permitido/.test(exe.data?.message), exe.data);
+  const grande = await subir(admin, 'grande.pdf', 'application/pdf', Buffer.alloc(11 * 1024 * 1024, 1), 'aportes');
+  check('Un archivo de más de 10 MB se rechaza', grande.status === 413, grande.data);
+
+  const org = await llamar('POST', '/organizaciones', admin, { nombre: 'Asilo Santa Ana', tipo: 'asilo', zona: 'Norte', personasAtendidas: 30 });
+  check('Crear organización', org.status === 201, org.data);
+  const des = await llamar('PATCH', `/organizaciones/${org.data._id}/desactivar`, admin);
+  check('Desactivar organización (estado inactiva)', des.data.estado === 'inactiva', des.data);
+  const bit = await llamar('GET', `/bitacora?tabla=organizaciones`, admin);
+  const acciones = bit.data.data.map((b: any) => b.accion);
+  check('Crear y desactivar dejan filas en la bitácora', acciones.includes('crear') && acciones.includes('desactivar'), acciones);
+  const emer = await llamar('POST', '/emergencias', admin, { tipo: 'incendio', zona: 'Tunari', fecha: hoy, afectados: 80 });
+  check('Crear emergencia', emer.status === 201, emer.data);
+
+  console.log('\nDonantes y dinero');
+  const tipos = ['empresa', 'institucion', 'persona'];
+  const donantes: any[] = [];
+  for (const tipo of tipos) {
+    const d = await llamar('POST', '/donantes', admin, { tipo, nombre: `Donante prueba ${tipo}`, nitCi: '123' });
+    donantes.push(d.data);
+    check(`Registrar donante tipo ${tipo}`, d.status === 201, d.data);
+  }
+  const productos = (await llamar('GET', '/productos?limit=50', admin)).data.data;
+  const arroz = productos.find((p: any) => p.nombre === 'Arroz');
+  const leche = productos.find((p: any) => p.nombre === 'Leche entera');
+  const conv = await llamar('POST', '/convenios', admin, {
+    donanteId: donantes[0]._id,
+    productos: [{ productoId: arroz._id, cantidad: 100 }],
+    frecuencia: 'mensual',
+    vigencia: { desde: hoy, hasta: '2027-12-31' },
+    archivoId: subidoPdf.data._id,
+  });
+  check('Convenio con su PDF', conv.status === 201 && conv.data.archivoId, conv.data);
+  const v2 = await llamar('POST', `/convenios/${conv.data._id}/nueva-version`, admin, { frecuencia: 'quincenal' });
+  const v1 = await llamar('GET', `/convenios/${conv.data._id}`, admin);
+  check('Segunda versión (version 2) y la primera queda reemplazado', v2.data.version === 2 && v1.data.estado === 'reemplazado', { v2: v2.data, v1: v1.data?.estado });
+  const comp = await subir(admin, 'comprobante.png', 'image/png', png, 'aportes');
+  const aporte = await llamar('POST', '/aportes', admin, { donanteId: donantes[1]._id, monto: 1000, fecha: hoy, formaPago: 'transferencia', comprobanteId: comp.data._id });
+  check('Aporte con comprobante', aporte.status === 201, aporte.data);
+  await llamar('PATCH', `/archivos/${comp.data._id}`, admin, { registroId: aporte.data._id });
+  const saldo1 = (await llamar('GET', '/aportes/saldo', admin)).data;
+  check('GET /aportes/saldo muestra el saldo', typeof saldo1.saldo === 'number', saldo1);
+  const prov = (await llamar('GET', '/proveedores', admin)).data.data[0];
+  const factura = await subir(admin, 'factura.pdf', 'application/pdf', pdf, 'compras');
+  const compra = await llamar('POST', '/compras', admin, {
+    proveedorId: prov._id,
+    items: [{ productoId: arroz._id, cantidad: 20, precioUnitario: 8.5 }],
+    fecha: hoy,
+    facturaId: factura.data._id,
+  });
+  const saldo2 = (await llamar('GET', '/aportes/saldo', admin)).data;
+  check('Compra con factura descuenta el saldo (total calculado por la API)', compra.status === 201 && compra.data.total === 170 && saldo2.saldo === saldo1.saldo - 170, { compra: compra.data, saldo2 });
+  const cara = await llamar('POST', '/compras', admin, { proveedorId: prov._id, items: [{ productoId: arroz._id, cantidad: 10000, precioUnitario: 10 }], fecha: hoy });
+  check('Compra mayor al saldo se rechaza', cara.status === 400 && /saldo no alcanza/.test(cara.data.message), cara.data);
+
+  console.log('\nBodega e inventario');
+  check('Categorías, productos y ubicaciones cargados con el seed', productos.length >= 10);
+  const ubic = (await llamar('GET', '/ubicaciones', admin)).data.data;
+  const central = ubic.find((u: any) => u.nombre === 'Bodega Central');
+  const quillacollo = ubic.find((u: any) => u.nombre === 'Bodega Quillacollo');
+  const don1 = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[0]._id, punto: 'bodega', ubicacionId: central._id, fecha: hoy, estado: 'programada' });
+  check('Registrar donación', don1.status === 201, don1.data);
+  const rec1 = await llamar('POST', `/donaciones/${don1.data._id}/recibir`, voluntario, {
+    pesoKg: 70,
+    lotes: [
+      { productoId: arroz._id, cantidad: 50, vencimiento: '2027-06-30' },
+      { productoId: leche._id, cantidad: 20, vencimiento: '2026-12-15' },
+    ],
+    archivos: [subidoFoto.data._id],
+  });
+  check('Donación recibida con 2 lotes', rec1.status === 201 && rec1.data.lotes.length === 2 && rec1.data.donacion.estado === 'recibida', rec1.data);
+  const don2 = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[2]._id, punto: 'recojo', ubicacionId: central._id, fecha: hoy });
+  const rec2 = await llamar('POST', `/donaciones/${don2.data._id}/recibir`, voluntario, {
+    lotes: [{ productoId: arroz._id, cantidad: 10 }],
+    rechazos: [{ productoId: leche._id, cantidad: 5, motivo: 'Vencida', fotoId: subidoFoto.data._id }],
+  });
+  const lotesDon2 = (await llamar('GET', `/donaciones/${don2.data._id}/lotes`, admin)).data;
+  check('Donación con productos rechazados: lo rechazado no entra al inventario', rec2.status === 201 && lotesDon2.length === 1 && rec2.data.donacion.rechazos.length === 1, { rec2: rec2.data, lotesDon2 });
+
+  const loteArroz = rec1.data.lotes[0];
+  const tras = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'traslado', ubicacionDestinoId: quillacollo._id });
+  check('Traslado cambia la ubicación del lote', tras.status === 201 && tras.data.lote.ubicacionId === quillacollo._id, tras.data);
+  const merma = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'merma', cantidad: 3, motivo: 'Bolsas rotas' });
+  check('Merma resta del disponible (50 → 47)', merma.status === 201 && merma.data.lote.disponible === 47, merma.data);
+  const sinMotivo = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'merma', cantidad: 1 });
+  check('Merma sin motivo se rechaza', sinMotivo.status === 400, sinMotivo.data);
+  const negativo = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'salida', cantidad: 999 });
+  check('Una salida mayor al disponible se rechaza (nunca negativo)', negativo.status === 400, negativo.data);
+  await llamar('POST', '/movimientos', admin, { loteId: loteArroz._id, tipo: 'ajuste', cantidad: -2, motivo: 'Conteo físico' });
+  for (const l of [...rec1.data.lotes, ...lotesDon2]) {
+    const v = (await llamar('GET', `/lotes/${l._id}/verificacion`, admin)).data;
+    check(`Lote ${v.codigo}: disponible (${v.disponible}) cuadra con sus movimientos`, v.cuadra === true, v);
+  }
+  check('Movimientos no tienen PATCH', (await llamar('PATCH', `/movimientos/${merma.data.movimiento._id}`, admin, {})).status === 404);
+  const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
+  check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
+
+  console.log(`\n${ok} correctas, ${fallos} fallidas`);
+  process.exit(fallos ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -1,0 +1,92 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
+import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BitacoraService } from '../bitacora/bitacora.service';
+import { enTransaccion } from '../common/transaccion';
+import { LotesService } from '../lotes/lotes.service';
+import { Lote } from '../lotes/schemas/lote.schema';
+import { Donacion } from './schemas/donacion.schema';
+import { CreateDonacionDto, RecibirDonacionDto } from './dto/create-donacion.dto';
+
+@Injectable()
+export class DonacionesService extends BaseCrudService<Donacion> {
+  protected readonly tabla = 'donaciones';
+  protected camposBusqueda = ['observaciones'];
+  protected desactivacion = { activo: false };
+  protected populate = [
+    { path: 'donanteId', select: 'nombre tipo' },
+    { path: 'ubicacionId', select: 'nombre tipo' },
+    { path: 'campanaId', select: 'nombre campana' },
+    { path: 'voluntarioId', select: 'nombre' },
+    { path: 'rechazos.productoId', select: 'nombre unidad' },
+    { path: 'archivos', select: 'url tipo formato' },
+  ];
+  protected filtrosPermitidos = ['donanteId', 'ubicacionId', 'punto', 'campanaId', 'convenioId'];
+
+  constructor(
+    @InjectModel(Donacion.name) model: Model<Donacion>,
+    @InjectModel(Lote.name) private readonly lotesModel: Model<Lote>,
+    bitacora: BitacoraService,
+    private readonly lotes: LotesService,
+    @InjectConnection() private readonly connection: Connection,
+  ) {
+    super(model, bitacora);
+  }
+
+  async crear(dto: CreateDonacionDto, usuarioId?: string): Promise<Donacion> {
+    return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
+  }
+
+  /**
+   * Recepción: marca la donación como recibida, guarda pesaje, rechazos y fotos,
+   * y crea un lote (con su movimiento de entrada) por cada producto aceptado.
+   * Todo en una sola transacción. Lo rechazado no entra al inventario.
+   */
+  async recibir(id: string, dto: RecibirDonacionDto, usuarioId: string) {
+    return enTransaccion(this.connection, async (session) => {
+      const donacion = await this.model.findById(id).session(session ?? null);
+      if (!donacion) throw new NotFoundException(`No existe la donación ${id}`);
+      if (donacion.estado === 'recibida' || donacion.estado === 'rechazada') {
+        throw new BadRequestException(`La donación ya está ${donacion.estado}`);
+      }
+      if (dto.lotes.length === 0 && (dto.rechazos?.length ?? 0) === 0) {
+        throw new BadRequestException('Indica al menos un lote recibido o un producto rechazado');
+      }
+      const lotes: Lote[] = [];
+      for (const l of dto.lotes) {
+        lotes.push(
+          await this.lotes.crear(
+            { ...l, origen: { tipo: 'donacion', id }, ubicacionId: String(donacion.ubicacionId) },
+            usuarioId,
+            session,
+          ),
+        );
+      }
+      donacion.estado = dto.lotes.length > 0 ? 'recibida' : 'rechazada';
+      if (dto.pesoKg !== undefined) donacion.pesoKg = dto.pesoKg;
+      if (dto.rechazos) {
+        donacion.rechazos.push(
+          ...dto.rechazos.map((r) => ({
+            ...r,
+            productoId: new Types.ObjectId(r.productoId),
+            fotoId: r.fotoId ? new Types.ObjectId(r.fotoId) : undefined,
+          })),
+        );
+      }
+      if (dto.archivos) donacion.archivos.push(...dto.archivos.map((a) => new Types.ObjectId(a)));
+      if (!donacion.voluntarioId) donacion.voluntarioId = new Types.ObjectId(usuarioId);
+      await donacion.save({ session });
+      await this.bitacora.registrar(usuarioId, 'editar', this.tabla, donacion._id, session);
+      return { donacion: donacion.toObject(), lotes };
+    });
+  }
+
+  /** Lotes que salieron de esta donación. */
+  lotesDeDonacion(id: string) {
+    return this.lotesModel
+      .find({ 'origen.tipo': 'donacion', 'origen.id': new Types.ObjectId(id) })
+      .populate('productoId', 'nombre unidad')
+      .lean();
+  }
+}

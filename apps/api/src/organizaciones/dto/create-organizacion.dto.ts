@@ -1,0 +1,53 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsEnum, IsInt, IsMongoId, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
+import { ESTADOS_ORGANIZACION, TIPOS_ORGANIZACION } from '../schemas/organizacion.schema';
+
+export class ResponsableDto {
+  @ApiPropertyOptional({ example: 'Hna. Rosa Choque' })
+  @IsOptional()
+  @IsString()
+  nombre?: string;
+
+  @ApiPropertyOptional({ example: '71234567' })
+  @IsOptional()
+  @IsString()
+  telefono?: string;
+}
+
+export class CreateOrganizacionDto {
+  @ApiProperty({ example: 'Hogar San José' })
+  @IsString()
+  nombre: string;
+
+  @ApiProperty({ enum: TIPOS_ORGANIZACION, example: 'hogar' })
+  @IsEnum(TIPOS_ORGANIZACION, { message: 'tipo debe ser: hogar, asilo, comedor, acogida u otro' })
+  tipo: string;
+
+  @ApiPropertyOptional({ example: 'Zona Sur' })
+  @IsOptional()
+  @IsString()
+  zona?: string;
+
+  @ApiPropertyOptional({ type: ResponsableDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ResponsableDto)
+  responsable?: ResponsableDto;
+
+  @ApiPropertyOptional({ example: 45 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  personasAtendidas?: number;
+
+  @ApiPropertyOptional({ enum: ESTADOS_ORGANIZACION, default: 'pendiente' })
+  @IsOptional()
+  @IsEnum(ESTADOS_ORGANIZACION)
+  estado?: string;
+
+  @ApiPropertyOptional({ description: 'Usuario con el que entra a la app' })
+  @IsOptional()
+  @IsMongoId()
+  usuarioId?: string;
+}
