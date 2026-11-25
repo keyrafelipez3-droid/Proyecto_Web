@@ -21,6 +21,11 @@ export class InformesController {
         .toArray();
       return Math.round(Number(r?.t ?? 0) * 100) / 100;
     };
+    const [solicitudesPendientes, entregas] = await Promise.all([
+      c('solicitudes').countDocuments({ estado: { $in: ['pendiente', 'aprobada', 'parcial'] } }),
+      c('entregas').countDocuments({ activo: true }),
+    ]);
+    const personasBeneficiadas = await sumar('entregas', 'personas', { activo: true });
     const [donantes, organizaciones, emergenciasActivas, donaciones, lotesActivos] = await Promise.all([
       c('donantes').countDocuments({ activo: true }),
       c('organizaciones').countDocuments({ estado: 'verificada' }),
@@ -41,6 +46,9 @@ export class InformesController {
       totalAportes: aportes,
       totalCompras: compras,
       saldo: Math.round((aportes - compras) * 100) / 100,
+      solicitudesPendientes,
+      entregas,
+      personasBeneficiadas,
     };
   }
 }

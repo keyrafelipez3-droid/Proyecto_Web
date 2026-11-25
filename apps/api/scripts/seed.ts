@@ -122,6 +122,10 @@ export async function sembrar(app: INestApplicationContext) {
     fecha: new Date('2026-11-20'), afectados: 350,
     autoridad: { nombre: 'Juan Pérez', cargo: 'Defensa Civil Sacaba', telefono: '72000000' }, estado: 'activa',
   });
+  const usuarioOrg = await db.collection('usuarios').findOne({ email: 'organizacion@bab.bo' });
+  await db
+    .collection('organizaciones')
+    .updateOne({ nombre: 'Hogar San José', usuarioId: { $exists: false } }, { $set: { usuarioId: usuarioOrg?._id } });
   log.log('Datos de ejemplo listos (3 donantes, 1 proveedor, 2 organizaciones, 1 emergencia)');
 }
 

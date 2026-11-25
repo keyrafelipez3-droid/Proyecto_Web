@@ -179,6 +179,49 @@ async function main() {
   check('Filtrar donaciones por donante', filtrado.total === 1, filtrado);
   const porDonante = (await llamar('GET', `/aportes?donanteId=${donantes[1]._id}`, admin)).data;
   check('Filtrar aportes por donante', porDonante.total === 1, porDonante);
+  console.log('\nSolicitudes y entregas');
+  const coord = await login('coordinador@bab.bo', 'Coord123!');
+  const orgUser = await login('organizacion@bab.bo', 'Organ123!');
+  const orgs = (await llamar('GET', '/organizaciones?limit=50', admin)).data.data;
+  const pendienteOrg = orgs.find((o: any) => o.estado === 'pendiente');
+  const noVerif = await llamar('POST', '/solicitudes', coord, { organizacionId: pendienteOrg._id, productos: [{ productoId: arroz._id, cantidad: 5 }] });
+  check('Una organización no verificada no puede pedir', noVerif.status === 400, noVerif.data);
+  const solOrg = await llamar('POST', '/solicitudes', orgUser, { productos: [{ productoId: arroz._id, cantidad: 20 }, { productoId: leche._id, cantidad: 5 }] });
+  check('La organización crea su solicitud (queda pendiente)', solOrg.status === 201 && solOrg.data.estado === 'pendiente' && solOrg.data.organizacionId, solOrg.data);
+  const misSol = (await llamar('GET', '/solicitudes', orgUser)).data;
+  check('La organización solo ve sus solicitudes', misSol.data.every((x: any) => String(x.organizacionId?._id) === String(solOrg.data.organizacionId)), misSol);
+  const antesAprobar = await llamar('POST', '/entregas', coord, { solicitudId: solOrg.data._id, recibidoPor: { nombre: 'Hna. Rosa' } });
+  check('No se entrega una solicitud sin aprobar', antesAprobar.status === 400, antesAprobar.data);
+  check('La organización no puede aprobar', (await llamar('PATCH', `/solicitudes/${solOrg.data._id}/aprobar`, orgUser)).status === 403);
+  const apr = await llamar('PATCH', `/solicitudes/${solOrg.data._id}/aprobar`, coord);
+  check('El coordinador aprueba', apr.data.estado === 'aprobada', apr.data);
+  const stockAntes = (await llamar('GET', '/lotes/stock', admin)).data.find((x: any) => x.nombre === 'Arroz').disponible;
+  const parcial = await llamar('POST', '/entregas', voluntario, {
+    solicitudId: solOrg.data._id,
+    items: [{ productoId: arroz._id, cantidad: 12 }],
+    recibidoPor: { nombre: 'Hna. Rosa Choque', ci: '4567890' },
+    personas: 45,
+  });
+  check('Entrega parcial: solicitud queda "parcial"', parcial.status === 201 && parcial.data.solicitud.estado === 'parcial', parcial.data);
+  const stockDespues = (await llamar('GET', '/lotes/stock', admin)).data.find((x: any) => x.nombre === 'Arroz').disponible;
+  check(`La entrega descuenta el stock de arroz (${stockAntes} → ${stockDespues})`, stockDespues === stockAntes - 12, { stockAntes, stockDespues });
+  const demas = await llamar('POST', '/entregas', voluntario, { solicitudId: solOrg.data._id, items: [{ productoId: arroz._id, cantidad: 50 }], recibidoPor: { nombre: 'Hna. Rosa' } });
+  check('No se entrega más de lo que falta en la solicitud', demas.status === 400, demas.data);
+  const resto = await llamar('POST', '/entregas', voluntario, { solicitudId: solOrg.data._id, recibidoPor: { nombre: 'Hna. Rosa Choque' }, personas: 45 });
+  check('Entregar el resto completa la solicitud ("entregada")', resto.status === 201 && resto.data.solicitud.estado === 'entregada', resto.data);
+  for (const it of [...parcial.data.entrega.items, ...resto.data.entrega.items]) {
+    const v = (await llamar('GET', `/lotes/${it.loteId}/verificacion`, admin)).data;
+    check(`Lote ${v.codigo} sigue cuadrando después de la entrega`, v.cuadra === true, v);
+  }
+  const emerg = (await llamar('GET', '/emergencias?estado=activa', admin)).data.data[0];
+  const solEm = await llamar('POST', '/solicitudes', coord, { emergenciaId: emerg._id, productos: [{ productoId: leche._id, cantidad: 9999 }] });
+  check('Solicitud de emergencia queda con prioridad urgente', solEm.data.prioridad === 'urgente', solEm.data);
+  await llamar('PATCH', `/solicitudes/${solEm.data._id}/aprobar`, coord);
+  const sinStock = await llamar('POST', '/entregas', coord, { solicitudId: solEm.data._id, recibidoPor: { nombre: 'Defensa Civil' } });
+  check('Sin stock suficiente se rechaza y no descuenta nada', sinStock.status === 400 && /stock/.test(sinStock.data.message), sinStock.data);
+  const rech = await llamar('PATCH', `/solicitudes/${solEm.data._id}/rechazar`, coord, { motivo: 'Se atenderá con otra donación' });
+  check('Rechazar una solicitud guarda el motivo', rech.data.estado === 'rechazada' && rech.data.motivoRechazo, rech.data);
+
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
   check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
 

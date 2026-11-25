@@ -1,0 +1,139 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
+import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BitacoraService } from '../bitacora/bitacora.service';
+import { ListarQueryDto, Pagina } from '../common/dto/listar-query.dto';
+import { UsuarioToken } from '../common/auth/roles';
+import { Solicitud } from './schemas/solicitud.schema';
+import { CreateSolicitudDto, UpdateSolicitudDto } from './dto/create-solicitud.dto';
+
+@Injectable()
+export class SolicitudesService extends BaseCrudService<Solicitud> {
+  protected readonly tabla = 'solicitudes';
+  protected camposBusqueda = ['observaciones'];
+  protected desactivacion = { estado: 'cancelada' };
+  protected populate = [
+    { path: 'organizacionId', select: 'nombre tipo zona personasAtendidas' },
+    { path: 'emergenciaId', select: 'tipo zona afectados' },
+    { path: 'productos.productoId', select: 'nombre unidad' },
+    { path: 'solicitadoPor', select: 'nombre' },
+  ];
+  protected filtrosPermitidos = ['organizacionId', 'emergenciaId', 'prioridad'];
+
+  constructor(
+    @InjectModel(Solicitud.name) model: Model<Solicitud>,
+    bitacora: BitacoraService,
+    @InjectConnection() private readonly connection: Connection,
+  ) {
+    super(model, bitacora);
+  }
+
+  /** Organización del usuario con rol "organizacion" (organizaciones.usuarioId). */
+  private async organizacionDelUsuario(usuarioId: string) {
+    const org = await this.connection
+      .collection('organizaciones')
+      .findOne({ usuarioId: new Types.ObjectId(usuarioId) });
+    if (!org) throw new ForbiddenException('Tu usuario no está vinculado a ninguna organización');
+    return org;
+  }
+
+  /** Las organizaciones solo ven sus propias solicitudes. */
+  async listarPara(query: ListarQueryDto & Record<string, unknown>, user: UsuarioToken): Promise<Pagina<Solicitud>> {
+    if (user.rol === 'organizacion') {
+      const org = await this.organizacionDelUsuario(user.sub);
+      return this.listar({ ...query, organizacionId: String(org._id) });
+    }
+    return this.listar(query);
+  }
+
+  async crearPara(dto: CreateSolicitudDto, user: UsuarioToken): Promise<Solicitud> {
+    if (user.rol === 'organizacion') {
+      const org = await this.organizacionDelUsuario(user.sub);
+      dto = { ...dto, organizacionId: String(org._id), emergenciaId: undefined };
+    }
+    if (Boolean(dto.organizacionId) === Boolean(dto.emergenciaId)) {
+      throw new BadRequestException('Indica una organización o una emergencia (solo una de las dos)');
+    }
+    let prioridad = dto.prioridad;
+    if (dto.organizacionId) {
+      const org = await this.connection
+        .collection('organizaciones')
+        .findOne({ _id: new Types.ObjectId(dto.organizacionId) });
+      if (!org) throw new NotFoundException('La organización no existe');
+      if (org.estado !== 'verificada') {
+        throw new BadRequestException('Solo las organizaciones verificadas pueden pedir alimentos');
+      }
+    } else {
+      const em = await this.connection
+        .collection('emergencias')
+        .findOne({ _id: new Types.ObjectId(dto.emergenciaId) });
+      if (!em) throw new NotFoundException('La emergencia no existe');
+      if (em.estado !== 'activa') throw new BadRequestException('La emergencia ya está cerrada');
+      prioridad = prioridad ?? 'urgente';
+    }
+    this.sinDuplicados(dto.productos);
+    return this.crear(
+      {
+        ...dto,
+        prioridad: prioridad ?? 'media',
+        estado: 'pendiente',
+        productos: dto.productos.map((p) => ({ ...p, entregado: 0 })),
+        solicitadoPor: new Types.ObjectId(user.sub),
+      },
+      user.sub,
+    );
+  }
+
+  private sinDuplicados(productos: { productoId: string }[]) {
+    const ids = productos.map((p) => p.productoId);
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException('Un producto aparece dos veces en la solicitud: suma las cantidades en una sola fila');
+    }
+  }
+
+  async editarPara(id: string, dto: UpdateSolicitudDto, user: UsuarioToken) {
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new NotFoundException(`No existe la solicitud ${id}`);
+    if (actual.estado !== 'pendiente') {
+      throw new BadRequestException('Solo se puede editar una solicitud pendiente');
+    }
+    if (user.rol === 'organizacion') {
+      const org = await this.organizacionDelUsuario(user.sub);
+      if (String(actual.organizacionId) !== String(org._id)) throw new ForbiddenException('No es una solicitud de tu organización');
+    }
+    const cambios: Record<string, unknown> = { ...dto };
+    if (dto.productos) {
+      this.sinDuplicados(dto.productos);
+      cambios.productos = dto.productos.map((p) => ({ ...p, entregado: 0 }));
+    }
+    return this.editar(id, cambios, user.sub);
+  }
+
+  private async cambiarEstado(id: string, desde: string[], a: string, usuarioId: string, extra: object = {}) {
+    const sol = await this.model.findOneAndUpdate(
+      { _id: id, estado: { $in: desde } },
+      { $set: { estado: a, revisadoPor: new Types.ObjectId(usuarioId), ...extra } },
+      { new: true },
+    );
+    if (!sol) {
+      const existe = await this.model.findById(id).lean();
+      if (!existe) throw new NotFoundException(`No existe la solicitud ${id}`);
+      throw new BadRequestException(`La solicitud está ${existe.estado}: no se puede pasar a ${a}`);
+    }
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id);
+    return sol.toObject();
+  }
+
+  aprobar(id: string, usuarioId: string) {
+    return this.cambiarEstado(id, ['pendiente'], 'aprobada', usuarioId);
+  }
+
+  rechazar(id: string, motivo: string, usuarioId: string) {
+    return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'rechazada', usuarioId, { motivoRechazo: motivo });
+  }
+
+  cancelar(id: string, usuarioId: string) {
+    return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'cancelada', usuarioId);
+  }
+}
