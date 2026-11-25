@@ -1,0 +1,84 @@
+'use client';
+
+import { CrudPage } from '@/components/ui/CrudPage';
+import type { Campo } from '@/components/ui/campos';
+import { etiqueta, fecha, num, ref } from '@/lib/formato';
+import { hoy } from '@/lib/formato';
+
+const camposRecibir: Campo[] = [
+  { clave: 'pesoKg', etiqueta: 'Peso total (kg)', tipo: 'number', min: 0 },
+  {
+    clave: 'lotes',
+    etiqueta: 'Productos aceptados (cada uno crea un lote)',
+    tipo: 'lista',
+    subcampos: [
+      { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
+      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
+      { clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' },
+    ],
+  },
+  {
+    clave: 'rechazos',
+    etiqueta: 'Productos rechazados (no entran al inventario)',
+    tipo: 'lista',
+    subcampos: [
+      { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
+      { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', min: 0, requerido: true },
+      { clave: 'motivo', etiqueta: 'Motivo', tipo: 'text', requerido: true },
+    ],
+  },
+  { clave: 'archivos', etiqueta: 'Fotos o videos de la recepción', tipo: 'archivos', tabla: 'donaciones', aceptar: '.jpg,.jpeg,.png,.mp4' },
+];
+
+export default function DonacionesPage() {
+  return (
+    <CrudPage
+      titulo="Donaciones"
+      descripcion="Donaciones en especie. Al recibirlas se pesan, se registran los rechazos y se crean los lotes."
+      endpoint="/donaciones"
+      singular="donación"
+      filtro={{ clave: 'estado', opciones: ['anunciada', 'programada', 'recibida', 'rechazada'] }}
+      inicial={{ fecha: hoy(), punto: 'bodega', estado: 'anunciada' }}
+      columnas={[
+        { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
+        { clave: 'donanteId', titulo: 'Donante', render: (r) => ref(r.donanteId) },
+        { clave: 'punto', titulo: 'Punto', render: (r) => etiqueta(r.punto) },
+        { clave: 'ubicacionId', titulo: 'Ubicación', render: (r) => ref(r.ubicacionId) },
+        { clave: 'pesoKg', titulo: 'Peso', render: (r) => `${num(r.pesoKg)} kg` },
+        { clave: 'rechazos', titulo: 'Rechazos', render: (r) => r.rechazos?.length || '—' },
+        { clave: 'archivos', titulo: 'Fotos', render: (r) => r.archivos?.length ? r.archivos.map((a: any, i: number) => <a key={a._id} href={a.url} target="_blank" rel="noreferrer">{i ? ', ' : ''}{i + 1}</a>) : '—' },
+        { clave: 'estado', titulo: 'Estado' },
+      ]}
+      campos={[
+        { clave: 'donanteId', etiqueta: 'Donante', tipo: 'ref', endpoint: '/donantes?activo=true', requerido: true },
+        { clave: 'convenioId', etiqueta: 'Convenio (opcional)', tipo: 'ref', endpoint: '/convenios?estado=vigente', mostrar: (c: any) => `${c.donanteId?.nombre ?? ''} v${c.version}` },
+        { clave: 'punto', etiqueta: 'Punto de recepción', tipo: 'select', opciones: ['bodega', 'recojo', 'acopio'], requerido: true },
+        { clave: 'ubicacionId', etiqueta: 'Ubicación', tipo: 'ref', endpoint: '/ubicaciones?activo=true', requerido: true },
+        { clave: 'campanaId', etiqueta: 'Campaña (si vino de una colecta)', tipo: 'ref', endpoint: '/ubicaciones?tipo=acopio', mostrar: (u: any) => u.campana?.nombre ?? u.nombre },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true },
+        { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['anunciada', 'programada'] },
+        { clave: 'observaciones', etiqueta: 'Observaciones', tipo: 'textarea' },
+      ]}
+      puedeEditar
+      acciones={(r, ctx) =>
+        r.activo && (r.estado === 'anunciada' || r.estado === 'programada') ? (
+          <button
+            className="boton-texto fuerte"
+            onClick={() =>
+              ctx.abrir({
+                titulo: `Recibir donación de ${ref(r.donanteId)}`,
+                url: `/donaciones/${r._id}/recibir`,
+                metodo: 'POST',
+                campos: camposRecibir,
+                valores: { lotes: [{}], rechazos: [] },
+                preparar: (v) => ({ lotes: [], ...v }),
+              })
+            }
+          >
+            Recibir
+          </button>
+        ) : null
+      }
+    />
+  );
+}

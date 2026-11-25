@@ -1,0 +1,265 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api, Pagina, subirArchivo } from '@/lib/api';
+import { etiqueta, leer } from '@/lib/formato';
+
+/** Definición de un campo de formulario. La clave puede ser anidada: "contacto.telefono". */
+export type Campo =
+  | { clave: string; etiqueta: string; tipo: 'text' | 'email' | 'password' | 'textarea' | 'date'; requerido?: boolean; ayuda?: string }
+  | { clave: string; etiqueta: string; tipo: 'number'; requerido?: boolean; min?: number; paso?: number; ayuda?: string }
+  | { clave: string; etiqueta: string; tipo: 'checkbox'; ayuda?: string }
+  | { clave: string; etiqueta: string; tipo: 'select'; opciones: string[]; requerido?: boolean; ayuda?: string }
+  | {
+      clave: string;
+      etiqueta: string;
+      tipo: 'ref';
+      endpoint: string;
+      mostrar?: (o: Record<string, unknown>) => string;
+      requerido?: boolean;
+      ayuda?: string;
+    }
+  | { clave: string; etiqueta: string; tipo: 'archivo'; tabla: string; aceptar?: string; ayuda?: string }
+  | { clave: string; etiqueta: string; tipo: 'archivos'; tabla: string; aceptar?: string; ayuda?: string }
+  | { clave: string; etiqueta: string; tipo: 'lista'; subcampos: Campo[]; ayuda?: string };
+
+type Valores = Record<string, unknown>;
+
+const cacheRefs = new Map<string, Promise<Record<string, unknown>[]>>();
+
+/** Carga las opciones de un select de referencia (GET endpoint?limit=100). */
+function useOpciones(endpoint: string) {
+  const [opciones, setOpciones] = useState<Record<string, unknown>[]>([]);
+  useEffect(() => {
+    if (!cacheRefs.has(endpoint)) {
+      const sep = endpoint.includes('?') ? '&' : '?';
+      cacheRefs.set(
+        endpoint,
+        api<Pagina<Record<string, unknown>>>(`${endpoint}${sep}limit=100`)
+          .then((r) => r.data)
+          .catch(() => {
+            cacheRefs.delete(endpoint);
+            return [];
+          }),
+      );
+    }
+    cacheRefs.get(endpoint)!.then(setOpciones);
+  }, [endpoint]);
+  return opciones;
+}
+
+export const limpiarCacheRefs = () => cacheRefs.clear();
+
+function SelectRef({
+  campo,
+  valor,
+  onChange,
+}: {
+  campo: Extract<Campo, { tipo: 'ref' }>;
+  valor: unknown;
+  onChange: (v: string) => void;
+}) {
+  const opciones = useOpciones(campo.endpoint);
+  const mostrar = campo.mostrar ?? ((o) => String(o.nombre ?? o.codigo ?? o._id));
+  return (
+    <select value={String(valor ?? '')} onChange={(e) => onChange(e.target.value)} required={campo.requerido}>
+      <option value="">— Elegir —</option>
+      {opciones.map((o) => (
+        <option key={String(o._id)} value={String(o._id)}>
+          {mostrar(o)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function SubirArchivo({
+  campo,
+  valor,
+  onChange,
+}: {
+  campo: Extract<Campo, { tipo: 'archivo' | 'archivos' }>;
+  valor: unknown;
+  onChange: (v: unknown) => void;
+}) {
+  const [estado, setEstado] = useState<string>('');
+  const multiple = campo.tipo === 'archivos';
+  const ids = multiple ? ((valor as string[]) ?? []) : valor ? [valor as string] : [];
+  return (
+    <div className="subida">
+      <input
+        type="file"
+        accept={campo.aceptar ?? '.pdf,.docx,.xlsx,.jpg,.jpeg,.png,.mp4'}
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          setEstado('Subiendo…');
+          try {
+            const r = await subirArchivo(f, campo.tabla);
+            onChange(multiple ? [...ids, r._id] : r._id);
+            setEstado(`✓ ${f.name}`);
+          } catch (err) {
+            setEstado(`✘ ${(err as Error).message}`);
+          }
+          e.target.value = '';
+        }}
+      />
+      <span className={estado.startsWith('✘') ? 'error-texto' : 'ayuda'}>
+        {estado || (ids.length ? `${ids.length} archivo(s) adjunto(s)` : 'Sin archivo')}
+      </span>
+    </div>
+  );
+}
+
+export function CampoFormulario({
+  campo,
+  valores,
+  cambiar,
+}: {
+  campo: Campo;
+  valores: Valores;
+  cambiar: (clave: string, valor: unknown) => void;
+}) {
+  const valor = leer(valores, campo.clave);
+  let control: React.ReactNode;
+  switch (campo.tipo) {
+    case 'textarea':
+      control = (
+        <textarea value={String(valor ?? '')} onChange={(e) => cambiar(campo.clave, e.target.value)} rows={3} />
+      );
+      break;
+    case 'number':
+      control = (
+        <input
+          type="number"
+          value={valor === undefined || valor === null ? '' : String(valor)}
+          min={campo.min}
+          step={campo.paso ?? 'any'}
+          required={campo.requerido}
+          onChange={(e) => cambiar(campo.clave, e.target.value === '' ? undefined : Number(e.target.value))}
+        />
+      );
+      break;
+    case 'checkbox':
+      control = (
+        <input type="checkbox" checked={Boolean(valor)} onChange={(e) => cambiar(campo.clave, e.target.checked)} />
+      );
+      break;
+    case 'select':
+      control = (
+        <select value={String(valor ?? '')} onChange={(e) => cambiar(campo.clave, e.target.value)} required={campo.requerido}>
+          <option value="">— Elegir —</option>
+          {campo.opciones.map((o) => (
+            <option key={o} value={o}>
+              {etiqueta(o)}
+            </option>
+          ))}
+        </select>
+      );
+      break;
+    case 'ref':
+      control = <SelectRef campo={campo} valor={valor} onChange={(v) => cambiar(campo.clave, v)} />;
+      break;
+    case 'archivo':
+    case 'archivos':
+      control = <SubirArchivo campo={campo} valor={valor} onChange={(v) => cambiar(campo.clave, v)} />;
+      break;
+    case 'lista': {
+      const filas = (valor as Valores[]) ?? [];
+      control = (
+        <div className="lista">
+          {filas.map((fila, i) => (
+            <div key={i} className="lista-fila">
+              {campo.subcampos.map((sc) => (
+                <CampoFormulario
+                  key={sc.clave}
+                  campo={sc}
+                  valores={fila}
+                  cambiar={(k, v) => {
+                    const nuevas = filas.map((f, j) => (j === i ? { ...f, [k]: v } : f));
+                    cambiar(campo.clave, nuevas);
+                  }}
+                />
+              ))}
+              <button type="button" className="boton-texto peligro" onClick={() => cambiar(campo.clave, filas.filter((_, j) => j !== i))}>
+                Quitar
+              </button>
+            </div>
+          ))}
+          <button type="button" className="boton secundario" onClick={() => cambiar(campo.clave, [...filas, {}])}>
+            + Agregar
+          </button>
+        </div>
+      );
+      break;
+    }
+    default:
+      control = (
+        <input
+          type={campo.tipo}
+          value={String(valor ?? '')}
+          required={campo.requerido}
+          onChange={(e) => cambiar(campo.clave, e.target.value)}
+        />
+      );
+  }
+  const requerido = 'requerido' in campo && campo.requerido;
+  return (
+    <label className={`campo campo-${campo.tipo}`}>
+      <span className="campo-etiqueta">
+        {campo.etiqueta}
+        {requerido ? <b aria-hidden> *</b> : null}
+      </span>
+      {control}
+      {campo.ayuda ? <span className="ayuda">{campo.ayuda}</span> : null}
+    </label>
+  );
+}
+
+/** Prepara los valores de un registro para el formulario (ids de referencias, fechas AAAA-MM-DD). */
+export function aFormulario(registro: Valores, campos: Campo[]): Valores {
+  const salida: Valores = {};
+  const copiar = (origen: unknown, cs: Campo[], destino: Valores) => {
+    for (const c of cs) {
+      let v = leer(origen, c.clave);
+      if (c.tipo === 'ref' && v && typeof v === 'object') v = (v as Valores)._id;
+      if (c.tipo === 'date' && typeof v === 'string') v = v.slice(0, 10);
+      if (c.tipo === 'archivo' && v && typeof v === 'object') v = (v as Valores)._id;
+      if (c.tipo === 'archivos' && Array.isArray(v)) v = v.map((x) => (x && typeof x === 'object' ? (x as Valores)._id : x));
+      if (c.tipo === 'lista' && Array.isArray(v)) {
+        v = v.map((fila) => {
+          const f: Valores = {};
+          copiar(fila, c.subcampos, f);
+          return f;
+        });
+      }
+      if (v !== undefined) {
+        const partes = c.clave.split('.');
+        let d = destino;
+        partes.slice(0, -1).forEach((p) => {
+          d[p] = (d[p] as Valores) ?? {};
+          d = d[p] as Valores;
+        });
+        d[partes[partes.length - 1]] = v;
+      }
+    }
+  };
+  copiar(registro, campos, salida);
+  return salida;
+}
+
+/** Quita textos vacíos para no mandar campos opcionales en blanco a la API. */
+export function limpiar(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(limpiar);
+  if (v && typeof v === 'object') {
+    const o: Valores = {};
+    for (const [k, x] of Object.entries(v)) {
+      const lx = limpiar(x);
+      if (lx === '' || lx === undefined || lx === null) continue;
+      if (typeof lx === 'object' && !Array.isArray(lx) && Object.keys(lx as object).length === 0) continue;
+      o[k] = lx;
+    }
+    return o;
+  }
+  return v;
+}
