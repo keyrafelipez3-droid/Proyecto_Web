@@ -54,14 +54,14 @@ function Aplicacion() {
   if (cargando) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colores.verde} />
+        <ActivityIndicator color={colores.primario} />
       </View>
     );
   }
 
   if (!usuario) {
     return (
-      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.verdeOscuro }}>
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.primario }}>
         <StatusBar style="light" />
         <LoginScreen onEntrar={setUsuario} />
       </View>

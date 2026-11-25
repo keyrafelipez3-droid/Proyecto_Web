@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#C02126",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -28,6 +28,7 @@
           "cameraPermission": "La app usa la cámara para fotografiar las donaciones al recibirlas."
         }
       ]
-    ]
+    ],
+    "primaryColor": "#C02126"
   }
 }

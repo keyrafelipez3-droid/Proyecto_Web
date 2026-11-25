@@ -1,16 +1,19 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
+/** Colores oficiales del Banco de Alimentos de Bolivia (bab.org.bo). */
 export const colores = {
-  verde: '#1d5c3f',
-  verdeOscuro: '#143f2b',
-  verdeClaro: '#e7f1eb',
-  naranja: '#d9731a',
-  fondo: '#f6f5f1',
-  borde: '#e2dfd6',
-  texto: '#1f2421',
-  suave: '#5d655f',
+  primario: '#c02126',
+  primarioOscuro: '#8e161a',
+  primarioClaro: '#fef2f2',
+  verde: '#379542',
+  verdeClaro: '#e8f5ea',
+  naranja: '#f39900',
+  fondo: '#f7f6f4',
+  borde: '#e6e1dc',
+  texto: '#222222',
+  suave: '#666666',
   peligro: '#b3261e',
-  peligroClaro: '#fbe9e7',
+  peligroClaro: '#fdecea',
 };
 
 export function Boton({
@@ -38,9 +41,9 @@ export function Boton({
       ]}
     >
       {cargando ? (
-        <ActivityIndicator color={secundario ? colores.verde : '#fff'} />
+        <ActivityIndicator color={secundario ? colores.primario : '#fff'} />
       ) : (
-        <Text style={[estilos.botonTexto, secundario && { color: colores.verde }]}>{texto}</Text>
+        <Text style={[estilos.botonTexto, secundario && { color: colores.primario }]}>{texto}</Text>
       )}
     </Pressable>
   );
@@ -112,7 +115,7 @@ export const estilos = StyleSheet.create({
     minHeight: 46,
   },
   boton: {
-    backgroundColor: colores.verde,
+    backgroundColor: colores.primario,
     borderRadius: 10,
     paddingVertical: 13,
     paddingHorizontal: 16,
@@ -149,10 +152,10 @@ export const estilos = StyleSheet.create({
     minHeight: 40,
     justifyContent: 'center',
   },
-  chipActivo: { backgroundColor: colores.verde, borderColor: colores.verde },
+  chipActivo: { backgroundColor: colores.primario, borderColor: colores.primario },
   chipTexto: { color: colores.texto, fontSize: 14 },
   cabecera: {
-    backgroundColor: colores.verdeOscuro,
+    backgroundColor: colores.primario,
     paddingHorizontal: 18,
     paddingBottom: 14,
     flexDirection: 'row',

@@ -1,22 +1,26 @@
 /* Banco de Alimentos de Bolivia — estilos de la web */
 :root {
-  --verde: #1d5c3f;
-  --verde-oscuro: #143f2b;
-  --verde-claro: #e7f1eb;
-  --naranja: #d9731a;
-  --naranja-claro: #fdf0e3;
-  --fondo: #f6f5f1;
+  /* Colores oficiales del Banco de Alimentos de Bolivia (tomados de bab.org.bo) */
+  --primario: #c02126; /* rojo BAB (theme-color del sitio oficial) */
+  --primario-oscuro: #8e161a;
+  --primario-claro: #fef2f2;
+  --exito: #379542; /* verde BAB */
+  --exito-oscuro: #1f6b2c;
+  --exito-claro: #e8f5ea;
+  --naranja: #f39900; /* naranja BAB */
+  --naranja-claro: #fff4e0;
+  --fondo: #f7f6f4;
   --superficie: #ffffff;
-  --borde: #e2dfd6;
-  --texto: #1f2421;
-  --texto-suave: #5d655f;
+  --borde: #e6e1dc;
+  --texto: #222222;
+  --texto-suave: #666666;
   --peligro: #b3261e;
-  --peligro-claro: #fbe9e7;
+  --peligro-claro: #fdecea;
   --info: #1f5b9a;
   --info-claro: #e6eef8;
   --radio: 10px;
-  --sombra: 0 1px 2px rgba(20, 30, 25, 0.06), 0 4px 16px rgba(20, 30, 25, 0.05);
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --sombra: 0 1px 2px rgba(40, 20, 20, 0.06), 0 4px 16px rgba(40, 20, 20, 0.05);
+  font-family: var(--fuente-texto), 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -30,10 +34,16 @@ body {
   line-height: 1.45;
 }
 a {
-  color: var(--verde);
+  color: var(--primario);
+}
+h1,
+.login-marca h1,
+.marca {
+  font-family: var(--fuente-titulos), Georgia, serif;
+  font-weight: 400;
 }
 h1 {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   margin: 0 0 4px;
   letter-spacing: -0.01em;
 }
@@ -57,8 +67,8 @@ code {
   min-height: 100vh;
 }
 .lateral {
-  background: var(--verde-oscuro);
-  color: #e9f1ec;
+  background: var(--primario);
+  color: #fff;
   display: flex;
   flex-direction: column;
   padding: 18px 12px;
@@ -88,8 +98,8 @@ code {
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  background: var(--naranja);
-  color: #fff;
+  background: #fff;
+  color: var(--primario);
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
@@ -113,7 +123,7 @@ code {
   padding: 0 10px 4px;
 }
 .menu-item {
-  color: #e9f1ec;
+  color: #fff;
   text-decoration: none;
   padding: 7px 10px;
   border-radius: 7px;
@@ -122,7 +132,7 @@ code {
   background: rgba(255, 255, 255, 0.08);
 }
 .menu-item.activo {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.2);
   color: #fff;
   font-weight: 600;
 }
@@ -203,19 +213,19 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--verde);
+  outline: 2px solid var(--primario);
   outline-offset: -1px;
   border-color: transparent;
 }
 input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
 }
 .boton {
   font: inherit;
   font-weight: 600;
-  background: var(--verde);
+  background: var(--primario);
   color: #fff;
   border: 0;
   border-radius: 8px;
@@ -224,7 +234,7 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 .boton:hover {
-  background: var(--verde-oscuro);
+  background: var(--primario-oscuro);
 }
 .boton:disabled {
   opacity: 0.55;
@@ -246,20 +256,20 @@ input[type='checkbox'] {
   font: inherit;
   background: none;
   border: 0;
-  color: var(--verde);
+  color: var(--primario);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 6px;
 }
 .boton-texto:hover {
-  background: var(--verde-claro);
+  background: var(--primario-claro);
 }
 .boton-texto.fuerte {
   font-weight: 600;
-  color: var(--naranja);
+  color: var(--exito);
 }
 .boton-texto.fuerte:hover {
-  background: var(--naranja-claro);
+  background: var(--exito-claro);
 }
 .boton-texto.peligro {
   color: var(--peligro);
@@ -280,8 +290,8 @@ input[type='checkbox'] {
   color: var(--peligro);
 }
 .aviso {
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
+  background: var(--exito-claro);
+  color: var(--exito-oscuro);
 }
 .error-texto {
   color: var(--peligro);
@@ -364,8 +374,8 @@ input[type='checkbox'] {
   border: 1px solid transparent;
 }
 .estado-ok {
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
+  background: var(--exito-claro);
+  color: var(--exito-oscuro);
 }
 .estado-atencion {
   background: var(--naranja-claro);
@@ -387,11 +397,11 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 .tipo-entrada {
-  color: var(--verde);
+  color: var(--exito);
 }
 .tipo-salida,
 .tipo-merma {
-  color: var(--peligro);
+  color: var(--primario);
 }
 .tipo-traslado {
   color: var(--info);
@@ -420,15 +430,15 @@ input[type='checkbox'] {
   box-shadow: var(--sombra);
 }
 a.tarjeta:hover {
-  border-color: var(--verde);
+  border-color: var(--borde);
 }
 .tarjeta.destacada {
-  background: var(--verde);
+  background: var(--primario);
   color: #fff;
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .tarjeta.destacada .tarjeta-titulo {
-  color: #d8e8de;
+  color: #fde2e3;
 }
 .tarjeta-valor {
   font-size: 1.45rem;
@@ -550,7 +560,7 @@ a.tarjeta:hover {
   grid-template-columns: 1.1fr 1fr;
 }
 .login-lado {
-  background: linear-gradient(160deg, var(--verde) 0%, var(--verde-oscuro) 100%);
+  background: linear-gradient(160deg, var(--primario) 0%, var(--primario-oscuro) 100%);
   color: #fff;
   padding: 64px;
   display: flex;
@@ -609,7 +619,7 @@ a.tarjeta:hover {
   display: block;
   border-radius: 18px;
   overflow: hidden;
-  background: linear-gradient(180deg, #2f8a5f 0%, #1d5c3f 70%);
+  background: linear-gradient(180deg, #fde8d6 0%, #fef2f2 60%);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
 }
 .anim-svg * {
@@ -703,7 +713,7 @@ a.tarjeta:hover {
   height: 10px;
   border-radius: 50%;
   margin-right: 10px;
-  background: var(--naranja);
+  background: #fff;
   vertical-align: middle;
 }
 .anim-pasos .p2 { animation-name: anim-paso2; }
@@ -788,8 +798,8 @@ a.tarjeta:hover {
   gap: 28px;
   padding: 48px 56px 64px;
   background:
-    radial-gradient(circle at 85% 10%, rgba(242, 194, 48, 0.18), transparent 40%),
-    linear-gradient(160deg, var(--verde) 0%, var(--verde-oscuro) 100%);
+    radial-gradient(circle at 85% 10%, rgba(243, 153, 0, 0.25), transparent 40%),
+    linear-gradient(160deg, var(--primario) 0%, var(--primario-oscuro) 100%);
   overflow: hidden;
 }
 .login-marca {
@@ -827,7 +837,7 @@ a.tarjeta:hover {
   place-items: center;
   padding: 32px;
   background:
-    radial-gradient(circle at 100% 100%, var(--naranja-claro), transparent 45%),
+    radial-gradient(circle at 100% 100%, var(--primario-claro), transparent 45%),
     var(--fondo);
 }
 .login-form {
@@ -836,7 +846,7 @@ a.tarjeta:hover {
   border-radius: 18px;
   padding: 32px 30px;
   width: min(420px, 100%);
-  box-shadow: 0 20px 50px rgba(20, 40, 30, 0.1);
+  box-shadow: 0 20px 50px rgba(60, 20, 20, 0.1);
   animation: aparecer 0.5s ease-out both;
 }
 .login-form h2 {
@@ -854,7 +864,7 @@ a.tarjeta:hover {
   animation: fundido 0.25s ease-out both;
 }
 .lateral {
-  background: linear-gradient(180deg, var(--verde-oscuro) 0%, #0f3122 100%);
+  background: linear-gradient(180deg, var(--primario) 0%, var(--primario-oscuro) 100%);
   border-right: 4px solid transparent;
   border-image: linear-gradient(180deg, #d52b1e 0 33%, #f9e300 33% 66%, #007934 66% 100%) 1;
 }
@@ -870,7 +880,7 @@ a.tarjeta:hover {
   bottom: 6px;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: var(--naranja);
+  background: #fff;
 }
 .tabla tbody tr {
   transition: background 0.12s;
@@ -899,10 +909,10 @@ a.tarjeta:hover {
 }
 .tarjeta {
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-  border-top: 4px solid var(--verde);
+  border-top: 4px solid var(--primario);
 }
-.tarjeta:nth-child(3n + 2) { border-top-color: var(--naranja); }
-.tarjeta:nth-child(3n + 3) { border-top-color: #f2c230; }
+.tarjeta:nth-child(3n + 2) { border-top-color: var(--exito); }
+.tarjeta:nth-child(3n + 3) { border-top-color: var(--naranja); }
 a.tarjeta:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(20, 40, 30, 0.1);
@@ -929,7 +939,7 @@ a.tarjeta:hover {
   bottom: 24px;
   z-index: 30;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  border-left: 4px solid var(--verde);
+  border-left: 4px solid var(--exito);
   animation: aparecer 0.2s ease-out both;
   max-width: 420px;
 }

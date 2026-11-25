@@ -27,7 +27,7 @@ export function LoginScreen({ onEntrar }: { onEntrar: (u: UsuarioSesion) => void
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colores.verdeOscuro }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colores.primario }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 24 }}>
         <View style={{ gap: 8 }}>
           <View
@@ -35,15 +35,15 @@ export function LoginScreen({ onEntrar }: { onEntrar: (u: UsuarioSesion) => void
               width: 60,
               height: 60,
               borderRadius: 14,
-              backgroundColor: colores.naranja,
+              backgroundColor: '#fff',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>BA</Text>
+            <Text style={{ color: colores.primario, fontSize: 24, fontWeight: '800' }}>BA</Text>
           </View>
           <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>Banco de Alimentos de Bolivia</Text>
-          <Text style={{ color: '#d8e8de', fontSize: 15 }}>Recepción de donaciones desde el teléfono.</Text>
+          <Text style={{ color: '#fde2e3', fontSize: 15 }}>Recepción de donaciones desde el teléfono.</Text>
         </View>
         <View style={[estilos.tarjeta, { padding: 18, gap: 14 }]}>
           <Campo
