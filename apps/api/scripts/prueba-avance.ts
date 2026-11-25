@@ -222,6 +222,19 @@ async function main() {
   const rech = await llamar('PATCH', `/solicitudes/${solEm.data._id}/rechazar`, coord, { motivo: 'Se atenderá con otra donación' });
   check('Rechazar una solicitud guarda el motivo', rech.data.estado === 'rechazada' && rech.data.motivoRechazo, rech.data);
 
+  console.log('\nInformes');
+  const infDon = (await llamar('GET', '/informes/donaciones', admin)).data;
+  check('Informe de donaciones por donante', infDon.filas?.length >= 3 && infDon.totales.kg >= 70, infDon.totales);
+  const infEnt = (await llamar('GET', '/informes/entregas', admin)).data;
+  check('Informe de entregas por beneficiario (45 + 45 personas)', infEnt.filas?.[0]?.personas === 90, infEnt.filas);
+  const kx = (await llamar('GET', `/informes/kardex?productoId=${arroz._id}`, admin)).data;
+  check('Kardex del arroz: saldo final = stock actual', kx.totales.saldo === (await llamar('GET', '/lotes/stock', admin)).data.find((x: any) => x.nombre === 'Arroz').disponible, kx.totales);
+  const csv = await fetch(`${API}/informes/inventario?formato=csv`, { headers: { Authorization: `Bearer ${admin}` } });
+  const textoCsv = await csv.text();
+  check('Inventario se descarga en CSV para Excel', csv.headers.get('content-type')?.includes('text/csv') === true && textoCsv.includes('Producto;Categoría'), textoCsv.slice(0, 80));
+  check('Un voluntario no ve el informe de donaciones (403)', (await llamar('GET', '/informes/donaciones', voluntario)).status === 403);
+  check('Fecha inválida en un informe → 400', (await llamar('GET', '/informes/donaciones?desde=hola', admin)).status === 400);
+
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
   check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
 

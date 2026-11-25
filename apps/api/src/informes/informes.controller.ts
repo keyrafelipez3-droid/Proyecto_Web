@@ -1,14 +1,72 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query, Res } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import type { FastifyReply } from 'fastify';
 import { Connection } from 'mongoose';
 import { Protegido } from '../common/auth/protegido.decorator';
+import { InformesService, Rango } from './informes.service';
 
-/** Informes: por ahora solo el resumen del tablero. Los informes completos van después del avance. */
+type Informe = Awaited<ReturnType<InformesService['inventario']>>;
+
+/** Informes de gestión. Todos aceptan ?formato=csv para descargarlos y abrirlos en Excel. */
 @ApiTags('informes')
 @Controller('informes')
 export class InformesController {
-  constructor(@InjectConnection() private readonly connection: Connection) {}
+  constructor(
+    @InjectConnection() private readonly connection: Connection,
+    private readonly informes: InformesService,
+  ) {}
+
+  private responder(informe: Informe, formato: string | undefined, nombre: string, res: FastifyReply) {
+    if (formato === 'csv') {
+      const fecha = new Date().toISOString().slice(0, 10);
+      res
+        .header('Content-Type', 'text/csv; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="${nombre}-${fecha}.csv"`)
+        .send(this.informes.aCsv(informe));
+      return;
+    }
+    res.send(informe);
+  }
+
+  @Get('donaciones')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Donaciones y aportes por donante (?desde&hasta&formato=csv)' })
+  @ApiQuery({ name: 'desde', required: false, example: '2026-11-01' })
+  @ApiQuery({ name: 'hasta', required: false, example: '2026-11-30' })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async donaciones(@Query() q: Rango & { formato?: string }, @Res() res: FastifyReply) {
+    this.responder((await this.informes.donacionesPorDonante(q)) as unknown as Informe, q.formato, 'donaciones-por-donante', res);
+  }
+
+  @Get('entregas')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Entregas y personas beneficiadas por organización o emergencia (?desde&hasta&formato=csv)' })
+  @ApiQuery({ name: 'desde', required: false })
+  @ApiQuery({ name: 'hasta', required: false })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async entregas(@Query() q: Rango & { formato?: string }, @Res() res: FastifyReply) {
+    this.responder((await this.informes.entregasPorBeneficiario(q)) as unknown as Informe, q.formato, 'entregas-por-beneficiario', res);
+  }
+
+  @Get('kardex')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Kardex de un producto: entradas, salidas y saldo (?productoId&desde&hasta&formato=csv)' })
+  @ApiQuery({ name: 'productoId', required: true })
+  @ApiQuery({ name: 'desde', required: false })
+  @ApiQuery({ name: 'hasta', required: false })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async kardex(@Query() q: Rango & { productoId: string; formato?: string }, @Res() res: FastifyReply) {
+    this.responder((await this.informes.kardex(q.productoId, q)) as unknown as Informe, q.formato, 'kardex', res);
+  }
+
+  @Get('inventario')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Inventario actual por lote con estado de vencimiento (?formato=csv)' })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async inventario(@Query('formato') formato: string | undefined, @Res() res: FastifyReply) {
+    this.responder(await this.informes.inventario(), formato, 'inventario', res);
+  }
 
   @Get('resumen')
   @Protegido()
