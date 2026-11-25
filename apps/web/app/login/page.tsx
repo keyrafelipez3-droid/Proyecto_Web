@@ -41,9 +41,8 @@ export default function LoginPage() {
     <div className="login">
       <section className="login-lado">
         <div className="login-marca">
-          <span className="marca-logo grande" aria-hidden>
-            BA
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-login" src="/marca/jucumari.svg" alt="Logo del Banco de Alimentos de Bolivia: un jucumari abrazando un corazón" width={112} height={112} />
           <div>
             <h1>Banco de Alimentos de Bolivia</h1>
             <p>Trazabilidad de cada donación: desde que llega a la bodega hasta que alimenta a una familia.</p>

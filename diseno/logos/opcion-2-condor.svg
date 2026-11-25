@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="circulo"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+  <g clip-path="url(#circulo)">
+  <!-- Opción 2: "Cóndor protector" — el cóndor andino abre sus alas sobre un plato de alimentos -->
+  <circle cx="100" cy="100" r="96" fill="#ffffff"/>
+  <!-- sol andino detrás -->
+  <circle cx="100" cy="84" r="34" fill="#F39900" opacity="0.18"/>
+  <!-- ala izquierda (plumas escalonadas) -->
+  <path d="M94 84 L18 62 L28 74 L14 80 L30 88 L18 96 L38 100 L30 108 L56 106 L90 100 Z" fill="#222222"/>
+  <path d="M90 92 L40 86 L58 96 L90 98 Z" fill="#ffffff" opacity="0.9"/>
+  <!-- ala derecha -->
+  <path d="M106 84 L182 62 L172 74 L186 80 L170 88 L182 96 L162 100 L170 108 L144 106 L110 100 Z" fill="#222222"/>
+  <path d="M110 92 L160 86 L142 96 L110 98 Z" fill="#ffffff" opacity="0.9"/>
+  <!-- cuerpo -->
+  <ellipse cx="100" cy="98" rx="13" ry="20" fill="#222222"/>
+  <!-- collar blanco -->
+  <ellipse cx="100" cy="76" rx="12" ry="7" fill="#ffffff"/>
+  <!-- cabeza con cresta roja -->
+  <circle cx="100" cy="64" r="9" fill="#C02126"/>
+  <path d="M95 56 Q100 48 105 56 Z" fill="#8e161a"/>
+  <path d="M107 63 Q116 64 112 70 L106 68 Z" fill="#F39900"/>
+  <circle cx="102" cy="62" r="1.8" fill="#222222"/>
+  <!-- plato con alimentos -->
+  <circle cx="82" cy="128" r="9" fill="#C02126"/>
+  <path d="M82 119 q2 -5 6 -6" stroke="#379542" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="124" rx="8" ry="11" fill="#F39900"/>
+  <path d="M114 132 q2 -16 14 -18 q-2 14 -14 18 Z" fill="#379542"/>
+  <path d="M56 134 Q100 182 144 134 Z" fill="#C02126"/>
+  <path d="M60 134 H140" stroke="#8e161a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M74 150 Q100 166 126 150" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#C02126" stroke-width="8"/>
+</svg>

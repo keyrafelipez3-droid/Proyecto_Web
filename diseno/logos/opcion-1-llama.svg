@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="circulo"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+  <g clip-path="url(#circulo)">
+  <!-- Opción 1: "Llamita" — llama andina con chimpus (borlas de colores) y un collar de aguayo -->
+  <circle cx="100" cy="100" r="96" fill="#C02126"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+  <!-- cuello -->
+  <path d="M74 196 L76 112 Q78 92 96 88 L116 88 Q128 92 126 110 L124 196 Z" fill="#ffffff"/>
+  <!-- cabeza y hocico -->
+  <ellipse cx="106" cy="84" rx="26" ry="21" fill="#ffffff"/>
+  <ellipse cx="132" cy="94" rx="18" ry="12" fill="#ffffff"/>
+  <!-- orejas -->
+  <path d="M92 70 Q84 42 92 26 Q102 42 102 68 Z" fill="#ffffff"/>
+  <path d="M108 66 Q110 40 122 26 Q126 46 116 70 Z" fill="#ffffff"/>
+  <!-- chimpus (borlas) en las orejas -->
+  <circle cx="92" cy="30" r="7" fill="#F39900"/>
+  <circle cx="121" cy="30" r="7" fill="#379542"/>
+  <path d="M88 36 l-3 8 M92 37 v9 M96 36 l3 8" stroke="#F39900" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M117 36 l-3 8 M121 37 v9 M125 36 l3 8" stroke="#379542" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- ojo, nariz y sonrisa -->
+  <circle cx="114" cy="80" r="4" fill="#222222"/>
+  <circle cx="115.5" cy="78.5" r="1.3" fill="#ffffff"/>
+  <ellipse cx="143" cy="90" rx="2.5" ry="1.8" fill="#222222"/>
+  <path d="M132 100 Q138 104 145 100" stroke="#222222" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- collar de aguayo -->
+  <rect x="75" y="132" width="51" height="18" fill="#F39900"/>
+  <path d="M75 132 l8.5 9 l8.5 -9 l8.5 9 l8.5 -9 l8.5 9 l8.5 -9 v18 l-8.5 -9 l-8.5 9 l-8.5 -9 l-8.5 9 l-8.5 -9 l-8.5 9 Z" fill="#379542"/>
+  <rect x="75" y="140" width="51" height="2" fill="#ffffff"/>
+  <!-- corazón en el pecho -->
+  <path d="M100 176 C88 168 84 162 84 157 C84 152 88 150 91 150 C95 150 98 153 100 156 C102 153 105 150 109 150 C112 150 116 152 116 157 C116 162 112 168 100 176 Z" fill="#C02126"/>
+  </g>
+</svg>

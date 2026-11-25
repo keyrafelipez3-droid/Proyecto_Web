@@ -25,9 +25,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <aside className="lateral">
         <Link href="/" className="marca">
-          <span className="marca-logo" aria-hidden>
-            BA
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="marca-logo" src="/marca/jucumari-icono.svg" alt="" aria-hidden width={44} height={44} />
           <span>
             Banco de Alimentos
             <small>de Bolivia</small>

@@ -967,3 +967,26 @@ a.tarjeta:hover {
     font-size: 1.5rem;
   }
 }
+
+/* ---------- Logo Jucumari ---------- */
+img.marca-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.logo-login {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.3));
+  animation: logo-entrada 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes logo-entrada {
+  from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-login { animation: none; }
+}

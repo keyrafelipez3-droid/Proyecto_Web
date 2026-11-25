@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Ícono BAB (versión simplificada del Jucumari para tamaños chicos: favicon, menú, ícono de la app) -->
+  <defs>
+    <radialGradient id="j-fondo" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#FFC24D"/>
+      <stop offset="0.55" stop-color="#F39900"/>
+      <stop offset="1" stop-color="#D97A00"/>
+    </radialGradient>
+    <linearGradient id="j-pelo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5A3E2B"/>
+      <stop offset="1" stop-color="#2E1F16"/>
+    </linearGradient>
+    <linearGradient id="j-cuerpo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#46301F"/>
+      <stop offset="1" stop-color="#22160F"/>
+    </linearGradient>
+    <linearGradient id="j-crema" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBEBCB"/>
+      <stop offset="1" stop-color="#EBCB94"/>
+    </linearGradient>
+    <radialGradient id="j-hocico" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#F0D7A8"/>
+      <stop offset="1" stop-color="#C99A62"/>
+    </radialGradient>
+    <linearGradient id="j-corazon" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#E5474C"/>
+      <stop offset="0.55" stop-color="#C02126"/>
+      <stop offset="1" stop-color="#8E161A"/>
+    </linearGradient>
+    <linearGradient id="j-hoja" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2C7A37"/>
+      <stop offset="1" stop-color="#5DBB63"/>
+    </linearGradient>
+    <clipPath id="j-circulo"><circle cx="120" cy="120" r="116"/></clipPath>
+  </defs>
+  <g clip-path="url(#j-circulo)">
+    <circle cx="120" cy="120" r="116" fill="url(#j-fondo)"/>
+    <circle cx="120" cy="96" r="70" fill="#FFFFFF" opacity="0.12"/>
+    <path d="M0 176 L40 136 L62 152 L96 112 L124 140 L150 118 L184 150 L206 132 L240 166 V240 H0 Z" fill="#C96F00" opacity="0.55"/>
+    <path d="M96 112 L86 124 L95 121 L100 127 L106 120 L112 124 Z" fill="#FFF3DD" opacity="0.9"/>
+    <path d="M150 118 L142 128 L150 126 L155 131 L160 126 Z" fill="#FFF3DD" opacity="0.9"/>
+
+    
+    <path d="M40 240 C40 200 76 184 120 184 C164 184 200 200 200 240 Z" fill="url(#j-cuerpo)"/>
+    <g transform="translate(120 132) scale(1.18) translate(-120 -100)">
+    <!-- Orejas -->
+    <circle cx="72" cy="58" r="23" fill="url(#j-pelo)"/>
+    <circle cx="168" cy="58" r="23" fill="url(#j-pelo)"/>
+    <circle cx="74" cy="60" r="12" fill="#7A5A43"/>
+    <circle cx="166" cy="60" r="12" fill="#7A5A43"/>
+    <path d="M66 52 q6 -6 14 -2" stroke="#8C6A50" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+    <path d="M174 52 q-6 -6 -14 -2" stroke="#8C6A50" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+
+    <!-- Cabeza con mechones de pelo en las mejillas -->
+    <path d="M62 104 C58 68 86 44 120 44 C154 44 182 68 178 104 C180 110 186 114 182 120 C186 126 178 128 176 134 C168 150 146 158 120 158 C94 158 72 150 64 134 C62 128 54 126 58 120 C54 114 60 110 62 104 Z" fill="url(#j-pelo)"/>
+    <!-- Textura de pelaje -->
+    <g stroke="#7A5A43" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.45">
+      <path d="M104 54 q5 -5 11 -4"/>
+      <path d="M124 52 q6 -3 12 1"/>
+      <path d="M90 62 q4 -6 10 -6"/>
+      <path d="M140 58 q6 -2 10 4"/>
+      <path d="M68 116 q-4 4 -4 10"/>
+      <path d="M172 116 q4 4 4 10"/>
+    </g>
+
+    <!-- Marcas de "anteojos" (asimétricas, como en el jucumari real) -->
+    <path d="M72 96 C70 78 84 68 99 70 C112 72 118 82 118 92 L118 108 C111 103 104 107 96 108 C84 110 74 106 72 96 Z" fill="url(#j-crema)"/>
+    <path d="M168 94 C170 78 157 69 142 71 C129 73 122 82 122 92 L122 106 C129 101 135 105 143 106 C156 108 166 104 168 94 Z" fill="url(#j-crema)"/>
+    <path d="M78 84 q8 -10 20 -10" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <!-- Puente y hocico -->
+    <path d="M108 94 C112 88 128 88 132 94 L137 112 C142 128 134 142 120 142 C106 142 98 128 103 112 Z" fill="url(#j-crema)"/>
+    <ellipse cx="120" cy="124" rx="21" ry="16" fill="url(#j-hocico)"/>
+
+    <!-- Ojos -->
+    <circle cx="98" cy="90" r="8.5" fill="#24160E"/>
+    <circle cx="142" cy="90" r="8.5" fill="#24160E"/>
+    <circle cx="98" cy="91" r="5.5" fill="#4E2F1C"/>
+    <circle cx="142" cy="91" r="5.5" fill="#4E2F1C"/>
+    <circle cx="101" cy="87" r="2.8" fill="#FFFFFF"/>
+    <circle cx="145" cy="87" r="2.8" fill="#FFFFFF"/>
+    <circle cx="95.5" cy="94" r="1.2" fill="#FFFFFF" opacity="0.85"/>
+    <circle cx="139.5" cy="94" r="1.2" fill="#FFFFFF" opacity="0.85"/>
+    <!-- Cejas -->
+    <path d="M88 78 q9 -6 18 -1" stroke="#3A2618" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M134 77 q9 -5 18 1" stroke="#3A2618" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+    <!-- Nariz, boca y rubor -->
+    <path d="M109 113 C109 106 131 106 131 113 C131 119 125 122 120 122 C115 122 109 119 109 113 Z" fill="#1A110B"/>
+    <ellipse cx="115" cy="110.5" rx="4" ry="1.8" fill="#FFFFFF" opacity="0.55"/>
+    <path d="M120 122 V127" stroke="#1A110B" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M110 127 Q120 136 130 127" stroke="#1A110B" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M116 131 Q120 135 124 131 Q122 129 120 129.5 Q118 129 116 131 Z" fill="#D9575C"/>
+    <ellipse cx="84" cy="118" rx="8" ry="4.5" fill="#E86A6E" opacity="0.35"/>
+    <ellipse cx="156" cy="118" rx="8" ry="4.5" fill="#E86A6E" opacity="0.35"/>
+
+    
+    </g>
+  </g>
+  <!-- Borde -->
+  <circle cx="120" cy="120" r="113" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.9"/>
+  <circle cx="120" cy="120" r="117" fill="none" stroke="#C02126" stroke-width="4"/>
+
+</svg>

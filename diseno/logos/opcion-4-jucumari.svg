@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="circulo"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+  <g clip-path="url(#circulo)">
+  <!-- Opción 4: "Jucumari" — oso andino (de anteojos) que abraza un corazón -->
+  <circle cx="100" cy="100" r="96" fill="#F39900"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- cuerpo -->
+  <path d="M46 196 Q46 140 100 134 Q154 140 154 196 Z" fill="#3a2a22"/>
+  <!-- orejas -->
+  <circle cx="62" cy="50" r="16" fill="#3a2a22"/>
+  <circle cx="138" cy="50" r="16" fill="#3a2a22"/>
+  <circle cx="62" cy="50" r="8" fill="#5c4434"/>
+  <circle cx="138" cy="50" r="8" fill="#5c4434"/>
+  <!-- cabeza -->
+  <circle cx="100" cy="88" r="48" fill="#3a2a22"/>
+  <!-- "anteojos" color crema -->
+  <path d="M68 86 Q70 66 86 68 Q98 70 100 80 Q102 70 114 68 Q130 66 132 86 Q128 96 118 96 Q106 96 100 88 Q94 96 82 96 Q72 96 68 86 Z" fill="#f6e7c8"/>
+  <ellipse cx="100" cy="110" rx="22" ry="17" fill="#f6e7c8"/>
+  <!-- ojos -->
+  <circle cx="85" cy="84" r="5" fill="#222222"/>
+  <circle cx="115" cy="84" r="5" fill="#222222"/>
+  <circle cx="86.5" cy="82.5" r="1.6" fill="#ffffff"/>
+  <circle cx="116.5" cy="82.5" r="1.6" fill="#ffffff"/>
+  <!-- nariz y sonrisa -->
+  <ellipse cx="100" cy="102" rx="8" ry="5.5" fill="#222222"/>
+  <path d="M90 114 Q100 122 110 114" stroke="#222222" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- corazón con hoja -->
+  <path d="M100 186 C78 172 70 162 70 152 C70 143 77 138 84 138 C91 138 96 142 100 148 C104 142 109 138 116 138 C123 138 130 143 130 152 C130 162 122 172 100 186 Z" fill="#C02126"/>
+  <path d="M100 148 q4 -10 14 -12 q-2 10 -14 12 Z" fill="#379542"/>
+  <!-- patitas -->
+  <ellipse cx="68" cy="160" rx="12" ry="10" fill="#4a3529"/>
+  <ellipse cx="132" cy="160" rx="12" ry="10" fill="#4a3529"/>
+  </g>
+</svg>

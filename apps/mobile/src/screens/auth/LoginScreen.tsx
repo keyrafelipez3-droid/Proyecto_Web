@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { api, API_URL, sesion, UsuarioSesion } from '../../lib/api';
 import { Boton, Campo, colores, Error, estilos } from '../../ui';
 
@@ -30,18 +30,11 @@ export function LoginScreen({ onEntrar }: { onEntrar: (u: UsuarioSesion) => void
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colores.primario }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 24 }}>
         <View style={{ gap: 8 }}>
-          <View
-            style={{
-              width: 60,
-              height: 60,
-              borderRadius: 14,
-              backgroundColor: '#fff',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: colores.primario, fontSize: 24, fontWeight: '800' }}>BA</Text>
-          </View>
+          <Image
+            source={require('../../../assets/marca/jucumari.png')}
+            style={{ width: 120, height: 120 }}
+            accessibilityLabel="Logo del Banco de Alimentos de Bolivia: un jucumari abrazando un corazón"
+          />
           <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>Banco de Alimentos de Bolivia</Text>
           <Text style={{ color: '#fde2e3', fontSize: 15 }}>Recepción de donaciones desde el teléfono.</Text>
         </View>

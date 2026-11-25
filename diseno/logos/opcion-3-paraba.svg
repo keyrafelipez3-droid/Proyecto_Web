@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="circulo"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+  <g clip-path="url(#circulo)">
+  <!-- Opción 3: "Paraba frente roja" — ave que solo existe en Bolivia, con una espiga de trigo en el pico -->
+  <circle cx="100" cy="100" r="96" fill="#fef2f2"/>
+  <!-- cuerpo y cola -->
+  <path d="M96 196 Q84 150 104 128 L150 128 Q160 160 150 196 Z" fill="#379542"/>
+  <path d="M124 150 Q150 150 160 176 Q138 168 124 170 Z" fill="#2c7a37"/>
+  <path d="M118 174 Q136 178 144 196 L122 196 Z" fill="#F39900"/>
+  <!-- cabeza -->
+  <circle cx="116" cy="92" r="46" fill="#379542"/>
+  <!-- frente roja -->
+  <path d="M76 82 Q82 50 118 46 Q142 46 154 62 Q126 56 106 66 Q92 74 88 90 Z" fill="#C02126"/>
+  <!-- mejilla naranja -->
+  <ellipse cx="124" cy="110" rx="18" ry="13" fill="#F39900"/>
+  <!-- ojo con anillo blanco -->
+  <circle cx="106" cy="88" r="11" fill="#ffffff"/>
+  <circle cx="104" cy="88" r="5.5" fill="#222222"/>
+  <circle cx="106" cy="86" r="1.8" fill="#ffffff"/>
+  <!-- pico curvo -->
+  <path d="M78 86 Q50 84 48 112 Q56 104 70 106 Q78 100 80 96 Z" fill="#2b2b2b"/>
+  <path d="M70 106 Q66 116 76 118 Q82 112 82 104 Z" fill="#4a4a4a"/>
+  <!-- espiga de trigo -->
+  <path d="M60 114 L32 150" stroke="#c98b1e" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="50" cy="126" rx="4" ry="7" transform="rotate(35 50 126)" fill="#F39900"/>
+  <ellipse cx="44" cy="134" rx="4" ry="7" transform="rotate(35 44 134)" fill="#F39900"/>
+  <ellipse cx="38" cy="142" rx="4" ry="7" transform="rotate(35 38 142)" fill="#F39900"/>
+  <ellipse cx="58" cy="128" rx="4" ry="7" transform="rotate(-55 58 128)" fill="#e08a00"/>
+  <ellipse cx="52" cy="136" rx="4" ry="7" transform="rotate(-55 52 136)" fill="#e08a00"/>
+  <ellipse cx="46" cy="144" rx="4" ry="7" transform="rotate(-55 46 144)" fill="#e08a00"/>
+  </g>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#379542" stroke-width="8"/>
+</svg>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sesion, UsuarioSesion } from './src/lib/api';
@@ -95,7 +95,9 @@ function Aplicacion() {
           <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={atras} hitSlop={12}>
             <Text style={estilos.volver}>‹ Volver</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <Image source={require('./assets/marca/jucumari-icono.png')} style={{ width: 36, height: 36 }} accessibilityIgnoresInvertColors />
+        )}
         <Text style={estilos.cabeceraTexto} numberOfLines={1}>
           {TITULOS[actual.pantalla]}
         </Text>
