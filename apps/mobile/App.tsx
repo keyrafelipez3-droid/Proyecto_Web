@@ -11,6 +11,7 @@ import { RecepcionScreen } from './src/screens/donaciones/RecepcionScreen';
 import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScreen';
 import { RecibirScreen } from './src/screens/donaciones/RecibirScreen';
 import { StockScreen } from './src/screens/inventario/StockScreen';
+import { InicioDonante, InicioOrganizacion } from './src/screens/portal/PortalScreens';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -71,7 +72,14 @@ function Aplicacion() {
   let pantalla: React.ReactNode;
   switch (actual.pantalla) {
     case 'inicio':
-      pantalla = <InicioScreen usuario={usuario} ir={ir} salir={salir} />;
+      pantalla =
+        usuario.rol === 'donante' ? (
+          <InicioDonante usuario={usuario} salir={salir} />
+        ) : usuario.rol === 'organizacion' ? (
+          <InicioOrganizacion salir={salir} />
+        ) : (
+          <InicioScreen usuario={usuario} ir={ir} salir={salir} />
+        );
       break;
     case 'recepcion':
       pantalla = <RecepcionScreen ir={ir} />;

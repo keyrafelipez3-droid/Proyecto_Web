@@ -9,11 +9,19 @@ interface Producto {
   _id: string;
   nombre: string;
   unidad: string;
+  categoriaId?: { requiereFrio?: boolean };
+}
+interface Ubicacion {
+  _id: string;
+  nombre: string;
+  conservacion: string;
 }
 interface FilaLote {
   productoId?: string;
   cantidad: string;
   vencimiento: string;
+  /** Solo para productos que requieren frío. */
+  ubicacionId?: string;
 }
 interface FilaRechazo {
   productoId?: string;
@@ -32,6 +40,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 /** Recepción desde el teléfono: peso, productos aceptados (lotes), rechazados y fotos. */
 export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string; donante: string; ir: Navegar }) {
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [frias, setFrias] = useState<Ubicacion[]>([]);
   const [peso, setPeso] = useState('');
   const [lotes, setLotes] = useState<FilaLote[]>([{ cantidad: '', vencimiento: '' }]);
   const [rechazos, setRechazos] = useState<FilaRechazo[]>([]);
@@ -43,7 +52,12 @@ export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string;
     api<Pagina<Producto>>('/productos?activo=true&limit=100')
       .then((r) => setProductos(r.data))
       .catch((e) => setError(e.message));
+    api<Pagina<Ubicacion>>('/ubicaciones?activo=true&limit=100')
+      .then((r) => setFrias(r.data.filter((u) => u.conservacion !== 'ambiente')))
+      .catch(() => undefined);
   }, []);
+
+  const requiereFrio = (id?: string) => Boolean(productos.find((p) => p._id === id)?.categoriaId?.requiereFrio);
 
   const tomarFoto = async () => {
     const permiso = await ImagePicker.requestCameraPermissionsAsync();
@@ -68,6 +82,15 @@ export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string;
     setError('');
     const lotesValidos = lotes.filter((l) => l.productoId && Number(l.cantidad) > 0);
     const rechazosValidos = rechazos.filter((r) => r.productoId && Number(r.cantidad) > 0);
+    if (lotesValidos.some((l) => requiereFrio(l.productoId) && !l.ubicacionId)) {
+      setError('Los productos que requieren frío necesitan una ubicación refrigerada o congelada');
+      return;
+    }
+    const hoyStr = new Date().toLocaleDateString('en-CA');
+    if (lotesValidos.some((l) => l.vencimiento && l.vencimiento < hoyStr)) {
+      setError('Hay un producto vencido: regístralo como rechazado');
+      return;
+    }
     if (lotes.some((l) => l.vencimiento && !FECHA.test(l.vencimiento))) {
       setError('Escribe el vencimiento como AAAA-MM-DD (por ejemplo 2027-06-30)');
       return;
@@ -94,6 +117,7 @@ export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string;
             productoId: l.productoId,
             cantidad: Number(l.cantidad),
             vencimiento: l.vencimiento || undefined,
+            ubicacionId: requiereFrio(l.productoId) ? l.ubicacionId : undefined,
           })),
           rechazos: rechazosValidos.map((x) => ({ productoId: x.productoId, cantidad: Number(x.cantidad), motivo: x.motivo.trim() })),
           archivos: fotos.filter((f) => f.id).map((f) => f.id),
@@ -142,6 +166,17 @@ export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string;
               onChangeText={(t) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, vencimiento: t } : x)))}
             />
           </View>
+          {requiereFrio(l.productoId) ? (
+            <View style={{ gap: 6 }}>
+              <Text style={estilos.etiqueta}>Requiere frío: ¿dónde se guarda?</Text>
+              <Chips
+                opciones={frias}
+                valor={l.ubicacionId}
+                onChange={(id) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, ubicacionId: id } : x)))}
+                mostrar={(u) => `${u.nombre} (${u.conservacion})`}
+              />
+            </View>
+          ) : null}
           <Pressable accessibilityRole="button" onPress={() => setLotes((ls) => ls.filter((_, j) => j !== i))}>
             <Text style={{ color: colores.peligro, paddingVertical: 6 }}>Quitar</Text>
           </Pressable>
