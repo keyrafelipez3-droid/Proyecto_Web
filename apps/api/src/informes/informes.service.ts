@@ -75,14 +75,14 @@ export class InformesService {
         { $group: { _id: '$donanteId', monto: { $sum: '$monto' } } },
         { $lookup: { from: 'donantes', localField: '_id', foreignField: '_id', as: 'd' } },
         { $unwind: '$d' },
-        { $project: { _id: 0, donante: '$d.nombre', monto: 1 } },
+        { $project: { _id: 0, donante: '$d.nombre', tipo: '$d.tipo', monto: 1 } },
       ])
       .toArray();
     const montoPor = new Map(aportes.map((a) => [a.donante, a.monto]));
     for (const f of filas) f.aportesBs = r2(montoPor.get(f.donante) ?? 0);
     for (const a of aportes) {
       if (!filas.find((f) => f.donante === a.donante)) {
-        filas.push({ donante: a.donante, tipo: '', donaciones: 0, recibidas: 0, kg: 0, rechazos: 0, ultima: null, aportesBs: r2(a.monto) });
+        filas.push({ donante: a.donante, tipo: a.tipo, donaciones: 0, recibidas: 0, kg: 0, rechazos: 0, ultima: null, aportesBs: r2(a.monto) });
       }
     }
     return {

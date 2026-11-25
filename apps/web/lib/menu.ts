@@ -13,7 +13,13 @@ const BODEGA: Rol[] = ['administrador', 'coordinador', 'voluntario'];
 
 /** Menú lateral con enlaces a todos los módulos, agrupado como en la guía. */
 export const MENU: { grupo: string; items: ItemMenu[] }[] = [
-  { grupo: 'General', items: [{ href: '/', texto: 'Tablero' }] },
+  {
+    grupo: 'General',
+    items: [
+      { href: '/', texto: 'Tablero' },
+      { href: '/informes', texto: 'Informes', roles: BODEGA },
+    ],
+  },
   {
     grupo: 'Donantes y dinero',
     items: [

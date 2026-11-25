@@ -1100,3 +1100,60 @@ img.marca-logo {
     print-color-adjust: exact;
   }
 }
+
+/* ---------- Informes ---------- */
+.pestanas {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--borde);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.pestana {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 10px 14px;
+  cursor: pointer;
+  color: var(--texto-suave);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  font-weight: 600;
+}
+.pestana:hover {
+  color: var(--texto);
+}
+.pestana.activa {
+  color: var(--primario);
+  border-bottom-color: var(--primario);
+}
+.filtros-informe {
+  align-items: flex-end;
+  gap: 14px;
+}
+.filtros-informe .campo {
+  min-width: 170px;
+}
+.informe-cabecera {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.informe-cabecera h2 {
+  margin: 0;
+}
+.tabla tfoot td {
+  border-top: 2px solid var(--borde);
+  background: #fbfaf6;
+}
+@media print {
+  .informe {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .pagina-cabecera .descripcion {
+    display: none;
+  }
+}
