@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { Contacto } from '../../common/schemas/contacto.schema';
 
 /** Tabla 10: proveedores (a quienes se compra con el dinero de los aportes). */
@@ -15,7 +15,7 @@ export class Proveedor {
   contacto?: Contacto;
 
   /** Productos que ofrece (opcional). */
-  @Prop({ type: [{ type: Types.ObjectId, ref: 'Producto' }], default: [] })
+  @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: 'Producto' }], default: [] })
   productos: Types.ObjectId[];
 
   @Prop({ default: true })

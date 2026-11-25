@@ -1,11 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const ESTADOS_COMPRA = ['registrada', 'recibida'] as const;
 
 @Schema({ _id: false })
 export class ItemCompra {
-  @Prop({ type: Types.ObjectId, ref: 'Producto', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Producto', required: true })
   productoId: Types.ObjectId;
 
   @Prop({ required: true, min: 0 })
@@ -22,7 +22,7 @@ export class ItemCompra {
 /** Tabla 11: compras a proveedores. */
 @Schema({ collection: 'compras', timestamps: true })
 export class Compra {
-  @Prop({ type: Types.ObjectId, ref: 'Proveedor', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Proveedor', required: true })
   proveedorId: Types.ObjectId;
 
   @Prop({ type: [ItemCompra], default: [] })
@@ -36,7 +36,7 @@ export class Compra {
   fecha: Date;
 
   /** Factura del proveedor (id en archivos). */
-  @Prop({ type: Types.ObjectId, ref: 'Archivo' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
   facturaId?: Types.ObjectId;
 
   /** recibida cuando se crean sus lotes. */

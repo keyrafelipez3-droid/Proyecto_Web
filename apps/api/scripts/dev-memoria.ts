@@ -11,7 +11,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 async function main() {
   const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   process.env.MONGODB_URI = replSet.getUri('bab_demo');
-  Logger.log('MongoDB en memoria listo', 'Memoria');
+  Logger.log(`MongoDB en memoria listo: ${process.env.MONGODB_URI} (puedes abrirlo con Compass)`, 'Memoria');
 
   // Se importan después de fijar MONGODB_URI.
   const { crearApp } = await import('../src/main');

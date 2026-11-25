@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { Contacto } from '../../common/schemas/contacto.schema';
 
 export const TIPOS_DONANTE = ['empresa', 'institucion', 'persona'] as const;
@@ -24,7 +24,7 @@ export class Donante {
   direccion?: string;
 
   /** Si el donante usa la app. */
-  @Prop({ type: Types.ObjectId, ref: 'Usuario' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   usuarioId?: Types.ObjectId;
 
   @Prop({ default: true })

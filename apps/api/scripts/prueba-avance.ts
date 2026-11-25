@@ -172,6 +172,13 @@ async function main() {
     check(`Lote ${v.codigo}: disponible (${v.disponible}) cuadra con sus movimientos`, v.cuadra === true, v);
   }
   check('Movimientos no tienen PATCH', (await llamar('PATCH', `/movimientos/${merma.data.movimiento._id}`, admin, {})).status === 404);
+  const stock = (await llamar('GET', '/lotes/stock', admin)).data;
+  const stockArroz = stock.find((x: any) => x.nombre === 'Arroz');
+  check('Stock por producto (arroz 45 + 10 = 55 kg)', stockArroz?.disponible === 55, stock);
+  const filtrado = (await llamar('GET', `/donaciones?donanteId=${donantes[0]._id}`, admin)).data;
+  check('Filtrar donaciones por donante', filtrado.total === 1, filtrado);
+  const porDonante = (await llamar('GET', `/aportes?donanteId=${donantes[1]._id}`, admin)).data;
+  check('Filtrar aportes por donante', porDonante.total === 1, porDonante);
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;
   check('Resumen del tablero', resumen.donaciones >= 2 && resumen.kgRecibidos >= 70, resumen);
 

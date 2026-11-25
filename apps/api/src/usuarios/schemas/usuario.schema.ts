@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const ESTADOS_USUARIO = ['pendiente', 'activo', 'inactivo'] as const;
 
@@ -16,7 +16,7 @@ export class Usuario {
   @Prop({ required: true, select: false })
   password: string;
 
-  @Prop({ type: Types.ObjectId, ref: 'Rol', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Rol', required: true })
   rolId: Types.ObjectId;
 
   /** Donantes y organizaciones que se registran solos quedan pendiente. */

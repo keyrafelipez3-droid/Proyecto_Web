@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const ORIGENES_LOTE = ['donacion', 'compra'] as const;
 
@@ -9,7 +9,7 @@ export class OrigenLote {
   tipo: string;
 
   /** Id de la donación o de la compra. */
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: SchemaTypes.ObjectId, required: true })
   id: Types.ObjectId;
 }
 
@@ -19,10 +19,10 @@ export class Lote {
   @Prop({ type: OrigenLote, required: true })
   origen: OrigenLote;
 
-  @Prop({ type: Types.ObjectId, ref: 'Producto', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Producto', required: true })
   productoId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Ubicacion', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Ubicacion', required: true })
   ubicacionId: Types.ObjectId;
 
   /** Cantidad inicial. No cambia. */

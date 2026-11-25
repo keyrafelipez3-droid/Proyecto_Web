@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const TIPOS_ARCHIVO = ['documento', 'planilla', 'imagen', 'video'] as const;
 
@@ -33,10 +33,10 @@ export class Archivo {
   tabla: string;
 
   /** Se completa después de crear el registro (PATCH /api/archivos/:id). */
-  @Prop({ type: Types.ObjectId })
+  @Prop({ type: SchemaTypes.ObjectId })
   registroId?: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Usuario' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   subidoPor?: Types.ObjectId;
 
   @Prop({ default: true })

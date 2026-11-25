@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const TIPOS_ORGANIZACION = ['hogar', 'asilo', 'comedor', 'acogida', 'otro'] as const;
 export const ESTADOS_ORGANIZACION = ['pendiente', 'verificada', 'inactiva'] as const;
@@ -32,7 +32,7 @@ export class Organizacion {
   estado: string;
 
   /** Cuenta con la que entra a la app (opcional). */
-  @Prop({ type: Types.ObjectId, ref: 'Usuario' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   usuarioId?: Types.ObjectId;
 }
 

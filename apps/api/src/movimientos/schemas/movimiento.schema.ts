@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export const TIPOS_MOVIMIENTO = ['entrada', 'salida', 'traslado', 'ajuste', 'merma'] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
@@ -7,7 +7,7 @@ export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 /** Tabla 14: movimientos de inventario. Nunca se editan ni se borran. */
 @Schema({ collection: 'movimientos', timestamps: true })
 export class Movimiento {
-  @Prop({ type: Types.ObjectId, ref: 'Lote', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Lote', required: true })
   loteId: Types.ObjectId;
 
   @Prop({ enum: TIPOS_MOVIMIENTO, required: true })
@@ -18,14 +18,14 @@ export class Movimiento {
   cantidad: number;
 
   /** Solo traslado. */
-  @Prop({ type: Types.ObjectId, ref: 'Ubicacion' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Ubicacion' })
   ubicacionOrigenId?: Types.ObjectId;
 
   /** Solo traslado. */
-  @Prop({ type: Types.ObjectId, ref: 'Ubicacion' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Ubicacion' })
   ubicacionDestinoId?: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Usuario' })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   responsableId?: Types.ObjectId;
 
   /** Obligatorio en ajuste y merma. */
