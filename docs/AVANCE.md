@@ -12,7 +12,7 @@ El sistema tiene tres aplicaciones en un solo repositorio:
 | `apps/web` | Next.js 15 (React 19) | Panel de gestión para administradores, coordinadores, voluntarios y organizaciones. |
 | `apps/mobile` | Expo SDK 58 (React Native) | Recepción de donaciones desde el teléfono, con cámara. |
 
-Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 66 de 66 comprobaciones correctas.**
+Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 84 de 84 comprobaciones correctas.** La revisión técnica completa, la matriz de roles y las normas están en `docs/CUMPLIMIENTO-Y-ROLES.md`.
 
 ---
 
