@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { sesion, UsuarioSesion } from './src/lib/api';
+import { colores, estilos } from './src/ui';
+import { Ruta, TITULOS } from './src/navegacion';
+import { LoginScreen } from './src/screens/auth/LoginScreen';
+import { InicioScreen } from './src/screens/inicio/InicioScreen';
+import { RecepcionScreen } from './src/screens/donaciones/RecepcionScreen';
+import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScreen';
+import { RecibirScreen } from './src/screens/donaciones/RecibirScreen';
+import { StockScreen } from './src/screens/inventario/StockScreen';
+
+function Aplicacion() {
+  const insets = useSafeAreaInsets();
+  const [usuario, setUsuario] = useState<UsuarioSesion | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [pila, setPila] = useState<Ruta[]>([{ pantalla: 'inicio' }]);
+  const actual = pila[pila.length - 1];
+
+  useEffect(() => {
+    sesion.cargar().then((u) => {
+      setUsuario(u);
+      setCargando(false);
+    });
+  }, []);
+
+  const ir = (r: Ruta) =>
+    setPila((p) => {
+      // Volver a una pantalla que ya está en la pila la deja arriba (por ejemplo, después de recibir).
+      const i = p.findIndex((x) => x.pantalla === r.pantalla);
+      return i >= 0 ? [...p.slice(0, i), r] : [...p, r];
+    });
+  const atras = () => setPila((p) => (p.length > 1 ? p.slice(0, -1) : p));
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pila.length > 1) {
+        atras();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [pila.length]);
+
+  const salir = async () => {
+    await sesion.cerrar();
+    setUsuario(null);
+    setPila([{ pantalla: 'inicio' }]);
+  };
+
+  if (cargando) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colores.verde} />
+      </View>
+    );
+  }
+
+  if (!usuario) {
+    return (
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.verdeOscuro }}>
+        <StatusBar style="light" />
+        <LoginScreen onEntrar={setUsuario} />
+      </View>
+    );
+  }
+
+  let pantalla: React.ReactNode;
+  switch (actual.pantalla) {
+    case 'inicio':
+      pantalla = <InicioScreen usuario={usuario} ir={ir} salir={salir} />;
+      break;
+    case 'recepcion':
+      pantalla = <RecepcionScreen ir={ir} />;
+      break;
+    case 'nuevaDonacion':
+      pantalla = <NuevaDonacionScreen ir={ir} />;
+      break;
+    case 'recibir':
+      pantalla = <RecibirScreen donacionId={actual.donacionId} donante={actual.donante} ir={ir} />;
+      break;
+    case 'stock':
+      pantalla = <StockScreen />;
+      break;
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colores.fondo }}>
+      <StatusBar style="light" />
+      <View style={[estilos.cabecera, { paddingTop: insets.top + 10 }]}>
+        {pila.length > 1 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={atras} hitSlop={12}>
+            <Text style={estilos.volver}>‹ Volver</Text>
+          </Pressable>
+        ) : null}
+        <Text style={estilos.cabeceraTexto} numberOfLines={1}>
+          {TITULOS[actual.pantalla]}
+        </Text>
+      </View>
+      <View style={{ flex: 1, paddingBottom: insets.bottom }}>{pantalla}</View>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Aplicacion />
+    </SafeAreaProvider>
+  );
+}
