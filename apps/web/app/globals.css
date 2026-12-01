@@ -1929,7 +1929,7 @@ a.alerta:hover .alerta-flecha {
 .comprobante {
   margin-inline: auto;
 }
-.pagina > .no-imprimir.barra {
+.pagina > .no-imprimir.barra:has(+ .comprobante) {
   max-width: 860px;
   margin-inline: auto;
 }

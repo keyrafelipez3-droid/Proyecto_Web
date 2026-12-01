@@ -1,10 +1,12 @@
 # Traspaso — para continuar el trabajo desde otra cuenta
 
-Última actualización: 30 de noviembre de 2026.
+Última actualización: 30 de noviembre de 2026, 23:15 (hora de Bolivia).
 
 ## Dónde está todo
 
-- Carpeta del proyecto: `C:\Users\LENOVO\Desktop\BAB` (repositorio git propio, rama `main`, sin remoto todavía).
+- Carpeta del proyecto: `C:\Users\LENOVO\Desktop\BAB` (repositorio git propio, rama `main`).
+- Repositorio en GitHub (privado, compartido con sus colegas): `https://github.com/sebas1654/Proyecto_Web`, remoto `origin`, rama `main`. Kiara es colaboradora con permiso de escritura.
+- **Commits locales sin subir**: `git log origin/main..main` los muestra. Subirlos solo cuando Kiara lo apruebe (`git push origin main`).
 - Ojo: `C:\Users\LENOVO` es OTRO repositorio git (web-tienda). No hacer commits ahí.
 - Documentos: `docs/AVANCE.md` (avance 92,5 %), `docs/CUMPLIMIENTO-Y-ROLES.md` (roles, normas, revisión), `docs/MANUAL.md`, `docs/DESPLIEGUE.md`, `docs/SUBIR-AL-REPOSITORIO.md`.
 - Logos: `diseno/logos/` (el elegido es `jucumari.svg` y `jucumari-icono.svg`).
@@ -60,6 +62,31 @@ Al terminar cada mejora: compilar (`npx tsc --noEmit` en web, `npm run build` en
 - Todas las pantallas centradas (ancho máximo 1200 px) y revisadas en celular (390 px) y escritorio (1366 px), incluido el comprobante.
 - Fechas en hora de Bolivia (`apps/api/src/common/fechas.ts`): lo registrado después de las 20:00 ya no cae en el día o mes siguiente en informes, tendencia, códigos de lote/entrega y CSV.
 - Reglas nuevas en la API: una donación recibida no se edita ni se desactiva; recibir productos exige el peso; un aporte no se puede bajar ni desactivar si el saldo quedaría negativo; aportes y rechazos deben ser mayores a cero; los convenios pasan solos a "vencido"; no se desactiva un lote, producto o ubicación con stock, una categoría con productos activos ni una organización con solicitudes en curso; la fecha "se necesita para" de una solicitud no puede ser pasada.
+
+## Estado al 30/11, 23:15 — para la cuenta E
+
+**Lo último que pidió Kiara:** "que se vea más futurista pero conservando el color rojo".
+
+Hecho (sin commit hasta este registro, ahora guardado en git local, sin subir):
+- Tema oscuro futurista en `apps/web/app/tema-futurista.css`, importado después de `globals.css` en `apps/web/app/layout.tsx`. Fondo casi negro con cuadrícula sutil y brillo rojo, paneles de vidrio, botones rojos con brillo, menú lateral oscuro con el ítem activo en rojo, títulos con degradado, gráficas con brillo, formularios oscuros con foco rojo.
+- Fuente de títulos cambiada de DM Serif Display a **Space Grotesk** (más moderna). El texto sigue en Onest. Si Kiara prefiere volver a la anterior, se cambia en `layout.tsx`.
+- El comprobante de entrega y la impresión siguen claros (papel blanco).
+- Revisado en capturas: tablero, donaciones, informes (escritorio 1366 px y celular 390 px).
+
+Falta del rediseño:
+1. Revisar en capturas el login, el registro, el aviso de privacidad, un formulario abierto (modal), la historia de un lote, el comprobante y los portales de donante y organización. Ajustar lo que se vea mal con el tema oscuro (textos oscuros sobre fondo oscuro, fondos blancos sueltos).
+2. Mandarle capturas a Kiara y esperar su visto bueno.
+3. Pedir permiso y subir los commits a GitHub.
+
+Otros pendientes del proyecto: cuenta de Cloudinary (Kiara pega las 3 claves en `apps/api/.env`), probar la app móvil en un teléfono real (ya existe `apps/mobile/.env` con la IP de la laptop `192.168.0.102`), publicar en Render y Vercel (`docs/DESPLIEGUE.md`).
+
+Cómo ver la web con datos de prueba sin tocar Atlas: levantar la API en memoria en el puerto 3002 (`PORT=3002 CORS_ORIGINS=http://localhost:3005 npm run start:memoria`), llenarla con `API_URL=http://localhost:3002/api npm run test:e2e`, y correr una copia de la web con `NEXT_PUBLIC_API_URL=http://localhost:3002/api` en otro puerto. La web normal (puerto 3000) usa la API de Atlas (3001).
+
+### Mensaje para pegar en la cuenta E
+
+```
+Trabaja en la carpeta Desktop\BAB de mi laptop. Primero lee docs/TRASPASO.md (sobre todo "Estado al 30/11, 23:15"), docs/AVANCE.md y docs/CUMPLIMIENTO-Y-ROLES.md. El repositorio es github.com/sebas1654/Proyecto_Web (rama main); hay commits locales sin subir. Continúa el rediseño futurista de la web (tema oscuro con el rojo del BAB): revisa las pantallas que faltan en celular y escritorio, corrige lo que se vea mal y mándame capturas. Nunca corras pruebas contra Atlas, no leas ni escribas contraseñas, responde en español sencillo, deja el código sin comentarios y pídeme permiso antes de subir cambios (push).
+```
 
 ## Pendiente con Kiara
 
