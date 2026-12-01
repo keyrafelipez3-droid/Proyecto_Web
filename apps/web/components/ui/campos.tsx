@@ -47,6 +47,9 @@ export type Campo =
 type Valores = Record<string, unknown>;
 
 const cacheRefs = new Map<string, Promise<Record<string, unknown>[]>>();
+const nombresRef = new Map<string, string>();
+
+export const nombreDeRef = (id: unknown) => (typeof id === 'string' ? nombresRef.get(id) : undefined);
 
 function useOpciones(endpoint: string) {
   const [opciones, setOpciones] = useState<Record<string, unknown>[]>([]);
@@ -81,6 +84,9 @@ function SelectRef({
 }) {
   const opciones = useOpciones(campo.endpoint);
   const mostrar = campo.mostrar ?? ((o) => String(o.nombre ?? o.codigo ?? o._id));
+  useEffect(() => {
+    opciones.forEach((o) => nombresRef.set(String(o._id), mostrar(o)));
+  }, [opciones, mostrar]);
   return (
     <select value={String(valor ?? '')} onChange={(e) => onChange(e.target.value)} required={campo.requerido}>
       <option value="">— Elegir —</option>
@@ -296,4 +302,43 @@ export function limpiar(v: unknown): unknown {
     return o;
   }
   return v;
+}
+
+function valorLegible(c: Campo, v: unknown): string {
+  if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) return '—';
+  switch (c.tipo) {
+    case 'ref':
+      return nombreDeRef(v) ?? 'Seleccionado';
+    case 'checkbox':
+      return v ? 'Sí' : 'No';
+    case 'password':
+      return '••••••••';
+    case 'archivo':
+      return '1 archivo adjunto';
+    case 'archivos':
+      return `${(v as unknown[]).length} archivo(s) adjunto(s)`;
+    case 'date':
+      return new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocaleDateString('es-BO');
+    case 'select':
+      return etiqueta(v);
+    case 'lista':
+      return (v as Valores[])
+        .map((fila) => c.subcampos.map((sc) => valorLegible(sc, leer(fila, sc.clave))).filter((x) => x !== '—').join(' · '))
+        .join('\n');
+    default:
+      return String(v);
+  }
+}
+
+export function Resumen({ campos, valores }: { campos: Campo[]; valores: Valores }) {
+  return (
+    <dl className="resumen">
+      {campos.map((c) => (
+        <div key={c.clave}>
+          <dt>{c.etiqueta}</dt>
+          <dd>{valorLegible(c, leer(valores, c.clave))}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }

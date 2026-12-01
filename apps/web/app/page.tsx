@@ -211,10 +211,10 @@ function Tendencia({ datos }: { datos: { mes: string; kgRecibidos: number; perso
         {datos.map((d) => (
           <div key={d.mes} className="barra-mes">
             <div className="barra-par">
-              <div className="barra kg" style={{ height: `${(d.kgRecibidos / maxKg) * 100}%` }} title={`${num(d.kgRecibidos)} kg`}>
+              <div className="grafico-barra kg" style={{ height: `${(d.kgRecibidos / maxKg) * 100}%` }} title={`${num(d.kgRecibidos)} kg`}>
                 {d.kgRecibidos > 0 ? <span>{num(d.kgRecibidos)}</span> : null}
               </div>
-              <div className="barra per" style={{ height: `${(d.personasBeneficiadas / maxPer) * 100}%` }} title={`${num(d.personasBeneficiadas)} personas`}>
+              <div className="grafico-barra per" style={{ height: `${(d.personasBeneficiadas / maxPer) * 100}%` }} title={`${num(d.personasBeneficiadas)} personas`}>
                 {d.personasBeneficiadas > 0 ? <span>{num(d.personasBeneficiadas)}</span> : null}
               </div>
             </div>

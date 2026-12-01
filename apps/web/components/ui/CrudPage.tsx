@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, Pagina } from '@/lib/api';
 import { leer, nuevo } from '@/lib/formato';
-import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs } from './campos';
+import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs, Resumen } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
@@ -27,6 +27,7 @@ interface Formulario {
   valores: Registro;
   preparar?: (v: Registro) => Registro;
   validar?: (v: Registro) => Errores;
+  pasos?: { titulo: string; campos: string[] }[];
 }
 
 export interface AccionesCtx {
@@ -81,6 +82,7 @@ export function CrudPage(props: Props) {
   const [form, setForm] = useState<Formulario | null>(null);
   const [errorForm, setErrorForm] = useState('');
   const [errores, setErrores] = useState<Errores>({});
+  const [paso, setPaso] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
@@ -114,6 +116,7 @@ export function CrudPage(props: Props) {
   const abrir: AccionesCtx['abrir'] = (f) => {
     setErrorForm('');
     setErrores({});
+    setPaso(0);
     setForm({ ...f, valores: f.valores ?? {} });
   };
 
@@ -121,16 +124,33 @@ export function CrudPage(props: Props) {
     e.preventDefault();
     if (!form) return;
     setErrorForm('');
-    const errs = { ...validarCampos(form.campos, form.valores), ...(form.validar?.(form.valores) ?? {}) };
-    setErrores(errs);
-    if (Object.keys(errs).length > 0) {
+    const todos = { ...validarCampos(form.campos, form.valores), ...(form.validar?.(form.valores) ?? {}) };
+    const pasos = form.pasos;
+    const delPaso = (i: number) => (k: string) => pasos![i].campos.some((c) => k === c || k.startsWith(`${c}.`));
+    const marcar = (errs: Errores) => {
+      setErrores(errs);
       setErrorForm(`Revisa ${Object.keys(errs).length === 1 ? 'el campo marcado' : 'los campos marcados'} en rojo.`);
       requestAnimationFrame(() => {
         const primero = document.querySelector<HTMLElement>('.modal .con-error input, .modal .con-error select, .modal .con-error textarea');
         primero?.focus();
       });
+    };
+
+    if (pasos && paso < pasos.length) {
+      const errs = Object.fromEntries(Object.entries(todos).filter(([k]) => delPaso(paso)(k)));
+      if (Object.keys(errs).length > 0) return marcar(errs);
+      setErrores({});
+      setPaso(paso + 1);
       return;
     }
+    if (Object.keys(todos).length > 0) {
+      if (pasos) {
+        const destino = pasos.findIndex((_, i) => Object.keys(todos).some(delPaso(i)));
+        if (destino >= 0) setPaso(destino);
+      }
+      return marcar(todos);
+    }
+    setErrores({});
     setGuardando(true);
     try {
       let cuerpo = limpiar(form.valores) as Registro;
@@ -383,8 +403,26 @@ export function CrudPage(props: Props) {
             noValidate
           >
             <h2 id="titulo-formulario">{form.titulo}</h2>
+            {form.pasos ? (
+              <ol className="pasos" aria-label="Pasos">
+                {[...form.pasos.map((p) => p.titulo), 'Confirmar'].map((t, i) => (
+                  <li key={t} className={i === paso ? 'actual' : i < paso ? 'hecho' : undefined} aria-current={i === paso ? 'step' : undefined}>
+                    <span>{i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {form.pasos && paso >= form.pasos.length ? (
+              <>
+                <p className="ayuda">Revisa los datos antes de guardar.</p>
+                <Resumen campos={form.campos} valores={form.valores} />
+              </>
+            ) : null}
             <div className="formulario">
-              {form.campos.map((c) => (
+              {form.campos
+                .filter((c) => !form.pasos || (paso < form.pasos.length && form.pasos[paso].campos.includes(c.clave)))
+                .map((c) => (
                 <CampoFormulario
                   key={c.clave}
                   campo={c}
@@ -410,11 +448,17 @@ export function CrudPage(props: Props) {
             </div>
             {errorForm ? <div className="error">{errorForm}</div> : null}
             <div className="modal-botones">
-              <button type="button" className="boton secundario" onClick={() => setForm(null)}>
-                Cancelar
-              </button>
+              {form.pasos && paso > 0 ? (
+                <button type="button" className="boton secundario" onClick={() => setPaso((p) => p - 1)}>
+                  Atrás
+                </button>
+              ) : (
+                <button type="button" className="boton secundario" onClick={() => setForm(null)}>
+                  Cancelar
+                </button>
+              )}
               <button className="boton" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar'}
+                {guardando ? 'Guardando…' : form.pasos && paso < form.pasos.length ? 'Siguiente' : 'Guardar'}
               </button>
             </div>
           </form>

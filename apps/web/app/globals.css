@@ -1382,20 +1382,20 @@ fieldset.campo {
   align-items: flex-end;
   justify-content: center;
 }
-.barra {
+.grafico-barra {
   width: 40%;
   max-width: 34px;
   min-height: 2px;
   border-radius: 6px 6px 0 0;
   position: relative;
 }
-.barra.kg {
+.grafico-barra.kg {
   background: var(--primario);
 }
-.barra.per {
+.grafico-barra.per {
   background: var(--exito);
 }
-.barra span {
+.grafico-barra span {
   position: absolute;
   top: -18px;
   left: 50%;
@@ -1685,4 +1685,65 @@ a.alerta:hover .alerta-flecha {
 .avance-barra.grande {
   height: 14px;
   margin-bottom: 8px;
+}
+
+.pasos {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f1efea;
+}
+.pasos li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.pasos li.actual {
+  background: var(--primario);
+  color: #fff;
+  font-weight: 600;
+}
+.pasos li.actual span {
+  color: var(--primario);
+}
+.pasos li.hecho {
+  background: var(--exito-claro);
+  color: var(--exito-oscuro);
+}
+.resumen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 18px;
+  margin: 8px 0 4px;
+  background: var(--fondo);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.resumen dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave);
+}
+.resumen dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  white-space: pre-line;
 }

@@ -80,12 +80,17 @@ export default function DonacionesPage() {
                 campos: camposRecibir,
                 valores: { lotes: [{}], rechazos: [] },
                 preparar: (v) => ({ lotes: [], ...v }),
+                pasos: [
+                  { titulo: 'Pesaje y productos', campos: ['pesoKg', 'lotes'] },
+                  { titulo: 'Rechazos', campos: ['rechazos'] },
+                  { titulo: 'Fotos', campos: ['archivos'] },
+                ],
                 validar: (v) => {
                   const lotes = (v.lotes as any[]) ?? [];
                   const rechazos = (v.rechazos as any[]) ?? [];
                   const hoyStr = new Date().toLocaleDateString('en-CA');
                   const errs: Record<string, string> = {};
-                  if (lotes.length === 0 && rechazos.length === 0) errs.lotes = 'Agrega al menos un producto aceptado o rechazado';
+                  if (lotes.length === 0 && rechazos.length === 0) errs.rechazos = 'Agrega al menos un producto aceptado o rechazado';
                   lotes.forEach((l, i) => {
                     if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
                   });

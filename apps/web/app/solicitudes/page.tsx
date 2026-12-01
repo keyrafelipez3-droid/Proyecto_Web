@@ -168,6 +168,11 @@ export default function SolicitudesPage() {
                   campos: camposEntrega,
                   valores: { fecha: hoy(), personas: r.organizacionId?.personasAtendidas ?? r.emergenciaId?.afectados ?? 0, items: [] },
                   preparar: (v) => ({ ...v, solicitudId: r._id }),
+                  pasos: [
+                    { titulo: 'Quién recibe', campos: ['recibidoPor.nombre', 'recibidoPor.ci', 'recibidoPor.telefono', 'personas', 'fecha'] },
+                    { titulo: 'Qué se entrega', campos: ['items'] },
+                    { titulo: 'Acta', campos: ['comprobanteId', 'observaciones'] },
+                  ],
                 })
               }
             >
