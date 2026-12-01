@@ -44,8 +44,8 @@ npm run dev               # http://localhost:3000
 
 | # | Mejora | Estado |
 |---|---|---|
-| 1 | Íconos en el menú, botones y tarjetas (web) | en curso |
-| 2 | Página de detalle por registro, sobre todo la historia del lote (donación → movimientos → entregas) | pendiente |
+| 1 | Íconos en el menú, botones y tarjetas (web) | hecho |
+| 2 | Página de detalle por registro, sobre todo la historia del lote (donación → movimientos → entregas) | en curso |
 | 3 | Tablero con alertas (lotes por vencer, solicitudes urgentes) y avance de campañas | pendiente |
 | 4 | Formularios por pasos en recepción y entrega, con resumen antes de guardar | pendiente |
 | 5 | Tablas como tarjetas en el celular (web) | pendiente |

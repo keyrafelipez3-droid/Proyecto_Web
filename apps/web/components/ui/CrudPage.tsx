@@ -7,6 +7,8 @@ import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs } from '
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
+import { iconoDeRuta } from '@/lib/menu';
+import { Ban, Pencil, Plus, Search } from 'lucide-react';
 
 export type Registro = Record<string, any>;
 
@@ -175,21 +177,31 @@ export function CrudPage(props: Props) {
   const inactivo = (r: Registro) =>
     r.activo === false || ['inactivo', 'inactiva', 'cerrada', 'reemplazado', 'cancelada', 'rechazada'].includes(r.estado);
 
+  const Icono = iconoDeRuta(endpoint);
+
   return (
     <div className="pagina">
       <header className="pagina-cabecera">
-        <div>
-          <h1>{titulo}</h1>
-          {descripcion ? <p className="descripcion">{descripcion}</p> : null}
+        <div className="titulo-con-icono">
+          {Icono ? (
+            <span className="icono-pagina" aria-hidden>
+              <Icono size={24} />
+            </span>
+          ) : null}
+          <div>
+            <h1>{titulo}</h1>
+            {descripcion ? <p className="descripcion">{descripcion}</p> : null}
+          </div>
         </div>
         {puedeCrear && campos.length > 0 ? (
           <button
-            className="boton"
+            className="boton con-icono"
             onClick={() =>
               abrir({ titulo: nuevo(singular), url: endpoint, metodo: 'POST', campos, valores: { ...inicial }, preparar: props.preparar, validar: (v) => props.validar?.(v, 'crear') ?? {} })
             }
           >
-            + {nuevo(singular)}
+            <Plus aria-hidden size={18} />
+            {nuevo(singular)}
           </button>
         ) : null}
       </header>
@@ -197,15 +209,19 @@ export function CrudPage(props: Props) {
       {props.encabezado ? props.encabezado({ version }) : null}
 
       <div className="barra">
-        <input
-          className="buscar"
-          placeholder="Buscar…"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(1);
-          }}
-        />
+        <label className="buscar-con-icono">
+          <Search aria-hidden size={16} />
+          <input
+            className="buscar"
+            aria-label="Buscar"
+            placeholder="Buscar…"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
         {props.filtro ? (
           <select
             value={filtro}
@@ -287,7 +303,7 @@ export function CrudPage(props: Props) {
                   {props.acciones?.(r, ctx)}
                   {(typeof puedeEditar === 'function' ? puedeEditar(r) : puedeEditar) && campos.length > 0 && !inactivo(r) ? (
                     <button
-                      className="boton-texto"
+                      className="boton-texto con-icono"
                       onClick={() =>
                         abrir({
                           titulo: `Editar ${singular}`,
@@ -300,11 +316,13 @@ export function CrudPage(props: Props) {
                         })
                       }
                     >
+                      <Pencil aria-hidden size={14} />
                       Editar
                     </button>
                   ) : null}
                   {(typeof puedeDesactivar === 'function' ? puedeDesactivar(r) : puedeDesactivar) && !inactivo(r) ? (
-                    <button className="boton-texto peligro" onClick={() => setPorDesactivar(r)}>
+                    <button className="boton-texto peligro con-icono" onClick={() => setPorDesactivar(r)}>
+                      <Ban aria-hidden size={14} />
                       {props.textoDesactivar ?? 'Desactivar'}
                     </button>
                   ) : null}

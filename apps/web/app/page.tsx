@@ -5,8 +5,17 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import { bs, fecha, num, ref } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
+import { iconoDeRuta } from '@/lib/menu';
+import { HandCoins, LucideIcon, Scale, Users } from 'lucide-react';
+
 import { TableroDonante } from '@/components/portal/TableroDonante';
 import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
+
+const ICONOS_TARJETA: Record<string, LucideIcon> = {
+  'Kg recibidos': Scale,
+  'Personas beneficiadas': Users,
+  'Saldo disponible': HandCoins,
+};
 
 interface Resumen {
   donantes: number;
@@ -73,12 +82,20 @@ function Tablero() {
       </header>
       {error ? <div className="error">{error}</div> : null}
       <div className="tarjetas">
-        {tarjetas.map((c) => (
-          <Link key={c.t} href={c.href} className="tarjeta">
-            <span className="tarjeta-valor">{c.v}</span>
-            <span className="tarjeta-titulo">{c.t}</span>
-          </Link>
-        ))}
+        {tarjetas.map((c) => {
+          const Icono = ICONOS_TARJETA[c.t] ?? iconoDeRuta(c.href);
+          return (
+            <Link key={c.t} href={c.href} className="tarjeta">
+              {Icono ? (
+                <span className="tarjeta-icono" aria-hidden>
+                  <Icono size={20} />
+                </span>
+              ) : null}
+              <span className="tarjeta-valor">{c.v}</span>
+              <span className="tarjeta-titulo">{c.t}</span>
+            </Link>
+          );
+        })}
       </div>
 
       {tendencia.length > 0 ? <Tendencia datos={tendencia} /> : null}

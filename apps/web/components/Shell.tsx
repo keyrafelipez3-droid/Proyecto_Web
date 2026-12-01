@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
+import { LogOut, Menu as IconoMenu, X } from 'lucide-react';
 import { etiqueta } from '@/lib/formato';
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -35,6 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           aria-controls="menu-lateral"
           onClick={() => setMenuAbierto((v) => !v)}
         >
+          {menuAbierto ? <X aria-hidden size={18} /> : <IconoMenu aria-hidden size={18} />}
           {menuAbierto ? 'Cerrar' : 'Menú'}
         </button>
         <img src="/marca/jucumari-icono.svg" alt="" width={32} height={32} />
@@ -62,6 +64,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     className={`menu-item ${ruta === i.href || (i.href !== '/' && ruta.startsWith(i.href)) ? 'activo' : ''}`}
                     aria-current={ruta === i.href ? 'page' : undefined}
                   >
+                    <i.icono aria-hidden size={18} strokeWidth={2} className="menu-icono" />
                     {i.texto}
                   </Link>
                 ))}
@@ -75,12 +78,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span>{etiqueta(usuario.rol)}</span>
           </div>
           <button
-            className="boton-texto"
+            className="boton-texto con-icono"
             onClick={() => {
               salir();
               router.replace('/login');
             }}
           >
+            <LogOut aria-hidden size={16} />
             Salir
           </button>
         </div>

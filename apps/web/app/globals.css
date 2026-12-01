@@ -1409,3 +1409,78 @@ fieldset.campo {
   color: var(--texto-suave);
   text-transform: capitalize;
 }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.menu-icono {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+.con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.titulo-con-icono {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.icono-pagina {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--primario-claro);
+  color: var(--primario);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.buscar-con-icono {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 320px;
+}
+.buscar-con-icono svg {
+  position: absolute;
+  left: 11px;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+.buscar-con-icono .buscar {
+  flex: 1;
+  padding-left: 34px;
+}
+.tarjeta {
+  position: relative;
+}
+.tarjeta-icono {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primario-claro);
+  color: var(--primario);
+}
+.tarjeta:nth-child(3n + 2) .tarjeta-icono {
+  background: var(--exito-claro);
+  color: var(--exito);
+}
+.tarjeta:nth-child(3n + 3) .tarjeta-icono {
+  background: var(--naranja-claro);
+  color: #b36f00;
+}
+.boton-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
