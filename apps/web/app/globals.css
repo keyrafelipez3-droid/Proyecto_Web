@@ -403,7 +403,7 @@ input[type='checkbox'] {
 
 .tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -1925,3 +1925,48 @@ a.alerta:hover .alerta-flecha {
   }
 }
 
+
+.comprobante {
+  margin-inline: auto;
+}
+.pagina > .no-imprimir.barra {
+  max-width: 860px;
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .comprobante {
+    padding: 20px 16px;
+  }
+  .comprobante-cabecera {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .comprobante-cabecera img {
+    width: 56px;
+    height: 56px;
+  }
+  .comprobante-cabecera > div:not(.comprobante-numero) {
+    flex: 1;
+    min-width: 0;
+  }
+  .comprobante-cabecera h1 {
+    font-size: 1.25rem;
+  }
+  .comprobante-numero {
+    margin-left: 0;
+    width: 100%;
+    text-align: left;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+  .comprobante .tabla {
+    display: block;
+    overflow-x: auto;
+  }
+  .firmas {
+    gap: 24px;
+    margin: 48px 0 12px;
+  }
+}

@@ -4,10 +4,13 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, fecha, ref } from '@/lib/formato';
 import { api } from '@/lib/api';
 import { PATRONES } from '@/lib/validacion';
+import { useSesion } from '@/lib/sesion';
 
 export default function UsuariosPage() {
+  const { usuario } = useSesion();
   return (
     <CrudPage
+      puedeDesactivar={(r) => r._id !== usuario?._id}
       titulo="Usuarios"
       descripcion="Cuentas del sistema. Las contraseñas se guardan cifradas con bcrypt."
       endpoint="/usuarios"
@@ -25,7 +28,6 @@ export default function UsuariosPage() {
         const errs: Record<string, string> = {};
         const clave = String(v.password ?? '');
         if (modo === 'crear' && !clave) errs.password = 'La contraseña es obligatoria al crear un usuario';
-
         return errs;
       }}
       campos={[

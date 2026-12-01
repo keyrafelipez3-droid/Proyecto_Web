@@ -88,12 +88,14 @@ export default function SolicitudesPage() {
       puedeEditar={(r) => r.estado === 'pendiente' && (gestiona || esOrganizacion)}
       puedeDesactivar={(r) => ['pendiente', 'aprobada'].includes(r.estado) && (gestiona || esOrganizacion)}
       textoDesactivar="Cancelar"
-      validar={(v): Record<string, string> => {
-        if (esOrganizacion) return {};
-        if (!v.organizacionId && !v.emergenciaId) return { organizacionId: 'Elige una organización o una emergencia' };
-        if (v.organizacionId && v.emergenciaId) return { emergenciaId: 'Elige solo una: organización o emergencia' };
+      validar={(v, modo): Record<string, string> => {
+        if (modo === 'crear' && !esOrganizacion) {
+          if (!v.organizacionId && !v.emergenciaId) return { organizacionId: 'Elige una organización o una emergencia' };
+          if (v.organizacionId && v.emergenciaId) return { emergenciaId: 'Elige solo una: organización o emergencia' };
+        }
         const ids = ((v.productos as any[]) ?? []).map((p) => p.productoId).filter(Boolean);
         if (new Set(ids).size !== ids.length) return { productos: 'Hay un producto repetido: súmalo en una sola fila' };
+        if (v.fechaRequerida && String(v.fechaRequerida) < hoy()) return { fechaRequerida: 'La fecha no puede ser pasada' };
         return {};
       }}
       columnas={[

@@ -52,4 +52,4 @@ export const etiqueta = (v: unknown) => {
 export const hoy = () => new Date().toLocaleDateString('en-CA');
 
 export const nuevo = (singular: string) =>
-  /(a|ón)$/.test(singular) ? `Nueva ${singular}` : `Nuevo ${singular}`;
+  /(a|ón|ud)$/.test(singular) ? `Nueva ${singular}` : `Nuevo ${singular}`;

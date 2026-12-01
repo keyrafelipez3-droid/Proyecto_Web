@@ -7,6 +7,7 @@ import { ListarQueryDto, Pagina } from '../common/dto/listar-query.dto';
 import { UsuarioToken } from '../common/auth/roles';
 import { Solicitud } from './schemas/solicitud.schema';
 import { CreateSolicitudDto, UpdateSolicitudDto } from './dto/create-solicitud.dto';
+import { hoyLocal } from '../common/fechas';
 
 @Injectable()
 export class SolicitudesService extends BaseCrudService<Solicitud> {
@@ -80,6 +81,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
       prioridad = prioridad ?? 'urgente';
     }
     this.sinDuplicados(dto.productos);
+    this.fechaValida(dto.fechaRequerida);
     return this.crear(
       {
         ...dto,
@@ -90,6 +92,12 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
       },
       user.sub,
     );
+  }
+
+  private fechaValida(fecha?: string) {
+    if (fecha && fecha.slice(0, 10) < hoyLocal()) {
+      throw new BadRequestException('La fecha en que se necesita no puede ser pasada');
+    }
   }
 
   private sinDuplicados(productos: { productoId: string }[]) {
@@ -114,6 +122,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
       this.sinDuplicados(dto.productos);
       cambios.productos = dto.productos.map((p) => ({ ...p, entregado: 0 }));
     }
+    this.fechaValida(dto.fechaRequerida);
     return this.editar(id, cambios, user.sub);
   }
 

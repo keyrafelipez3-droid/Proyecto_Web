@@ -23,7 +23,7 @@ npm run dev               # http://localhost:3000
 ```
 
 - **Antes de `test:e2e`, comprobar que el puerto 3001 lo ocupa la API en memoria y NO la conectada a Atlas** (el 30/11 una prueba se corrió por error contra Atlas; esos datos ya se borraron).
-- Para pruebas sin tocar la base real: `npm run start:memoria` (MongoDB en memoria con seed) y luego `npm run test:e2e` → **88 de 88** deben pasar. **No correr `test:e2e` contra Atlas**: crea datos de prueba en la base real.
+- Para pruebas sin tocar la base real: `npm run start:memoria` (MongoDB en memoria con seed) y luego `npm run test:e2e` → **98 de 98** deben pasar. Para no chocar con la API de Atlas en el puerto 3001, se puede levantar en otro puerto: `PORT=3002 npm run start:memoria` y `API_URL=http://localhost:3002/api npm run test:e2e`. **No correr `test:e2e` contra Atlas**: crea datos de prueba en la base real.
 - El login tiene límite de 10 intentos por minuto: si una prueba da 429, esperar un minuto.
 - App móvil: `cd apps/mobile`, `npx expo start` (falta probar en un teléfono real).
 
@@ -53,6 +53,13 @@ npm run dev               # http://localhost:3000
 | 6 | App móvil: íconos, barra inferior y aviso animado al guardar | hecho (falta probar en un teléfono real) |
 
 Al terminar cada mejora: compilar (`npx tsc --noEmit` en web, `npm run build` en api), probar en el navegador, actualizar esta tabla y hacer commit.
+
+## Revisión del 30/11 (noche)
+
+- Gráficas del tablero e informes con datos reales de la base (`components/graficos/GraficoBarras.tsx`): ejes, valores y detalle al pasar el mouse. Una gráfica por medida (kg y personas por separado).
+- Todas las pantallas centradas (ancho máximo 1200 px) y revisadas en celular (390 px) y escritorio (1366 px), incluido el comprobante.
+- Fechas en hora de Bolivia (`apps/api/src/common/fechas.ts`): lo registrado después de las 20:00 ya no cae en el día o mes siguiente en informes, tendencia, códigos de lote/entrega y CSV.
+- Reglas nuevas en la API: una donación recibida no se edita ni se desactiva; recibir productos exige el peso; un aporte no se puede bajar ni desactivar si el saldo quedaría negativo; aportes y rechazos deben ser mayores a cero; los convenios pasan solos a "vencido"; no se desactiva un lote, producto o ubicación con stock, una categoría con productos activos ni una organización con solicitudes en curso; la fecha "se necesita para" de una solicitud no puede ser pasada.
 
 ## Pendiente con Kiara
 
