@@ -1747,3 +1747,78 @@ a.alerta:hover .alerta-flecha {
   font-weight: 600;
   white-space: pre-line;
 }
+
+@media (max-width: 640px) {
+  .tabla-crud thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tabla-crud,
+  .tabla-crud tbody,
+  .tabla-crud tr,
+  .tabla-crud td {
+    display: block;
+    width: 100%;
+  }
+  .tabla-contenedor {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .tabla-crud tr {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    margin-bottom: 12px;
+    padding: 6px 14px;
+  }
+  .tabla-crud td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0eee8;
+    text-align: right;
+  }
+  .tabla-crud td::before {
+    content: attr(data-titulo);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-suave);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .tabla-crud td:not([data-titulo])::before {
+    content: none;
+  }
+  .tabla-crud td.acciones {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    border-bottom: 0;
+    padding-top: 10px;
+  }
+  .tabla-crud td.vacio {
+    justify-content: center;
+  }
+  .tabla-crud tr.inactivo td {
+    background: none;
+  }
+}
+@media (max-width: 640px) {
+  .barra {
+    flex-wrap: wrap;
+  }
+  .buscar-con-icono {
+    flex: 1 1 100%;
+  }
+  .barra select {
+    flex: 1;
+  }
+}

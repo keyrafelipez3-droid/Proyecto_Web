@@ -265,7 +265,7 @@ export function CrudPage(props: Props) {
       {error ? <div className="error">{error}</div> : null}
 
       <div className="tabla-contenedor">
-        <table className="tabla">
+        <table className="tabla tabla-crud">
           <thead>
             <tr>
               {columnas.map((c) => (
@@ -315,7 +315,7 @@ export function CrudPage(props: Props) {
             {pagina?.data.map((r) => (
               <tr key={r._id} className={inactivo(r) ? 'inactivo' : undefined}>
                 {columnas.map((c) => (
-                  <td key={c.clave}>
+                  <td key={c.clave} data-titulo={c.titulo}>
                     {c.render ? c.render(r) : c.clave === 'estado' ? <Estado valor={r.estado} /> : String(leer(r, c.clave) ?? '—')}
                   </td>
                 ))}
