@@ -74,8 +74,8 @@ Hecho (sin commit hasta este registro, ahora guardado en git local, sin subir):
 - Revisado en capturas: tablero, donaciones, informes (escritorio 1366 px y celular 390 px).
 
 Falta del rediseño:
-1. Revisar en capturas el login, el registro, el aviso de privacidad, un formulario abierto (modal), la historia de un lote, el comprobante y los portales de donante y organización. Ajustar lo que se vea mal con el tema oscuro (textos oscuros sobre fondo oscuro, fondos blancos sueltos).
-2. Mandarle capturas a Kiara y esperar su visto bueno.
+1. Hecho: revisadas en celular y escritorio todas las pantallas (login, registro, aviso de privacidad, formularios, historia del lote, comprobante, portales). Se corrigió el login en celular, que se veía cortado.
+2. Esperar el visto bueno de Kiara sobre el diseño (ya tiene capturas).
 3. Pedir permiso y subir los commits a GitHub.
 
 Otros pendientes del proyecto: cuenta de Cloudinary (Kiara pega las 3 claves en `apps/api/.env`), probar la app móvil en un teléfono real (ya existe `apps/mobile/.env` con la IP de la laptop `192.168.0.102`), publicar en Render y Vercel (`docs/DESPLIEGUE.md`).

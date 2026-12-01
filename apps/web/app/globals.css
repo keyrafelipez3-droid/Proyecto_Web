@@ -1970,3 +1970,16 @@ a.alerta:hover .alerta-flecha {
     margin: 48px 0 12px;
   }
 }
+.campo-checkbox.consentimiento {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-self: stretch;
+}
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .login-derecha {
+    padding: 24px 16px 40px;
+  }
+}
