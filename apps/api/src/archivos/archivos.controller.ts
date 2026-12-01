@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiConsumes, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
+import '@fastify/multipart';
 import { isValidObjectId } from 'mongoose';
 import { ArchivosService, ArchivoSubido } from './archivos.service';
 import { AsociarArchivoDto, SubirArchivoDto } from './dto/archivo.dto';

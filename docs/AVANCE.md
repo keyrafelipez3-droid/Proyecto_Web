@@ -2,7 +2,7 @@
 
 **Materia:** Programación Web III  
 **Fecha del corte:** 25 de noviembre de 2026  
-**Avance estimado:** **89,5 %** hoy; **95,5 %** al conectar Atlas y Cloudinary (detalle al final)
+**Avance estimado:** **92,5 %** (Atlas ya conectado); **95,5 %** al agregar Cloudinary (detalle al final)
 
 El sistema tiene tres aplicaciones en un solo repositorio:
 
@@ -91,16 +91,16 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 | Web: pantallas de todos los módulos, validaciones, informes | 25 % | 100 % | 25 % |
 | Móvil: recepción con foto y stock | 10 % | 80 % (falta probar en teléfono) | 8 % |
 | Seguridad, bitácora, transacciones y pruebas automáticas | 10 % | 100 % | 10 % |
-| Base de datos en la nube (Atlas) y archivos (Cloudinary) | 10 % | 40 % (clúster creado, falta usuario y conexión) | 4 % |
+| Base de datos en la nube (Atlas) y archivos (Cloudinary) | 10 % | 70 % (Atlas conectado con datos iniciales; falta Cloudinary) | 7 % |
 | Manual de usuario (`docs/MANUAL.md`) | 5 % | 100 % | 5 % |
 | Publicación en internet | 5 % | 50 % (configuración de Render y Vercel y guía lista; falta publicar) | 2,5 % |
-| **Total** | **100 %** | | **89,5 %** |
+| **Total** | **100 %** | | **92,5 %** |
 
 > Al conectar Atlas y Cloudinary ese componente sube a 100 % y el total pasa a **95,5 %**. Si además se prueba el móvil en un teléfono, **97,5 %**. Lo que queda después es publicar con la guía `docs/DESPLIEGUE.md`.
 
 ## Pendiente para el 100 %
 
-1. Usuario de base de datos en Atlas y cadena de conexión en `apps/api/.env`; correr `npm run seed`.
+1. ~~Atlas~~ Hecho: clúster Cluster0 conectado y datos iniciales cargados con `npm run seed`.
 2. Cuenta de Cloudinary y sus tres claves en el `.env`.
 3. Probar la app móvil en un teléfono con Expo Go.
 4. Publicar la API en Render y la web en Vercel siguiendo `docs/DESPLIEGUE.md` (la configuración `render.yaml` ya está lista).
