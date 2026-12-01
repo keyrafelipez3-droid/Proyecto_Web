@@ -5,6 +5,7 @@ import type { FastifyReply } from 'fastify';
 import { Connection } from 'mongoose';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { InformesService, Rango } from './informes.service';
+import { hoyLocal } from '../common/fechas';
 
 type Informe = Awaited<ReturnType<InformesService['inventario']>>;
 
@@ -18,7 +19,7 @@ export class InformesController {
 
   private responder(informe: Informe, formato: string | undefined, nombre: string, res: FastifyReply) {
     if (formato === 'csv') {
-      const fecha = new Date().toISOString().slice(0, 10);
+      const fecha = hoyLocal();
       res
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', `attachment; filename="${nombre}-${fecha}.csv"`)

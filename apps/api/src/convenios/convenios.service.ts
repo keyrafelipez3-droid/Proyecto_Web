@@ -6,6 +6,7 @@ import { BitacoraService } from '../bitacora/bitacora.service';
 import { Convenio } from './schemas/convenio.schema';
 import { CreateConvenioDto } from './dto/create-convenio.dto';
 import { UpdateConvenioDto } from './dto/update-convenio.dto';
+import { inicioDeHoy } from '../common/fechas';
 
 @Injectable()
 export class ConveniosService extends BaseCrudService<Convenio> {
@@ -21,6 +22,20 @@ export class ConveniosService extends BaseCrudService<Convenio> {
 
   constructor(@InjectModel(Convenio.name) model: Model<Convenio>, bitacora: BitacoraService) {
     super(model, bitacora);
+  }
+
+  async marcarVencidos() {
+    await this.model.updateMany({ estado: 'vigente', 'vigencia.hasta': { $lt: inicioDeHoy() } }, { $set: { estado: 'vencido' } });
+  }
+
+  async listar(query: Parameters<BaseCrudService<Convenio>['listar']>[0]) {
+    await this.marcarVencidos();
+    return super.listar(query);
+  }
+
+  async buscarPorId(id: string): Promise<Convenio> {
+    await this.marcarVencidos();
+    return super.buscarPorId(id);
   }
 
   private validarVigencia(v?: { desde: string; hasta: string }) {
@@ -40,6 +55,11 @@ export class ConveniosService extends BaseCrudService<Convenio> {
 
   async editar(id: string, dto: UpdateConvenioDto, usuarioId?: string): Promise<Convenio> {
     this.validarVigencia(dto.vigencia);
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new BadRequestException(`No existe el convenio ${id}`);
+    if (actual.estado === 'reemplazado') {
+      throw new BadRequestException('Este convenio ya fue reemplazado por una versión nueva: edita la versión vigente');
+    }
     return super.editar(id, dto, usuarioId);
   }
 
@@ -74,8 +94,9 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     return this.model.find({ convenioOrigenId: origen }).sort({ version: -1 }).lean();
   }
 
-  porVencer(dias: number) {
-    const hoy = new Date();
+  async porVencer(dias: number) {
+    await this.marcarVencidos();
+    const hoy = inicioDeHoy();
     const limite = new Date(hoy.getTime() + dias * 24 * 60 * 60 * 1000);
     return this.model
       .find({ estado: 'vigente', activo: true, 'vigencia.hasta': { $gte: hoy, $lte: limite } })

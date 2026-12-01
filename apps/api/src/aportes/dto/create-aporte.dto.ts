@@ -9,7 +9,7 @@ export class CreateAporteDto {
 
   @ApiProperty({ example: 1500, description: 'Monto en bolivianos (Bs)' })
   @IsNumber({}, { message: 'monto debe ser un número' })
-  @Min(0, { message: 'monto no puede ser negativo' })
+  @Min(0.01, { message: 'monto debe ser mayor a cero' })
   monto: number;
 
   @ApiProperty({ example: '2026-11-24' })

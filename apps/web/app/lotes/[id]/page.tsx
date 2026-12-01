@@ -26,7 +26,7 @@ const ICONO_MOV: Record<string, typeof TrendingUp> = {
 const efecto = (m: { tipo: string; cantidad: number }) =>
   m.tipo === 'salida' || m.tipo === 'merma' ? -m.cantidad : m.cantidad;
 
-const fechaHora = (v: string) => new Date(v).toLocaleString('es-BO', { dateStyle: 'medium', timeStyle: 'short' });
+const fechaHora = (v: string) => new Date(v).toLocaleString('es-BO', { timeZone: 'America/La_Paz', dateStyle: 'medium', timeStyle: 'short' });
 
 export default function HistoriaLotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

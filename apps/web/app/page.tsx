@@ -11,6 +11,7 @@ import { HandCoins, LucideIcon, Scale, Users } from 'lucide-react';
 import { TableroDonante } from '@/components/portal/TableroDonante';
 import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
 import { AlertasYCampanas } from '@/components/tablero/AlertasYCampanas';
+import { GraficoBarras } from '@/components/graficos/GraficoBarras';
 
 const ICONOS_TARJETA: Record<string, LucideIcon> = {
   'Kg recibidos': Scale,
@@ -47,7 +48,7 @@ function Tablero() {
   const [porVencer, setPorVencer] = useState<any[]>([]);
   const [convenios, setConvenios] = useState<any[]>([]);
   const [error, setError] = useState('');
-  const [tendencia, setTendencia] = useState<{ mes: string; kgRecibidos: number; personasBeneficiadas: number }[]>([]);
+  const [tendencia, setTendencia] = useState<Mes[]>([]);
   const gestion = usuario?.rol === 'administrador' || usuario?.rol === 'coordinador';
 
   useEffect(() => {
@@ -178,50 +179,37 @@ function Tablero() {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-function Tendencia({ datos }: { datos: { mes: string; kgRecibidos: number; personasBeneficiadas: number }[] }) {
-  const maxKg = Math.max(1, ...datos.map((d) => d.kgRecibidos));
-  const maxPer = Math.max(1, ...datos.map((d) => d.personasBeneficiadas));
+interface Mes {
+  mes: string;
+  kgRecibidos: number;
+  donaciones: number;
+  personasBeneficiadas: number;
+  entregas: number;
+}
+
+const nombreMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+
+function Tendencia({ datos }: { datos: Mes[] }) {
+  const totalKg = datos.reduce((s, d) => s + d.kgRecibidos, 0);
+  const totalPersonas = datos.reduce((s, d) => s + d.personasBeneficiadas, 0);
   return (
-    <section className="panel tendencia" aria-labelledby="titulo-tendencia">
-      <h2 id="titulo-tendencia">Últimos 6 meses</h2>
-      <div className="leyenda">
-        <span className="ley-kg">Kg recibidos</span>
-        <span className="ley-per">Personas beneficiadas</span>
-      </div>
-      <table className="sr-only">
-        <caption>Kg recibidos y personas beneficiadas por mes</caption>
-        <thead>
-          <tr>
-            <th>Mes</th>
-            <th>Kg recibidos</th>
-            <th>Personas beneficiadas</th>
-          </tr>
-        </thead>
-        <tbody>
-          {datos.map((d) => (
-            <tr key={d.mes}>
-              <td>{d.mes}</td>
-              <td>{d.kgRecibidos}</td>
-              <td>{d.personasBeneficiadas}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="barras" aria-hidden>
-        {datos.map((d) => (
-          <div key={d.mes} className="barra-mes">
-            <div className="barra-par">
-              <div className="grafico-barra kg" style={{ height: `${(d.kgRecibidos / maxKg) * 100}%` }} title={`${num(d.kgRecibidos)} kg`}>
-                {d.kgRecibidos > 0 ? <span>{num(d.kgRecibidos)}</span> : null}
-              </div>
-              <div className="grafico-barra per" style={{ height: `${(d.personasBeneficiadas / maxPer) * 100}%` }} title={`${num(d.personasBeneficiadas)} personas`}>
-                {d.personasBeneficiadas > 0 ? <span>{num(d.personasBeneficiadas)}</span> : null}
-              </div>
-            </div>
-            <span className="mes">{MESES[Number(d.mes.slice(5, 7)) - 1]}</span>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="dos-columnas graficos">
+      <GraficoBarras
+        titulo="Kg recibidos por mes"
+        resumen={`${num(totalKg)} kg en 6 meses`}
+        color="rojo"
+        unidad="kg"
+        vacio="Aún no se recibieron donaciones en estos meses."
+        datos={datos.map((d) => ({ etiqueta: nombreMes(d.mes), valor: d.kgRecibidos, detalle: `${d.donaciones} donación(es) recibida(s)` }))}
+      />
+      <GraficoBarras
+        titulo="Personas beneficiadas por mes"
+        resumen={`${num(totalPersonas)} personas en 6 meses`}
+        color="verde"
+        unidad="personas"
+        vacio="Aún no hay entregas en estos meses."
+        datos={datos.map((d) => ({ etiqueta: nombreMes(d.mes), valor: d.personasBeneficiadas, detalle: `${d.entregas} entrega(s)` }))}
+      />
+    </div>
   );
 }

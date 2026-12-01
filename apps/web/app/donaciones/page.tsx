@@ -67,7 +67,8 @@ export default function DonacionesPage() {
         { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['anunciada', 'programada'] },
         { clave: 'observaciones', etiqueta: 'Observaciones', tipo: 'textarea' },
       ]}
-      puedeEditar
+      puedeEditar={(r) => r.estado === 'anunciada' || r.estado === 'programada'}
+      puedeDesactivar={(r) => r.estado !== 'recibida'}
       acciones={(r, ctx) =>
         r.activo && (r.estado === 'anunciada' || r.estado === 'programada') ? (
           <button
@@ -91,6 +92,7 @@ export default function DonacionesPage() {
                   const hoyStr = new Date().toLocaleDateString('en-CA');
                   const errs: Record<string, string> = {};
                   if (lotes.length === 0 && rechazos.length === 0) errs.rechazos = 'Agrega al menos un producto aceptado o rechazado';
+                  if (lotes.length > 0 && !(Number(v.pesoKg) > 0)) errs.pesoKg = 'Indica el peso total recibido';
                   lotes.forEach((l, i) => {
                     if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
                   });

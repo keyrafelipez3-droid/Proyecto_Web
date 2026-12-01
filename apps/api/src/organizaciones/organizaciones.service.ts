@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Organizacion } from './schemas/organizacion.schema';
@@ -15,5 +15,14 @@ export class OrganizacionesService extends BaseCrudService<Organizacion> {
 
   constructor(@InjectModel(Organizacion.name) model: Model<Organizacion>, bitacora: BitacoraService) {
     super(model, bitacora);
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Organizacion> {
+    await this.impedirSi(
+      'solicitudes',
+      { organizacionId: new Types.ObjectId(id), estado: { $in: ['pendiente', 'aprobada', 'parcial'] } },
+      'Esta organización tiene {n} solicitud(es) en curso: complétalas o cancélalas antes de desactivarla',
+    );
+    return super.desactivar(id, usuarioId);
   }
 }

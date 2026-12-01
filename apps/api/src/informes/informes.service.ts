@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
+import { diaDe, diaLocal, fechaHoraLocal, hoyLocal, inicioDeHoy } from '../common/fechas';
 import { efectoEnDisponible, TipoMovimiento } from '../movimientos/schemas/movimiento.schema';
 
 export interface Rango {
@@ -8,20 +9,30 @@ export interface Rango {
   hasta?: string;
 }
 
-function filtroFechas(r: Rango): Record<string, Date> | undefined {
-  const f: Record<string, Date> = {};
-  if (r.desde) {
-    const d = new Date(`${r.desde}T00:00:00.000Z`);
-    if (Number.isNaN(d.getTime())) throw new BadRequestException('"desde" no es una fecha válida (AAAA-MM-DD)');
-    f.$gte = d;
-  }
-  if (r.hasta) {
-    const h = new Date(`${r.hasta}T23:59:59.999Z`);
-    if (Number.isNaN(h.getTime())) throw new BadRequestException('"hasta" no es una fecha válida (AAAA-MM-DD)');
-    f.$lte = h;
-  }
-  if (f.$gte && f.$lte && f.$gte > f.$lte) throw new BadRequestException('"desde" no puede ser posterior a "hasta"');
-  return Object.keys(f).length ? f : undefined;
+const FORMATO_DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+function rangoDias(r: Rango): Rango | undefined {
+  const validar = (v: string | undefined, nombre: string) => {
+    if (!v) return undefined;
+    if (!FORMATO_DIA.test(v) || Number.isNaN(new Date(`${v}T00:00:00.000Z`).getTime())) {
+      throw new BadRequestException(`"${nombre}" no es una fecha válida (AAAA-MM-DD)`);
+    }
+    return v;
+  };
+  const desde = validar(r.desde, 'desde');
+  const hasta = validar(r.hasta, 'hasta');
+  if (desde && hasta && desde > hasta) throw new BadRequestException('"desde" no puede ser posterior a "hasta"');
+  return desde || hasta ? { desde, hasta } : undefined;
+}
+
+function filtroDias(rango: Rango | undefined, campo = '$fecha') {
+  if (!rango) return {};
+  const dia = diaDe(campo);
+  const condiciones = [
+    ...(rango.desde ? [{ $gte: [dia, rango.desde] }] : []),
+    ...(rango.hasta ? [{ $lte: [dia, rango.hasta] }] : []),
+  ];
+  return { $expr: { $and: condiciones } };
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -35,10 +46,10 @@ export class InformesService {
   }
 
   async donacionesPorDonante(r: Rango) {
-    const fecha = filtroFechas(r);
+    const rango = rangoDias(r);
     const filas = await this.col('donaciones')
       .aggregate([
-        { $match: { activo: true, ...(fecha ? { fecha } : {}) } },
+        { $match: { activo: true, ...filtroDias(rango) } },
         {
           $group: {
             _id: '$donanteId',
@@ -68,7 +79,7 @@ export class InformesService {
       .toArray();
     const aportes = await this.col('aportes')
       .aggregate([
-        { $match: { activo: true, ...(fecha ? { fecha } : {}) } },
+        { $match: { activo: true, ...filtroDias(rango) } },
         { $group: { _id: '$donanteId', monto: { $sum: '$monto' } } },
         { $lookup: { from: 'donantes', localField: '_id', foreignField: '_id', as: 'd' } },
         { $unwind: '$d' },
@@ -106,10 +117,10 @@ export class InformesService {
   }
 
   async entregasPorBeneficiario(r: Rango) {
-    const fecha = filtroFechas(r);
+    const rango = rangoDias(r);
     const filas = await this.col('entregas')
       .aggregate([
-        { $match: { activo: true, ...(fecha ? { fecha } : {}) } },
+        { $match: { activo: true, ...filtroDias(rango) } },
         { $lookup: { from: 'solicitudes', localField: 'solicitudId', foreignField: '_id', as: 's' } },
         { $unwind: '$s' },
         { $lookup: { from: 'organizaciones', localField: 's.organizacionId', foreignField: '_id', as: 'o' } },
@@ -166,7 +177,7 @@ export class InformesService {
     if (!producto) throw new BadRequestException('El producto no existe');
     const lotes = await this.col('lotes').find({ productoId: producto._id }).project({ codigo: 1 }).toArray();
     const codigo = new Map(lotes.map((l) => [String(l._id), l.codigo as string]));
-    const fecha = filtroFechas(r);
+    const rango = rangoDias(r);
     const movs = await this.col('movimientos')
       .find({ loteId: { $in: lotes.map((l) => l._id) } })
       .sort({ fecha: 1, _id: 1 })
@@ -177,11 +188,12 @@ export class InformesService {
     for (const m of movs) {
       const efecto = efectoEnDisponible(m.tipo as TipoMovimiento, m.cantidad);
       saldo = r2(saldo + efecto);
-      if (fecha?.$gte && m.fecha < fecha.$gte) {
+      const dia = diaLocal(m.fecha);
+      if (rango?.desde && dia < rango.desde) {
         saldoInicial = saldo;
         continue;
       }
-      if (fecha?.$lte && m.fecha > fecha.$lte) break;
+      if (rango?.hasta && dia > rango.hasta) break;
       filas.push({
         fecha: m.fecha,
         lote: codigo.get(String(m.loteId)),
@@ -214,8 +226,7 @@ export class InformesService {
   }
 
   async alertas() {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
+    const hoy = inicioDeHoy();
     const enSiete = new Date(hoy.getTime() + 7 * 86400000);
     const enTreinta = new Date(hoy.getTime() + 30 * 86400000);
     const [vencidos, porVencer, urgentes, convenios] = await Promise.all([
@@ -260,33 +271,34 @@ export class InformesService {
   }
 
   async tendencia(meses = 6) {
-    const desde = new Date();
-    desde.setUTCDate(1);
-    desde.setUTCHours(0, 0, 0, 0);
-    desde.setUTCMonth(desde.getUTCMonth() - (meses - 1));
+    const [anio, mes] = hoyLocal().split('-').map(Number);
+    const lista = Array.from({ length: meses }, (_, i) => {
+      const d = new Date(Date.UTC(anio, mes - 1 - (meses - 1 - i), 1));
+      return d.toISOString().slice(0, 7);
+    });
+    const desde = new Date(`${lista[0]}-01T00:00:00.000Z`);
     const porMes = async (coleccion: string, match: object, campo: string) => {
       const filas = await this.col(coleccion)
         .aggregate([
           { $match: { ...match, fecha: { $gte: desde } } },
-          { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$fecha' } }, total: { $sum: campo } } },
+          { $group: { _id: diaDe('$fecha', '%Y-%m'), total: { $sum: campo }, n: { $sum: 1 } } },
         ])
         .toArray();
-      return new Map(filas.map((f) => [f._id as string, r2(f.total)]));
+      return new Map(filas.map((f) => [f._id as string, { total: r2(f.total), n: f.n as number }]));
     };
     const kg = await porMes('donaciones', { activo: true, estado: 'recibida' }, '$pesoKg');
     const personas = await porMes('entregas', { activo: true }, '$personas');
-    const resultado: { mes: string; kgRecibidos: number; personasBeneficiadas: number }[] = [];
-    for (let i = 0; i < meses; i++) {
-      const d = new Date(desde);
-      d.setUTCMonth(desde.getUTCMonth() + i);
-      const mes = d.toISOString().slice(0, 7);
-      resultado.push({ mes, kgRecibidos: kg.get(mes) ?? 0, personasBeneficiadas: personas.get(mes) ?? 0 });
-    }
-    return resultado;
+    return lista.map((m) => ({
+      mes: m,
+      kgRecibidos: kg.get(m)?.total ?? 0,
+      donaciones: kg.get(m)?.n ?? 0,
+      personasBeneficiadas: personas.get(m)?.total ?? 0,
+      entregas: personas.get(m)?.n ?? 0,
+    }));
   }
 
   async inventario() {
-    const hoy = new Date();
+    const hoy = inicioDeHoy();
     const filas = await this.col('lotes')
       .aggregate([
         { $match: { activo: true, disponible: { $gt: 0 } } },
@@ -334,8 +346,7 @@ export class InformesService {
     const celda = (v: unknown, c: { fecha?: boolean; fechaHora?: boolean }) => {
       if (v === null || v === undefined) return '';
       if ((c.fecha || c.fechaHora) && v) {
-        const d = new Date(String(v));
-        v = c.fechaHora ? d.toISOString().replace('T', ' ').slice(0, 16) : d.toISOString().slice(0, 10);
+        v = c.fechaHora ? fechaHoraLocal(String(v)) : diaLocal(String(v));
       }
       let s = String(v);
       if (/^[=+\-@]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`;

@@ -7,6 +7,7 @@ import { enTransaccion } from '../common/transaccion';
 import { Lote } from './schemas/lote.schema';
 import { CreateLoteDto } from './dto/create-lote.dto';
 import { efectoEnDisponible, Movimiento } from '../movimientos/schemas/movimiento.schema';
+import { hoyCompacto, inicioDeHoy } from '../common/fechas';
 
 @Injectable()
 export class LotesService extends BaseCrudService<Lote> {
@@ -29,9 +30,7 @@ export class LotesService extends BaseCrudService<Lote> {
   }
 
   private async siguienteCodigo(session?: ClientSession): Promise<string> {
-    const hoy = new Date();
-    const fecha = `${hoy.getFullYear()}${String(hoy.getMonth() + 1).padStart(2, '0')}${String(hoy.getDate()).padStart(2, '0')}`;
-    const prefijo = `L-${fecha}-`;
+    const prefijo = `L-${hoyCompacto()}-`;
     const ultimo = await this.model
       .findOne({ codigo: { $regex: `^${prefijo}` } })
       .sort({ codigo: -1 })
@@ -43,9 +42,7 @@ export class LotesService extends BaseCrudService<Lote> {
 
   async validarAlmacenamiento(productoId: string, ubicacionId: string, vencimiento?: string | Date, session?: ClientSession) {
     if (vencimiento) {
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      if (new Date(vencimiento) < hoy) {
+      if (new Date(vencimiento) < inicioDeHoy()) {
         throw new BadRequestException('Ese producto ya está vencido: regístralo como rechazado, no como lote');
       }
     }
@@ -149,7 +146,7 @@ export class LotesService extends BaseCrudService<Lote> {
   }
 
   porVencer(dias: number) {
-    const limite = new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
+    const limite = new Date(inicioDeHoy().getTime() + dias * 24 * 60 * 60 * 1000);
     return this.model
       .find({ activo: true, disponible: { $gt: 0 }, vencimiento: { $lte: limite } })
       .sort({ vencimiento: 1 })
@@ -238,5 +235,14 @@ export class LotesService extends BaseCrudService<Lote> {
       cuadra: verificacion.cuadra,
       sumaMovimientos: verificacion.sumaMovimientos,
     };
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Lote> {
+    await this.impedirSi(
+      'lotes',
+      { _id: new Types.ObjectId(id), disponible: { $gt: 0 } },
+      'El lote todavía tiene stock: registra una merma, un ajuste o una entrega antes de desactivarlo',
+    );
+    return super.desactivar(id, usuarioId);
   }
 }

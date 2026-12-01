@@ -48,7 +48,7 @@ const login = async (email: string, password: string) =>
 
 async function main() {
   console.log(`Probando ${API}\n`);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
 
   const salud = await llamar('GET', '/salud');
   check('Chequeo de salud responde con la base conectada', salud.status === 200 && salud.data.baseDeDatos === true, salud.data);
@@ -128,6 +128,10 @@ async function main() {
   check('Compra con factura descuenta el saldo (total calculado por la API)', compra.status === 201 && compra.data.total === 170 && saldo2.saldo === saldo1.saldo - 170, { compra: compra.data, saldo2 });
   const cara = await llamar('POST', '/compras', admin, { proveedorId: prov._id, items: [{ productoId: arroz._id, cantidad: 10000, precioUnitario: 10 }], fecha: hoy });
   check('Compra mayor al saldo se rechaza', cara.status === 400 && /saldo no alcanza/.test(cara.data.message), cara.data);
+  const anular = await llamar('PATCH', `/aportes/${aporte.data._id}/desactivar`, admin);
+  check('No se desactiva un aporte si el saldo quedaría negativo', anular.status === 400, anular.data);
+  const aporteCero = await llamar('POST', '/aportes', admin, { donanteId: donantes[1]._id, monto: 0, fecha: hoy, formaPago: 'efectivo' });
+  check('Un aporte de Bs 0 se rechaza', aporteCero.status === 400, aporteCero.data);
 
   console.log('\nBodega e inventario');
   check('Categorías, productos y ubicaciones cargados con el seed', productos.length >= 10);
@@ -147,7 +151,14 @@ async function main() {
   });
   check('Donación recibida con 2 lotes', rec1.status === 201 && rec1.data.lotes.length === 2 && rec1.data.donacion.estado === 'recibida', rec1.data);
   const don2 = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[2]._id, punto: 'recojo', ubicacionId: central._id, fecha: hoy });
+  const sinPeso = await llamar('POST', `/donaciones/${don2.data._id}/recibir`, voluntario, { lotes: [{ productoId: arroz._id, cantidad: 10 }] });
+  check('Recibir productos sin indicar el peso: rechazado', sinPeso.status === 400, sinPeso.data);
+  const editarRecibida = await llamar('PATCH', `/donaciones/${don1.data._id}`, voluntario, { estado: 'anunciada' });
+  check('Una donación ya recibida no se puede editar', editarRecibida.status === 400, editarRecibida.data);
+  const creadaRecibida = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[0]._id, punto: 'bodega', ubicacionId: central._id, fecha: hoy, estado: 'recibida' });
+  check('No se registra una donación como recibida sin pasar por la recepción', creadaRecibida.status === 400, creadaRecibida.data);
   const rec2 = await llamar('POST', `/donaciones/${don2.data._id}/recibir`, voluntario, {
+    pesoKg: 12,
     lotes: [{ productoId: arroz._id, cantidad: 10 }],
     rechazos: [{ productoId: leche._id, cantidad: 5, motivo: 'Vencida', fotoId: subidoFoto.data._id }],
   });
@@ -236,6 +247,8 @@ async function main() {
   check('Alertas del tablero y campaña de acopio con su meta', Array.isArray(alertas.alertas) && alertas.campanas?.[0]?.metaKg === 2000, alertas);
   const tend = (await llamar('GET', '/informes/tendencia', admin)).data;
   check('Tendencia de 6 meses con los kg del mes actual', tend.length === 6 && tend[5].kgRecibidos >= 70, tend);
+  const delDia = (await llamar('GET', `/informes/entregas?desde=${hoy}&hasta=${hoy}`, admin)).data;
+  check('Las entregas de hoy (hora de Bolivia) salen en el informe del día', delDia.totales?.entregas >= 2, delDia.totales);
   const ordenados = (await llamar('GET', '/productos?orden=nombre&dir=asc&limit=3', admin)).data.data.map((x: any) => x.nombre);
   check('Las listas se pueden ordenar por un campo', ordenados.join() === [...ordenados].sort((a, b) => a.localeCompare(b)).join() && ordenados[0] === 'Aceite vegetal', ordenados);
   check('Fecha inválida en un informe → 400', (await llamar('GET', '/informes/donaciones?desde=hola', admin)).status === 400);
@@ -258,6 +271,12 @@ async function main() {
   check('Un donante no entra al portal de organizaciones (403)', (await llamar('GET', '/mi/organizacion/resumen', donanteUser)).status === 403);
   const solAjena = (await llamar('GET', '/solicitudes?limit=50', coord)).data.data.find((x: any) => x.emergenciaId);
   check('Una organización no puede ver la solicitud de otro (403)', (await llamar('GET', `/solicitudes/${solAjena._id}`, orgUser)).status === 403);
+
+  console.log('\nDesactivar sin romper la trazabilidad');
+  check('No se desactiva un lote con stock', (await llamar('PATCH', `/lotes/${rec1.data.lotes[1]._id}/desactivar`, admin)).status === 400);
+  check('No se desactiva una donación que ya generó lotes', (await llamar('PATCH', `/donaciones/${don1.data._id}/desactivar`, admin)).status === 400);
+  check('No se desactiva un producto con lotes con stock', (await llamar('PATCH', `/productos/${leche._id}/desactivar`, admin)).status === 400);
+  check('No se desactiva una ubicación con lotes con stock', (await llamar('PATCH', `/ubicaciones/${camara._id}/desactivar`, admin)).status === 400);
 
   console.log('\nNormas de inocuidad');
   const lecheAmbiente = await llamar('POST', '/lotes', admin, { origen: { tipo: 'donacion', id: don1.data._id }, productoId: leche._id, ubicacionId: central._id, cantidad: 5 });

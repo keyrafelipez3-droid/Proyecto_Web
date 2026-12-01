@@ -14,6 +14,7 @@ export default function LotesPage() {
       endpoint="/lotes"
       singular="lote"
       puedeCrear={false}
+      puedeDesactivar={(r) => !(r.disponible > 0)}
       columnas={[
         { clave: 'codigo', titulo: 'Código', render: (r) => <Link className="nowrap enlace-fuerte" href={`/lotes/${r._id}`}>{r.codigo}</Link> },
         { clave: 'productoId', titulo: 'Producto', render: (r) => ref(r.productoId) },

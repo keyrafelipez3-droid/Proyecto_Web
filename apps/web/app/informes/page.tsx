@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, API_URL, Pagina, sesion } from '@/lib/api';
-import { fecha, num } from '@/lib/formato';
+import { etiqueta, fecha, fechaHora, num } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
+import { GraficoBarras } from '@/components/graficos/GraficoBarras';
 
 interface Columna {
   clave: string;
@@ -26,6 +27,11 @@ const TIPOS = [
   { id: 'kardex', texto: 'Kardex por producto', fechas: true, roles: ['administrador', 'coordinador', 'voluntario'] },
   { id: 'inventario', texto: 'Inventario actual', fechas: false, roles: ['administrador', 'coordinador', 'voluntario'] },
 ] as const;
+
+const GRAFICOS: Record<string, { titulo: string; etiqueta: string; valor: string; unidad: string; color: 'rojo' | 'verde' }> = {
+  donaciones: { titulo: 'Kg recibidos por donante', etiqueta: 'donante', valor: 'kg', unidad: 'kg', color: 'rojo' },
+  entregas: { titulo: 'Personas beneficiadas por beneficiario', etiqueta: 'beneficiario', valor: 'personas', unidad: 'personas', color: 'verde' },
+};
 
 const primerDiaMes = () => {
   const d = new Date();
@@ -95,11 +101,14 @@ export default function InformesPage() {
     URL.revokeObjectURL(url);
   };
 
+  const grafico = GRAFICOS[tipo];
+
   const valor = (f: Record<string, unknown>, c: Columna) => {
     const v = f[c.clave];
     if (c.fecha) return fecha(v);
-    if (c.fechaHora) return v ? new Date(String(v)).toLocaleString('es-BO') : '—';
+    if (c.fechaHora) return fechaHora(v);
     if (c.numero) return num(v);
+    if (c.clave === 'tipo' || c.clave === 'estado') return etiqueta(v);
     return v === null || v === undefined || v === '' ? '—' : String(v);
   };
 
@@ -127,7 +136,11 @@ export default function InformesPage() {
             role="tab"
             aria-selected={t.id === tipo}
             className={`pestana ${t.id === tipo ? 'activa' : ''}`}
-            onClick={() => setTipo(t.id)}
+            onClick={() => {
+              if (t.id === tipo) return;
+              setInforme(null);
+              setTipo(t.id);
+            }}
           >
             {t.texto}
           </button>
@@ -162,6 +175,21 @@ export default function InformesPage() {
       </div>
       {errorFechas ? <div className="error">{errorFechas}</div> : null}
       {error ? <div className="error">{error}</div> : null}
+
+      {informe && grafico && informe.filas.some((f) => Number(f[grafico.valor] ?? 0) > 0) ? (
+        <GraficoBarras
+          horizontal
+          titulo={grafico.titulo}
+          resumen={informe.filas.length > 8 ? `Los 8 con más ${grafico.unidad}` : undefined}
+          color={grafico.color}
+          unidad={grafico.unidad}
+          datos={[...informe.filas]
+            .sort((a, b) => Number(b[grafico.valor] ?? 0) - Number(a[grafico.valor] ?? 0))
+            .filter((f) => Number(f[grafico.valor] ?? 0) > 0)
+            .slice(0, 8)
+            .map((f) => ({ etiqueta: String(f[grafico.etiqueta] ?? '—'), valor: Number(f[grafico.valor] ?? 0) }))}
+        />
+      ) : null}
 
       {informe ? (
         <section className="panel informe">

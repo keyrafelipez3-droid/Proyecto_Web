@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
+import { inicioDeHoy } from '../common/fechas';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -43,7 +44,7 @@ export class PortalService {
         { $group: { _id: null, cantidad: { $sum: '$items.cantidad' }, entregas: { $addToSet: '$_id' }, organizaciones: { $addToSet: '$solicitudId' } } },
       ])
       .toArray();
-    const convenios = await this.col('convenios').countDocuments({ donanteId: d._id, estado: 'vigente', activo: true });
+    const convenios = await this.col('convenios').countDocuments({ donanteId: d._id, estado: 'vigente', activo: true, 'vigencia.hasta': { $gte: inicioDeHoy() } });
     return {
       donante: { nombre: d.nombre, tipo: d.tipo },
       donaciones: donaciones.length,

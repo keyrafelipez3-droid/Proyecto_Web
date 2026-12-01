@@ -111,6 +111,11 @@ export function RecibirScreen({
       setError('Agrega al menos un producto recibido o rechazado');
       return;
     }
+    const pesoNum = Number(peso.replace(',', '.'));
+    if (lotesValidos.length > 0 && !(pesoNum > 0)) {
+      setError('Escribe el peso total recibido en kg');
+      return;
+    }
     if (fotos.some((f) => f.subiendo)) {
       setError('Espera a que terminen de subir las fotos');
       return;
@@ -120,7 +125,7 @@ export function RecibirScreen({
       const r = await api<{ lotes: { codigo: string }[] }>(`/donaciones/${donacionId}/recibir`, {
         method: 'POST',
         body: {
-          pesoKg: peso ? Number(peso) : undefined,
+          pesoKg: peso ? pesoNum : undefined,
           lotes: lotesValidos.map((l) => ({
             productoId: l.productoId,
             cantidad: Number(l.cantidad),

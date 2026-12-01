@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Aporte } from './schemas/aporte.schema';
+import { UpdateAporteDto } from './dto/update-aporte.dto';
 
 @Injectable()
 export class AportesService extends BaseCrudService<Aporte> {
@@ -22,6 +23,29 @@ export class AportesService extends BaseCrudService<Aporte> {
     @InjectConnection() private readonly connection: Connection,
   ) {
     super(model, bitacora);
+  }
+
+  private async comprobarSaldo(id: string, montoNuevo: number) {
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new NotFoundException(`No existe el aporte ${id}`);
+    if (!actual.activo) return;
+    const { saldo } = await this.saldo();
+    const resultante = Math.round((saldo - actual.monto + montoNuevo) * 100) / 100;
+    if (resultante < 0) {
+      throw new BadRequestException(
+        `No se puede: el saldo quedaría en Bs ${resultante.toFixed(2)} porque ese dinero ya se usó en compras`,
+      );
+    }
+  }
+
+  async editar(id: string, dto: UpdateAporteDto, usuarioId?: string): Promise<Aporte> {
+    if (dto.monto !== undefined) await this.comprobarSaldo(id, dto.monto);
+    return super.editar(id, dto, usuarioId);
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Aporte> {
+    await this.comprobarSaldo(id, 0);
+    return super.desactivar(id, usuarioId);
   }
 
   async saldo(session?: ClientSession) {

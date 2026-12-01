@@ -12,8 +12,19 @@ export function escribir(obj: Record<string, unknown>, ruta: string, valor: unkn
   actual[partes[partes.length - 1]] = valor;
 }
 
-export const fecha = (v: unknown) =>
-  v ? new Date(String(v)).toLocaleDateString('es-BO', { timeZone: 'UTC' }) : '—';
+const zonaDe = (d: Date) => (d.getTime() % 86400000 === 0 ? 'UTC' : 'America/La_Paz');
+
+export const fecha = (v: unknown) => {
+  if (!v) return '—';
+  const d = new Date(String(v));
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-BO', { timeZone: zonaDe(d) });
+};
+
+export const fechaHora = (v: unknown) => {
+  if (!v) return '—';
+  const d = new Date(String(v));
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('es-BO', { timeZone: 'America/La_Paz', dateStyle: 'short', timeStyle: 'short' });
+};
 
 export const bs = (v: unknown) =>
   `Bs ${Number(v ?? 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

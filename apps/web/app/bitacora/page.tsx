@@ -1,7 +1,7 @@
 'use client';
 
 import { CrudPage } from '@/components/ui/CrudPage';
-import { etiqueta, ref } from '@/lib/formato';
+import { etiqueta, fechaHora, ref } from '@/lib/formato';
 
 export default function BitacoraPage() {
   return (
@@ -15,7 +15,7 @@ export default function BitacoraPage() {
       puedeDesactivar={false}
       filtro={{ clave: 'accion', opciones: ['crear', 'editar', 'desactivar', 'login'] }}
       columnas={[
-        { clave: 'fecha', titulo: 'Fecha', render: (r) => new Date(r.fecha).toLocaleString('es-BO') },
+        { clave: 'fecha', titulo: 'Fecha', render: (r) => fechaHora(r.fecha) },
         { clave: 'usuarioId', titulo: 'Usuario', render: (r) => ref(r.usuarioId) },
         { clave: 'accion', titulo: 'Acción', render: (r) => etiqueta(r.accion) },
         { clave: 'tabla', titulo: 'Tabla' },

@@ -9,6 +9,7 @@ import { Movimiento } from '../movimientos/schemas/movimiento.schema';
 import { Solicitud } from '../solicitudes/schemas/solicitud.schema';
 import { Entrega } from './schemas/entrega.schema';
 import { CreateEntregaDto } from './dto/create-entrega.dto';
+import { hoyCompacto, inicioDeHoy } from '../common/fechas';
 
 const redondo = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -45,8 +46,7 @@ export class EntregasService extends BaseCrudService<Entrega> {
   }
 
   private async siguienteCodigo(session?: ClientSession) {
-    const h = new Date();
-    const prefijo = `E-${h.getFullYear()}${String(h.getMonth() + 1).padStart(2, '0')}${String(h.getDate()).padStart(2, '0')}-`;
+    const prefijo = `E-${hoyCompacto()}-`;
     const ultimo = await this.model
       .findOne({ codigo: { $regex: `^${prefijo}` } })
       .sort({ codigo: -1 })
@@ -75,8 +75,7 @@ export class EntregasService extends BaseCrudService<Entrega> {
           : [...pendiente.entries()].filter(([, c]) => c > 0).map(([productoId, cantidad]) => ({ productoId, cantidad, loteId: undefined }));
       if (pedido.length === 0) throw new BadRequestException('La solicitud ya fue entregada por completo');
 
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
+      const hoy = inicioDeHoy();
       const codigo = await this.siguienteCodigo(session);
       const items: { loteId: Types.ObjectId; productoId: Types.ObjectId; cantidad: number; movimientoId: Types.ObjectId }[] = [];
       const faltantes: string[] = [];

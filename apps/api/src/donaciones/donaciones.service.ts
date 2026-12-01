@@ -8,6 +8,7 @@ import { LotesService } from '../lotes/lotes.service';
 import { Lote } from '../lotes/schemas/lote.schema';
 import { Donacion } from './schemas/donacion.schema';
 import { CreateDonacionDto, RecibirDonacionDto } from './dto/create-donacion.dto';
+import { UpdateDonacionDto } from './dto/update-donacion.dto';
 
 @Injectable()
 export class DonacionesService extends BaseCrudService<Donacion> {
@@ -34,8 +35,25 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     super(model, bitacora);
   }
 
+  private validarEstado(estado?: string) {
+    if (estado === 'recibida' || estado === 'rechazada') {
+      throw new BadRequestException('Una donación solo pasa a recibida o rechazada con la recepción (botón Recibir)');
+    }
+  }
+
   async crear(dto: CreateDonacionDto, usuarioId?: string): Promise<Donacion> {
+    this.validarEstado(dto.estado);
     return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
+  }
+
+  async editar(id: string, dto: UpdateDonacionDto, usuarioId?: string): Promise<Donacion> {
+    this.validarEstado(dto.estado);
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new NotFoundException(`No existe la donación ${id}`);
+    if (actual.estado === 'recibida' || actual.estado === 'rechazada') {
+      throw new BadRequestException(`La donación ya está ${actual.estado} y no se puede editar`);
+    }
+    return super.editar(id, dto, usuarioId);
   }
 
   async recibir(id: string, dto: RecibirDonacionDto, usuarioId: string) {
@@ -47,6 +65,9 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       }
       if (dto.lotes.length === 0 && (dto.rechazos?.length ?? 0) === 0) {
         throw new BadRequestException('Indica al menos un lote recibido o un producto rechazado');
+      }
+      if (dto.lotes.length > 0 && !(dto.pesoKg && dto.pesoKg > 0)) {
+        throw new BadRequestException('Indica el peso total recibido (kg)');
       }
       const lotes: Lote[] = [];
       for (const l of dto.lotes) {
@@ -82,5 +103,14 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       .find({ 'origen.tipo': 'donacion', 'origen.id': new Types.ObjectId(id) })
       .populate('productoId', 'nombre unidad')
       .lean();
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Donacion> {
+    await this.impedirSi(
+      'donaciones',
+      { _id: new Types.ObjectId(id), estado: 'recibida' },
+      'Esta donación ya generó lotes y no se puede desactivar: si hubo un error, corrige los lotes con un ajuste',
+    );
+    return super.desactivar(id, usuarioId);
   }
 }

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
 import { BitacoraService } from '../../bitacora/bitacora.service';
 import { ListarQueryDto, Pagina } from '../dto/listar-query.dto';
@@ -83,6 +83,11 @@ export abstract class BaseCrudService<T> {
     if (!doc) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
     await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id);
     return doc as T;
+  }
+
+  protected async impedirSi(coleccion: string, filtro: Record<string, unknown>, mensaje: string) {
+    const n = await this.model.db.collection(coleccion).countDocuments(filtro);
+    if (n > 0) throw new BadRequestException(mensaje.replace('{n}', String(n)));
   }
 
   async desactivar(id: string, usuarioId?: string): Promise<T> {

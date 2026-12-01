@@ -20,7 +20,7 @@ export class RechazoDto {
 
   @ApiProperty({ example: 5 })
   @IsNumber()
-  @Min(0)
+  @Min(0.01, { message: 'La cantidad rechazada debe ser mayor a cero' })
   cantidad: number;
 
   @ApiProperty({ example: 'Envase dañado' })

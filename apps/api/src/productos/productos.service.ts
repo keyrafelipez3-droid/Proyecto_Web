@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Producto } from './schemas/producto.schema';
@@ -15,5 +15,14 @@ export class ProductosService extends BaseCrudService<Producto> {
 
   constructor(@InjectModel(Producto.name) model: Model<Producto>, bitacora: BitacoraService) {
     super(model, bitacora);
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Producto> {
+    await this.impedirSi(
+      'lotes',
+      { productoId: new Types.ObjectId(id), activo: true, disponible: { $gt: 0 } },
+      'Este producto tiene {n} lote(s) con stock: entrégalos o regístralos como merma antes de desactivarlo',
+    );
+    return super.desactivar(id, usuarioId);
   }
 }
