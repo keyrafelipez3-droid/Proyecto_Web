@@ -93,7 +93,7 @@ export class LotesService extends BaseCrudService<Lote> {
             tipo: 'entrada',
             cantidad: dto.cantidad,
             responsableId: usuarioId ? new Types.ObjectId(usuarioId) : undefined,
-            motivo: `Ingreso por ${dto.origen.tipo}`,
+            motivo: dto.origen.tipo === 'donacion' ? 'Ingreso por donación' : 'Ingreso por compra',
             fecha: new Date(),
           },
         ],
@@ -155,5 +155,88 @@ export class LotesService extends BaseCrudService<Lote> {
       .sort({ vencimiento: 1 })
       .populate(this.populate)
       .lean();
+  }
+
+  async historia(id: string) {
+    const lote = (await this.buscarPorId(id)) as Lote & { _id: Types.ObjectId; createdAt?: Date };
+    const db = this.connection;
+    let origen: Record<string, unknown> | null = null;
+    if (lote.origen?.tipo === 'donacion') {
+      const [d] = await db
+        .collection('donaciones')
+        .aggregate([
+          { $match: { _id: lote.origen.id } },
+          { $lookup: { from: 'donantes', localField: 'donanteId', foreignField: '_id', as: 'donante' } },
+          { $lookup: { from: 'usuarios', localField: 'voluntarioId', foreignField: '_id', as: 'voluntario' } },
+          {
+            $project: {
+              fecha: 1,
+              punto: 1,
+              pesoKg: 1,
+              estado: 1,
+              donante: { $arrayElemAt: ['$donante.nombre', 0] },
+              tipoDonante: { $arrayElemAt: ['$donante.tipo', 0] },
+              recibio: { $arrayElemAt: ['$voluntario.nombre', 0] },
+            },
+          },
+        ])
+        .toArray();
+      origen = d ? { tipo: 'donacion', ...d } : null;
+    } else if (lote.origen?.tipo === 'compra') {
+      const [c] = await db
+        .collection('compras')
+        .aggregate([
+          { $match: { _id: lote.origen.id } },
+          { $lookup: { from: 'proveedores', localField: 'proveedorId', foreignField: '_id', as: 'proveedor' } },
+          { $project: { fecha: 1, total: 1, proveedor: { $arrayElemAt: ['$proveedor.nombre', 0] } } },
+        ])
+        .toArray();
+      origen = c ? { tipo: 'compra', ...c } : null;
+    }
+    const movimientos = await this.movimientos
+      .find({ loteId: lote._id })
+      .sort({ fecha: 1 })
+      .populate([
+        { path: 'responsableId', select: 'nombre' },
+        { path: 'ubicacionOrigenId', select: 'nombre' },
+        { path: 'ubicacionDestinoId', select: 'nombre' },
+      ])
+      .lean();
+    const entregas = await db
+      .collection('entregas')
+      .aggregate([
+        { $match: { activo: true, 'items.loteId': lote._id } },
+        { $lookup: { from: 'solicitudes', localField: 'solicitudId', foreignField: '_id', as: 's' } },
+        { $lookup: { from: 'organizaciones', localField: 's.organizacionId', foreignField: '_id', as: 'o' } },
+        { $lookup: { from: 'emergencias', localField: 's.emergenciaId', foreignField: '_id', as: 'e' } },
+        {
+          $project: {
+            codigo: 1,
+            fecha: 1,
+            personas: 1,
+            organizacion: { $arrayElemAt: ['$o.nombre', 0] },
+            emergencia: { $concat: [{ $ifNull: [{ $arrayElemAt: ['$e.tipo', 0] }, ''] }, ' · ', { $ifNull: [{ $arrayElemAt: ['$e.zona', 0] }, ''] }] },
+            cantidad: {
+              $sum: {
+                $map: {
+                  input: { $filter: { input: '$items', cond: { $eq: ['$$this.loteId', lote._id] } } },
+                  in: '$$this.cantidad',
+                },
+              },
+            },
+          },
+        },
+        { $sort: { fecha: 1 } },
+      ])
+      .toArray();
+    const verificacion = await this.verificar(id);
+    return {
+      lote,
+      origen,
+      movimientos,
+      entregas: entregas.map((e) => ({ ...e, beneficiario: e.organizacion ?? `Emergencia: ${e.emergencia}` })),
+      cuadra: verificacion.cuadra,
+      sumaMovimientos: verificacion.sumaMovimientos,
+    };
   }
 }

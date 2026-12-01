@@ -168,6 +168,8 @@ async function main() {
     const v = (await llamar('GET', `/lotes/${l._id}/verificacion`, admin)).data;
     check(`Lote ${v.codigo}: disponible (${v.disponible}) cuadra con sus movimientos`, v.cuadra === true, v);
   }
+  const hist = (await llamar('GET', `/lotes/${loteArroz._id}/historia`, admin)).data;
+  check('Historia del lote: origen, movimientos y verificación', hist.origen?.tipo === 'donacion' && hist.origen.donante && hist.movimientos.length >= 3 && hist.cuadra === true, { origen: hist.origen, movs: hist.movimientos?.length });
   check('Movimientos no tienen PATCH', (await llamar('PATCH', `/movimientos/${merma.data.movimiento._id}`, admin, {})).status === 404);
   const stock = (await llamar('GET', '/lotes/stock', admin)).data;
   const stockArroz = stock.find((x: any) => x.nombre === 'Arroz');

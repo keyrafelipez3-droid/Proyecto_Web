@@ -1484,3 +1484,117 @@ fieldset.campo {
   align-items: center;
   gap: 6px;
 }
+
+.volver {
+  margin-bottom: 10px;
+}
+.sobretitulo {
+  margin: 0 0 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primario);
+}
+.enlace-fuerte {
+  font-weight: 600;
+}
+.sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.sello-ok {
+  background: var(--exito-claro);
+  color: var(--exito-oscuro);
+}
+.sello-error {
+  background: var(--peligro-claro);
+  color: var(--peligro);
+}
+.avance-lote {
+  margin: -4px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.avance-barra {
+  height: 10px;
+  border-radius: 999px;
+  background: #ece9e3;
+  overflow: hidden;
+}
+.avance-barra span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--exito), var(--primario));
+  border-radius: 999px;
+}
+.linea-tiempo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.linea-tiempo::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--borde);
+}
+.hito {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 10px 0;
+}
+.hito > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+}
+.hito-icono {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--borde);
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+.hito-origen .hito-icono,
+.hito-entrada .hito-icono {
+  border-color: var(--exito);
+  color: var(--exito);
+  background: var(--exito-claro);
+}
+.hito-salida .hito-icono,
+.hito-merma .hito-icono {
+  border-color: var(--primario);
+  color: var(--primario);
+  background: var(--primario-claro);
+}
+.hito-traslado .hito-icono,
+.hito-ajuste .hito-icono {
+  border-color: var(--naranja);
+  color: #b36f00;
+  background: var(--naranja-claro);
+}
+.hito-entrega .hito-icono {
+  border-color: var(--primario);
+  color: #fff;
+  background: var(--primario);
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CrudPage } from '@/components/ui/CrudPage';
 import { api } from '@/lib/api';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
@@ -14,7 +15,7 @@ export default function LotesPage() {
       singular="lote"
       puedeCrear={false}
       columnas={[
-        { clave: 'codigo', titulo: 'Código', render: (r) => <span className="nowrap">{r.codigo}</span> },
+        { clave: 'codigo', titulo: 'Código', render: (r) => <Link className="nowrap enlace-fuerte" href={`/lotes/${r._id}`}>{r.codigo}</Link> },
         { clave: 'productoId', titulo: 'Producto', render: (r) => ref(r.productoId) },
         { clave: 'ubicacionId', titulo: 'Ubicación', render: (r) => ref(r.ubicacionId) },
         { clave: 'origen', titulo: 'Origen', render: (r) => etiqueta(r.origen?.tipo) },
@@ -25,6 +26,9 @@ export default function LotesPage() {
       campos={[{ clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' }]}
       acciones={(r, ctx) => (
         <>
+          <Link className="boton-texto" href={`/lotes/${r._id}`}>
+            Historia
+          </Link>
           <button
             className="boton-texto fuerte"
             onClick={() =>

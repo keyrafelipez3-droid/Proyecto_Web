@@ -22,7 +22,8 @@ cd C:\Users\LENOVO\Desktop\BAB\apps\web
 npm run dev               # http://localhost:3000
 ```
 
-- Para pruebas sin tocar la base real: `npm run start:memoria` (MongoDB en memoria con seed) y luego `npm run test:e2e` → **86 de 86** deben pasar. **No correr `test:e2e` contra Atlas**: crea datos de prueba en la base real.
+- **Antes de `test:e2e`, comprobar que el puerto 3001 lo ocupa la API en memoria y NO la conectada a Atlas** (el 30/11 una prueba se corrió por error contra Atlas y dejó datos de prueba creados después de las 01:38 UTC).
+- Para pruebas sin tocar la base real: `npm run start:memoria` (MongoDB en memoria con seed) y luego `npm run test:e2e` → **87 de 87** deben pasar. **No correr `test:e2e` contra Atlas**: crea datos de prueba en la base real.
 - El login tiene límite de 10 intentos por minuto: si una prueba da 429, esperar un minuto.
 - App móvil: `cd apps/mobile`, `npx expo start` (falta probar en un teléfono real).
 
@@ -45,8 +46,8 @@ npm run dev               # http://localhost:3000
 | # | Mejora | Estado |
 |---|---|---|
 | 1 | Íconos en el menú, botones y tarjetas (web) | hecho |
-| 2 | Página de detalle por registro, sobre todo la historia del lote (donación → movimientos → entregas) | en curso |
-| 3 | Tablero con alertas (lotes por vencer, solicitudes urgentes) y avance de campañas | pendiente |
+| 2 | Página de detalle por registro, sobre todo la historia del lote (donación → movimientos → entregas) | hecho para lotes (`/lotes/[id]`); falta detalle de donación y de solicitud |
+| 3 | Tablero con alertas (lotes por vencer, solicitudes urgentes) y avance de campañas | siguiente |
 | 4 | Formularios por pasos en recepción y entrega, con resumen antes de guardar | pendiente |
 | 5 | Tablas como tarjetas en el celular (web) | pendiente |
 | 6 | App móvil: íconos, barra inferior y aviso animado al guardar | pendiente |

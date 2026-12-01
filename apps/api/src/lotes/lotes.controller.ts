@@ -40,6 +40,13 @@ export class LotesController {
     return this.service.porVencer(Number(dias) || 30);
   }
 
+  @Get(':id/historia')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Trazabilidad completa del lote: origen, movimientos y entregas' })
+  historia(@Param('id', ParseObjectIdPipe) id: string) {
+    return this.service.historia(id);
+  }
+
   @Get(':id/verificacion')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Control de calidad: ¿disponible cuadra con la suma de movimientos?' })

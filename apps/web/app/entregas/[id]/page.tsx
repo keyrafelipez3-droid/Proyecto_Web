@@ -87,7 +87,9 @@ export default function ComprobantePage({ params }: { params: Promise<{ id: stri
               <tr key={k}>
                 <td>{k + 1}</td>
                 <td>{ref(i.productoId)}</td>
-                <td className="nowrap">{i.loteId?.codigo}</td>
+                <td className="nowrap">
+                  {i.loteId?._id ? <Link href={`/lotes/${i.loteId._id}`}>{i.loteId.codigo}</Link> : '—'}
+                </td>
                 <td>{fecha(i.loteId?.vencimiento)}</td>
                 <td className="num">
                   {num(i.cantidad)} {i.productoId?.unidad}

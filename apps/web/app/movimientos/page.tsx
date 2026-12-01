@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, num, ref } from '@/lib/formato';
 import { validarMovimiento } from '@/lib/reglas-movimiento';
@@ -18,7 +19,7 @@ export default function MovimientosPage() {
       columnas={[
         { clave: 'fecha', titulo: 'Fecha', render: (r) => new Date(r.fecha).toLocaleString('es-BO') },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => <span className={`tipo-mov tipo-${r.tipo}`}>{etiqueta(r.tipo)}</span> },
-        { clave: 'loteId', titulo: 'Lote', render: (r) => <span className="nowrap">{r.loteId?.codigo ?? '—'}</span> },
+        { clave: 'loteId', titulo: 'Lote', render: (r) => (r.loteId?._id ? <Link className="nowrap enlace-fuerte" href={`/lotes/${r.loteId._id}`}>{r.loteId.codigo}</Link> : '—') },
         { clave: 'producto', titulo: 'Producto', render: (r) => ref(r.loteId?.productoId) },
         { clave: 'cantidad', titulo: 'Cantidad', render: (r) => num(r.cantidad) },
         { clave: 'destino', titulo: 'Destino', render: (r) => ref(r.ubicacionDestinoId) },
