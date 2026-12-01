@@ -22,7 +22,7 @@ cd C:\Users\LENOVO\Desktop\BAB\apps\web
 npm run dev               # http://localhost:3000
 ```
 
-- **Antes de `test:e2e`, comprobar que el puerto 3001 lo ocupa la API en memoria y NO la conectada a Atlas** (el 30/11 una prueba se corrió por error contra Atlas y dejó datos de prueba creados después de las 01:38 UTC).
+- **Antes de `test:e2e`, comprobar que el puerto 3001 lo ocupa la API en memoria y NO la conectada a Atlas** (el 30/11 una prueba se corrió por error contra Atlas; esos datos ya se borraron).
 - Para pruebas sin tocar la base real: `npm run start:memoria` (MongoDB en memoria con seed) y luego `npm run test:e2e` → **88 de 88** deben pasar. **No correr `test:e2e` contra Atlas**: crea datos de prueba en la base real.
 - El login tiene límite de 10 intentos por minuto: si una prueba da 429, esperar un minuto.
 - App móvil: `cd apps/mobile`, `npx expo start` (falta probar en un teléfono real).
@@ -56,4 +56,4 @@ Al terminar cada mejora: compilar (`npx tsc --noEmit` en web, `npm run build` en
 
 ## Pendiente con Kiara
 
-- En Atlas quedaron datos de prueba creados por error el 30/11 desde las 01:38 UTC. Kiara decide cómo limpiarlos (desde Atlas, Browse Collections). La bitácora no se toca.
+- Hecho el 30/11: se borraron de Atlas los 33 documentos de prueba creados por error (desde las 21:38 hora Bolivia, 01:38 UTC del 1/12). Atlas quedó solo con los datos iniciales. La bitácora no se tocó.
