@@ -36,7 +36,17 @@ interface Foto {
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string; donante: string; ir: Navegar }) {
+export function RecibirScreen({
+  donacionId,
+  donante,
+  ir,
+  avisar,
+}: {
+  donacionId: string;
+  donante: string;
+  ir: Navegar;
+  avisar: (titulo: string, detalle?: string) => void;
+}) {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [frias, setFrias] = useState<Ubicacion[]>([]);
   const [peso, setPeso] = useState('');
@@ -121,7 +131,7 @@ export function RecibirScreen({ donacionId, donante, ir }: { donacionId: string;
           archivos: fotos.filter((f) => f.id).map((f) => f.id),
         },
       });
-      Alert.alert(
+      avisar(
         'Donación recibida',
         r.lotes.length ? `Lotes creados: ${r.lotes.map((l) => l.codigo).join(', ')}` : 'Todo fue rechazado: no entró nada al inventario.',
       );

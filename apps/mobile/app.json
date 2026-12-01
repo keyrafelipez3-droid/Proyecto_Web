@@ -27,7 +27,8 @@
         {
           "cameraPermission": "La app usa la cámara para fotografiar las donaciones al recibirlas."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "primaryColor": "#C02126"
   }

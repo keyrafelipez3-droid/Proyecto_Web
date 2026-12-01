@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,9 @@ import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScree
 import { RecibirScreen } from './src/screens/donaciones/RecibirScreen';
 import { StockScreen } from './src/screens/inventario/StockScreen';
 import { InicioDonante, InicioOrganizacion } from './src/screens/portal/PortalScreens';
+import { Ionicons } from '@expo/vector-icons';
+import { Aviso, MensajeAviso } from './src/componentes/Aviso';
+import { BarraInferior } from './src/componentes/BarraInferior';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -19,6 +22,9 @@ function Aplicacion() {
   const [cargando, setCargando] = useState(true);
   const [pila, setPila] = useState<Ruta[]>([{ pantalla: 'inicio' }]);
   const actual = pila[pila.length - 1];
+  const [aviso, setAviso] = useState<MensajeAviso | null>(null);
+  const avisar = useCallback((titulo: string, detalle?: string) => setAviso({ id: Date.now(), titulo, detalle }), []);
+  const cerrarAviso = useCallback(() => setAviso(null), []);
 
   useEffect(() => {
     sesion.cargar().then((u) => {
@@ -87,7 +93,7 @@ function Aplicacion() {
       pantalla = <NuevaDonacionScreen ir={ir} />;
       break;
     case 'recibir':
-      pantalla = <RecibirScreen donacionId={actual.donacionId} donante={actual.donante} ir={ir} />;
+      pantalla = <RecibirScreen donacionId={actual.donacionId} donante={actual.donante} ir={ir} avisar={avisar} />;
       break;
     case 'stock':
       pantalla = <StockScreen />;
@@ -100,7 +106,7 @@ function Aplicacion() {
       <View style={[estilos.cabecera, { paddingTop: insets.top + 10 }]}>
         {pila.length > 1 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={atras} hitSlop={12}>
-            <Text style={estilos.volver}>‹ Volver</Text>
+            <Ionicons name="chevron-back" size={26} color="#fff" />
           </Pressable>
         ) : (
           <Image source={require('./assets/marca/jucumari-icono.png')} style={{ width: 36, height: 36 }} accessibilityIgnoresInvertColors />
@@ -109,7 +115,13 @@ function Aplicacion() {
           {TITULOS[actual.pantalla]}
         </Text>
       </View>
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}>{pantalla}</View>
+      <View style={{ flex: 1 }}>{pantalla}</View>
+      {usuario.rol === 'donante' || usuario.rol === 'organizacion' ? (
+        <View style={{ height: insets.bottom }} />
+      ) : (
+        <BarraInferior actual={actual.pantalla} ir={(r) => setPila(r.pantalla === 'inicio' ? [r] : [{ pantalla: 'inicio' }, r])} abajo={insets.bottom} />
+      )}
+      <Aviso mensaje={aviso} alTerminar={cerrarAviso} />
     </View>
   );
 }

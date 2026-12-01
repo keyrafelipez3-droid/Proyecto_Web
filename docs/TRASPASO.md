@@ -50,7 +50,7 @@ npm run dev               # http://localhost:3000
 | 3 | Tablero con alertas (lotes por vencer, solicitudes urgentes) y avance de campañas | hecho |
 | 4 | Formularios por pasos en recepción y entrega, con resumen antes de guardar | hecho |
 | 5 | Tablas como tarjetas en el celular (web) | hecho |
-| 6 | App móvil: íconos, barra inferior y aviso animado al guardar | siguiente |
+| 6 | App móvil: íconos, barra inferior y aviso animado al guardar | hecho (falta probar en un teléfono real) |
 
 Al terminar cada mejora: compilar (`npx tsc --noEmit` en web, `npm run build` en api), probar en el navegador, actualizar esta tabla y hacer commit.
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api, UsuarioSesion } from '../../lib/api';
 import { Boton, colores, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
@@ -19,9 +20,9 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
   }, []);
 
   const opciones = [
-    { titulo: 'Recibir donación', detalle: 'Pesar, registrar rechazos, tomar fotos y crear lotes', destino: { pantalla: 'recepcion' } as const },
-    { titulo: 'Nueva donación', detalle: 'Registrar una donación que llega sin aviso', destino: { pantalla: 'nuevaDonacion' } as const },
-    { titulo: 'Stock', detalle: 'Cuánto hay de cada producto', destino: { pantalla: 'stock' } as const },
+    { titulo: 'Recibir donación', detalle: 'Pesar, registrar rechazos, tomar fotos y crear lotes', icono: 'download-outline' as const, destino: { pantalla: 'recepcion' } as const },
+    { titulo: 'Nueva donación', detalle: 'Registrar una donación que llega sin aviso', icono: 'add-circle-outline' as const, destino: { pantalla: 'nuevaDonacion' } as const },
+    { titulo: 'Stock', detalle: 'Cuánto hay de cada producto', icono: 'cube-outline' as const, destino: { pantalla: 'stock' } as const },
   ];
 
   return (
@@ -50,10 +51,16 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
           key={o.titulo}
           accessibilityRole="button"
           onPress={() => ir(o.destino)}
-          style={({ pressed }) => [estilos.tarjeta, { padding: 18 }, pressed && { opacity: 0.8 }]}
+          style={({ pressed }) => [estilos.tarjeta, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.8 }]}
         >
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colores.texto }}>{o.titulo}</Text>
-          <Text style={estilos.suave}>{o.detalle}</Text>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colores.primarioClaro, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={o.icono} size={26} color={colores.primario} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: colores.texto }}>{o.titulo}</Text>
+            <Text style={estilos.suave}>{o.detalle}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colores.suave} />
         </Pressable>
       ))}
       <Boton texto="Cerrar sesión" secundario onPress={salir} />
