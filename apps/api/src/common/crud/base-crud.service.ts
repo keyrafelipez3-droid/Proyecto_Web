@@ -41,6 +41,12 @@ export abstract class BaseCrudService<T> {
     return filtro as FilterQuery<T>;
   }
 
+  protected orden(query: ListarQueryDto): Record<string, 1 | -1> {
+    const campo = query.orden && /^[a-zA-Z.]+$/.test(query.orden) && this.model.schema.path(query.orden) ? query.orden : 'createdAt';
+    const dir = query.dir === 'asc' ? 1 : -1;
+    return campo === 'createdAt' ? { createdAt: dir } : { [campo]: dir, createdAt: -1 };
+  }
+
   async listar(query: ListarQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
@@ -48,7 +54,7 @@ export abstract class BaseCrudService<T> {
     const [data, total] = await Promise.all([
       this.model
         .find(filtro)
-        .sort({ createdAt: -1 })
+        .sort(this.orden(query))
         .skip((page - 1) * limit)
         .limit(limit)
         .populate(this.populate)

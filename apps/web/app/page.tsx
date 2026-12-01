@@ -37,11 +37,13 @@ function Tablero() {
   const [porVencer, setPorVencer] = useState<any[]>([]);
   const [convenios, setConvenios] = useState<any[]>([]);
   const [error, setError] = useState('');
+  const [tendencia, setTendencia] = useState<{ mes: string; kgRecibidos: number; personasBeneficiadas: number }[]>([]);
   const gestion = usuario?.rol === 'administrador' || usuario?.rol === 'coordinador';
 
   useEffect(() => {
     api<Resumen>('/informes/resumen').then(setResumen).catch((e) => setError(e.message));
     api<any[]>('/lotes/stock').then(setStock).catch(() => undefined);
+    api<typeof tendencia>('/informes/tendencia').then(setTendencia).catch(() => undefined);
     api<any[]>('/lotes/por-vencer?dias=30').then(setPorVencer).catch(() => undefined);
     if (gestion) api<any[]>('/convenios/por-vencer?dias=60').then(setConvenios).catch(() => undefined);
   }, [gestion]);
@@ -78,6 +80,8 @@ function Tablero() {
           </Link>
         ))}
       </div>
+
+      {tendencia.length > 0 ? <Tendencia datos={tendencia} /> : null}
 
       <div className="dos-columnas">
         <section className="panel">
@@ -150,5 +154,55 @@ function Tablero() {
         </section>
       </div>
     </div>
+  );
+}
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function Tendencia({ datos }: { datos: { mes: string; kgRecibidos: number; personasBeneficiadas: number }[] }) {
+  const maxKg = Math.max(1, ...datos.map((d) => d.kgRecibidos));
+  const maxPer = Math.max(1, ...datos.map((d) => d.personasBeneficiadas));
+  return (
+    <section className="panel tendencia" aria-labelledby="titulo-tendencia">
+      <h2 id="titulo-tendencia">Últimos 6 meses</h2>
+      <div className="leyenda">
+        <span className="ley-kg">Kg recibidos</span>
+        <span className="ley-per">Personas beneficiadas</span>
+      </div>
+      <table className="sr-only">
+        <caption>Kg recibidos y personas beneficiadas por mes</caption>
+        <thead>
+          <tr>
+            <th>Mes</th>
+            <th>Kg recibidos</th>
+            <th>Personas beneficiadas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {datos.map((d) => (
+            <tr key={d.mes}>
+              <td>{d.mes}</td>
+              <td>{d.kgRecibidos}</td>
+              <td>{d.personasBeneficiadas}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="barras" aria-hidden>
+        {datos.map((d) => (
+          <div key={d.mes} className="barra-mes">
+            <div className="barra-par">
+              <div className="barra kg" style={{ height: `${(d.kgRecibidos / maxKg) * 100}%` }} title={`${num(d.kgRecibidos)} kg`}>
+                {d.kgRecibidos > 0 ? <span>{num(d.kgRecibidos)}</span> : null}
+              </div>
+              <div className="barra per" style={{ height: `${(d.personasBeneficiadas / maxPer) * 100}%` }} title={`${num(d.personasBeneficiadas)} personas`}>
+                {d.personasBeneficiadas > 0 ? <span>{num(d.personasBeneficiadas)}</span> : null}
+              </div>
+            </div>
+            <span className="mes">{MESES[Number(d.mes.slice(5, 7)) - 1]}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

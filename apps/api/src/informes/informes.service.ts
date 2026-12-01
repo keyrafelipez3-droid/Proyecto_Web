@@ -213,6 +213,32 @@ export class InformesService {
     };
   }
 
+  async tendencia(meses = 6) {
+    const desde = new Date();
+    desde.setUTCDate(1);
+    desde.setUTCHours(0, 0, 0, 0);
+    desde.setUTCMonth(desde.getUTCMonth() - (meses - 1));
+    const porMes = async (coleccion: string, match: object, campo: string) => {
+      const filas = await this.col(coleccion)
+        .aggregate([
+          { $match: { ...match, fecha: { $gte: desde } } },
+          { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$fecha' } }, total: { $sum: campo } } },
+        ])
+        .toArray();
+      return new Map(filas.map((f) => [f._id as string, r2(f.total)]));
+    };
+    const kg = await porMes('donaciones', { activo: true, estado: 'recibida' }, '$pesoKg');
+    const personas = await porMes('entregas', { activo: true }, '$personas');
+    const resultado: { mes: string; kgRecibidos: number; personasBeneficiadas: number }[] = [];
+    for (let i = 0; i < meses; i++) {
+      const d = new Date(desde);
+      d.setUTCMonth(desde.getUTCMonth() + i);
+      const mes = d.toISOString().slice(0, 7);
+      resultado.push({ mes, kgRecibidos: kg.get(mes) ?? 0, personasBeneficiadas: personas.get(mes) ?? 0 });
+    }
+    return resultado;
+  }
+
   async inventario() {
     const hoy = new Date();
     const filas = await this.col('lotes')

@@ -13,6 +13,7 @@ export type Registro = Record<string, any>;
 export interface Columna {
   clave: string;
   titulo: string;
+  ordenable?: boolean;
   render?: (r: Registro) => React.ReactNode;
 }
 
@@ -71,6 +72,7 @@ export function CrudPage(props: Props) {
   const [pagina, setPagina] = useState<Pagina<Registro> | null>(null);
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [orden, setOrden] = useState<{ campo: string; dir: 'asc' | 'desc' } | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
@@ -83,6 +85,10 @@ export function CrudPage(props: Props) {
   const cargar = useCallback(async () => {
     setError('');
     const params = new URLSearchParams({ page: String(page), limit: '15' });
+    if (orden) {
+      params.set('orden', orden.campo);
+      params.set('dir', orden.dir);
+    }
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
     try {
@@ -90,7 +96,7 @@ export function CrudPage(props: Props) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [endpoint, page, q, filtro, props.filtro]);
+  }, [endpoint, page, q, filtro, props.filtro, orden]);
 
   useEffect(() => {
     const t = setTimeout(cargar, 250);
@@ -227,7 +233,25 @@ export function CrudPage(props: Props) {
           <thead>
             <tr>
               {columnas.map((c) => (
-                <th key={c.clave}>{c.titulo}</th>
+                <th key={c.clave} aria-sort={orden?.campo === c.clave ? (orden.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  {c.ordenable === false ? (
+                    c.titulo
+                  ) : (
+                    <button
+                      type="button"
+                      className="ordenar"
+                      onClick={() => {
+                        setPage(1);
+                        setOrden((o) => (o?.campo === c.clave ? { campo: c.clave, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { campo: c.clave, dir: 'asc' }));
+                      }}
+                    >
+                      {c.titulo}
+                      <span aria-hidden className="flecha">
+                        {orden?.campo === c.clave ? (orden.dir === 'asc' ? '▲' : '▼') : '↕'}
+                      </span>
+                    </button>
+                  )}
+                </th>
               ))}
               <th className="acciones-col">Acciones</th>
             </tr>

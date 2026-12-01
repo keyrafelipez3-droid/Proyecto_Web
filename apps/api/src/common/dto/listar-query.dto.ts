@@ -33,6 +33,16 @@ export class ListarQueryDto {
   @IsString()
   estado?: string;
 
+  @ApiPropertyOptional({ description: 'Campo por el que se ordena (por ejemplo nombre o fecha)' })
+  @IsOptional()
+  @IsString()
+  orden?: string;
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  dir?: 'asc' | 'desc';
+
   @ApiPropertyOptional({ description: 'Filtrar por tipo' })
   @IsOptional()
   @IsString()

@@ -59,6 +59,13 @@ export class InformesController {
     this.responder((await this.informes.kardex(q.productoId, q)) as unknown as Informe, q.formato, 'kardex', res);
   }
 
+  @Get('tendencia')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Kg recibidos y personas beneficiadas por mes (últimos 6 meses)' })
+  tendencia() {
+    return this.informes.tendencia(6);
+  }
+
   @Get('inventario')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Inventario actual por lote con estado de vencimiento (?formato=csv)' })

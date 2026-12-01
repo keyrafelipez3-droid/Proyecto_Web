@@ -230,6 +230,10 @@ async function main() {
   const textoCsv = await csv.text();
   check('Inventario se descarga en CSV para Excel', csv.headers.get('content-type')?.includes('text/csv') === true && textoCsv.includes('Producto;Categoría'), textoCsv.slice(0, 80));
   check('Un voluntario no ve el informe de donaciones (403)', (await llamar('GET', '/informes/donaciones', voluntario)).status === 403);
+  const tend = (await llamar('GET', '/informes/tendencia', admin)).data;
+  check('Tendencia de 6 meses con los kg del mes actual', tend.length === 6 && tend[5].kgRecibidos >= 70, tend);
+  const ordenados = (await llamar('GET', '/productos?orden=nombre&dir=asc&limit=3', admin)).data.data.map((x: any) => x.nombre);
+  check('Las listas se pueden ordenar por un campo', ordenados.join() === [...ordenados].sort((a, b) => a.localeCompare(b)).join() && ordenados[0] === 'Aceite vegetal', ordenados);
   check('Fecha inválida en un informe → 400', (await llamar('GET', '/informes/donaciones?desde=hola', admin)).status === 400);
 
   const resumen = (await llamar('GET', '/informes/resumen', admin)).data;

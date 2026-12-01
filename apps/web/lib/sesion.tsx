@@ -30,6 +30,27 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     setUsuario(r.usuario);
   }, []);
 
+  useEffect(() => {
+    if (!usuario) return;
+    const LIMITE = 30 * 60 * 1000;
+    const cerrarPorInactividad = () => {
+      sesion.cerrar();
+      setUsuario(null);
+      window.location.href = '/login?motivo=inactividad';
+    };
+    let temporizador = setTimeout(cerrarPorInactividad, LIMITE);
+    const reiniciar = () => {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(cerrarPorInactividad, LIMITE);
+    };
+    const eventos = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    eventos.forEach((e) => window.addEventListener(e, reiniciar, { passive: true }));
+    return () => {
+      clearTimeout(temporizador);
+      eventos.forEach((e) => window.removeEventListener(e, reiniciar));
+    };
+  }, [usuario]);
+
   const salir = useCallback(() => {
     sesion.cerrar();
     setUsuario(null);

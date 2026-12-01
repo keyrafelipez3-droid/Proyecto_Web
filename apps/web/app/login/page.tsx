@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [verClave, setVerClave] = useState(false);
   const [tocado, setTocado] = useState({ email: false, password: false });
   const [error, setError] = useState('');
+  const [inactividad] = useState(() => typeof window !== 'undefined' && window.location.search.includes('motivo=inactividad'));
   const [enviando, setEnviando] = useState(false);
 
   const errores = {
@@ -95,6 +96,11 @@ export default function LoginPage() {
             {tocado.password && errores.password ? <span className="error-campo">{errores.password}</span> : null}
           </label>
 
+          {inactividad && !error ? (
+            <div className="aviso-info" role="status">
+              Cerramos tu sesión por 30 minutos sin actividad. Vuelve a entrar.
+            </div>
+          ) : null}
           {error ? (
             <div className="error" role="alert">
               {error}
