@@ -59,6 +59,13 @@ export class InformesController {
     this.responder((await this.informes.kardex(q.productoId, q)) as unknown as Informe, q.formato, 'kardex', res);
   }
 
+  @Get('alertas')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Alertas del tablero y avance de las campañas de acopio' })
+  alertas() {
+    return this.informes.alertas();
+  }
+
   @Get('tendencia')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Kg recibidos y personas beneficiadas por mes (últimos 6 meses)' })

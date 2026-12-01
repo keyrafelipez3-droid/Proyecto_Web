@@ -10,6 +10,7 @@ import { HandCoins, LucideIcon, Scale, Users } from 'lucide-react';
 
 import { TableroDonante } from '@/components/portal/TableroDonante';
 import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
+import { AlertasYCampanas } from '@/components/tablero/AlertasYCampanas';
 
 const ICONOS_TARJETA: Record<string, LucideIcon> = {
   'Kg recibidos': Scale,
@@ -81,6 +82,7 @@ function Tablero() {
         </div>
       </header>
       {error ? <div className="error">{error}</div> : null}
+      <AlertasYCampanas />
       <div className="tarjetas">
         {tarjetas.map((c) => {
           const Icono = ICONOS_TARJETA[c.t] ?? iconoDeRuta(c.href);

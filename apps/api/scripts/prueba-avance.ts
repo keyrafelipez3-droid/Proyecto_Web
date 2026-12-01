@@ -232,6 +232,8 @@ async function main() {
   const textoCsv = await csv.text();
   check('Inventario se descarga en CSV para Excel', csv.headers.get('content-type')?.includes('text/csv') === true && textoCsv.includes('Producto;Categoría'), textoCsv.slice(0, 80));
   check('Un voluntario no ve el informe de donaciones (403)', (await llamar('GET', '/informes/donaciones', voluntario)).status === 403);
+  const alertas = (await llamar('GET', '/informes/alertas', admin)).data;
+  check('Alertas del tablero y campaña de acopio con su meta', Array.isArray(alertas.alertas) && alertas.campanas?.[0]?.metaKg === 2000, alertas);
   const tend = (await llamar('GET', '/informes/tendencia', admin)).data;
   check('Tendencia de 6 meses con los kg del mes actual', tend.length === 6 && tend[5].kgRecibidos >= 70, tend);
   const ordenados = (await llamar('GET', '/productos?orden=nombre&dir=asc&limit=3', admin)).data.data.map((x: any) => x.nombre);

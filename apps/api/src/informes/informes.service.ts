@@ -213,6 +213,52 @@ export class InformesService {
     };
   }
 
+  async alertas() {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const enSiete = new Date(hoy.getTime() + 7 * 86400000);
+    const enTreinta = new Date(hoy.getTime() + 30 * 86400000);
+    const [vencidos, porVencer, urgentes, convenios] = await Promise.all([
+      this.col('lotes').countDocuments({ activo: true, disponible: { $gt: 0 }, vencimiento: { $lt: hoy } }),
+      this.col('lotes').countDocuments({ activo: true, disponible: { $gt: 0 }, vencimiento: { $gte: hoy, $lte: enSiete } }),
+      this.col('solicitudes').countDocuments({ prioridad: { $in: ['urgente', 'alta'] }, estado: { $in: ['pendiente', 'aprobada', 'parcial'] } }),
+      this.col('convenios').countDocuments({ activo: true, estado: 'vigente', 'vigencia.hasta': { $gte: hoy, $lte: enTreinta } }),
+    ]);
+    const pendientes = await this.col('solicitudes').countDocuments({ estado: 'pendiente' });
+    const alertas = [
+      vencidos && { nivel: 'peligro', texto: `${vencidos} lote(s) vencido(s) con stock: regístralos como merma`, enlace: '/informes' },
+      porVencer && { nivel: 'atencion', texto: `${porVencer} lote(s) vencen en los próximos 7 días: entrégalos primero`, enlace: '/lotes' },
+      urgentes && { nivel: 'peligro', texto: `${urgentes} solicitud(es) urgentes o de prioridad alta sin completar`, enlace: '/solicitudes' },
+      pendientes && { nivel: 'info', texto: `${pendientes} solicitud(es) esperan aprobación`, enlace: '/solicitudes' },
+      convenios && { nivel: 'atencion', texto: `${convenios} convenio(s) vencen en 30 días: renuévalos`, enlace: '/convenios' },
+    ].filter(Boolean);
+    const acopios = await this.col('ubicaciones')
+      .find({ tipo: 'acopio', activo: true, 'campana.nombre': { $exists: true } })
+      .toArray();
+    const campanas: Record<string, unknown>[] = [];
+    for (const u of acopios) {
+      const [r] = await this.col('donaciones')
+        .aggregate([
+          { $match: { activo: true, estado: 'recibida', $or: [{ campanaId: u._id }, { ubicacionId: u._id }] } },
+          { $group: { _id: null, kg: { $sum: '$pesoKg' }, n: { $sum: 1 } } },
+        ])
+        .toArray();
+      const fin = u.campana.fechaFin ? new Date(u.campana.fechaFin) : null;
+      campanas.push({
+        _id: u._id,
+        nombre: u.campana.nombre,
+        lugar: u.nombre,
+        metaKg: u.campana.metaKg ?? 0,
+        kgRecibidos: r2(r?.kg ?? 0),
+        donaciones: r?.n ?? 0,
+        fechaInicio: u.campana.fechaInicio ?? null,
+        fechaFin: fin,
+        diasRestantes: fin ? Math.ceil((fin.getTime() - hoy.getTime()) / 86400000) : null,
+      });
+    }
+    return { alertas, campanas };
+  }
+
   async tendencia(meses = 6) {
     const desde = new Date();
     desde.setUTCDate(1);
