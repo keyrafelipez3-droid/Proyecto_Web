@@ -11,6 +11,14 @@ import { RecepcionScreen } from './src/screens/donaciones/RecepcionScreen';
 import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScreen';
 import { RecibirScreen } from './src/screens/donaciones/RecibirScreen';
 import { StockScreen } from './src/screens/inventario/StockScreen';
+import { LotesScreen } from './src/screens/inventario/LotesScreen';
+import { LoteDetalleScreen } from './src/screens/inventario/LoteDetalleScreen';
+import { MovimientoScreen } from './src/screens/inventario/MovimientoScreen';
+import { SolicitudesScreen } from './src/screens/solicitudes/SolicitudesScreen';
+import { SolicitudDetalleScreen } from './src/screens/solicitudes/SolicitudDetalleScreen';
+import { EntregarScreen } from './src/screens/solicitudes/EntregarScreen';
+import { EntregasScreen } from './src/screens/solicitudes/EntregasScreen';
+import { NuevaSolicitudScreen } from './src/screens/solicitudes/NuevaSolicitudScreen';
 import { InicioDonante, InicioOrganizacion } from './src/screens/portal/PortalScreens';
 import { Ionicons } from '@expo/vector-icons';
 import { Aviso, MensajeAviso } from './src/componentes/Aviso';
@@ -81,7 +89,7 @@ function Aplicacion() {
         usuario.rol === 'donante' ? (
           <InicioDonante usuario={usuario} salir={salir} />
         ) : usuario.rol === 'organizacion' ? (
-          <InicioOrganizacion salir={salir} />
+          <InicioOrganizacion salir={salir} ir={ir} />
         ) : (
           <InicioScreen usuario={usuario} ir={ir} salir={salir} />
         );
@@ -97,6 +105,30 @@ function Aplicacion() {
       break;
     case 'stock':
       pantalla = <StockScreen />;
+      break;
+    case 'lotes':
+      pantalla = <LotesScreen ir={ir} />;
+      break;
+    case 'lote':
+      pantalla = <LoteDetalleScreen key={actual.loteId} loteId={actual.loteId} rol={usuario.rol} ir={ir} />;
+      break;
+    case 'movimiento':
+      pantalla = <MovimientoScreen loteId={actual.loteId} codigo={actual.codigo} ir={ir} avisar={avisar} />;
+      break;
+    case 'solicitudes':
+      pantalla = <SolicitudesScreen ir={ir} />;
+      break;
+    case 'solicitud':
+      pantalla = <SolicitudDetalleScreen key={actual.solicitudId} solicitudId={actual.solicitudId} rol={usuario.rol} ir={ir} avisar={avisar} />;
+      break;
+    case 'entregar':
+      pantalla = <EntregarScreen solicitudId={actual.solicitudId} ir={ir} avisar={avisar} />;
+      break;
+    case 'entregas':
+      pantalla = <EntregasScreen />;
+      break;
+    case 'nuevaSolicitud':
+      pantalla = <NuevaSolicitudScreen ir={ir} avisar={avisar} />;
       break;
   }
 

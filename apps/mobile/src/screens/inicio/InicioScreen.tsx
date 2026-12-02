@@ -1,63 +1,154 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { api, UsuarioSesion } from '../../lib/api';
-import { Boton, colores, Error, estilos } from '../../ui';
-import type { Navegar } from '../../navegacion';
+import { UsuarioSesion } from '../../lib/api';
+import { usarCarga } from '../../lib/usarCarga';
+import { Barra, Boton, colores, Error, estilos } from '../../ui';
+import type { Navegar, Ruta } from '../../navegacion';
 
 interface Resumen {
   donaciones: number;
   kgRecibidos: number;
   lotesActivos: number;
+  personasBeneficiadas: number;
+  solicitudesPendientes: number;
+  entregas: number;
+}
+
+interface Alerta {
+  nivel: 'peligro' | 'atencion' | 'info';
+  texto: string;
+  enlace?: string;
+}
+
+interface Campana {
+  _id: string;
+  nombre: string;
+  lugar: string;
+  metaKg: number;
+  kgRecibidos: number;
+  diasRestantes: number;
+}
+
+const NIVEL: Record<Alerta['nivel'], { color: string; fondo: string; icono: keyof typeof Ionicons.glyphMap }> = {
+  peligro: { color: colores.peligro, fondo: colores.peligroClaro, icono: 'alert-circle' },
+  atencion: { color: '#9a5b00', fondo: '#fff4e0', icono: 'warning' },
+  info: { color: '#2563a8', fondo: '#e8f0fb', icono: 'information-circle' },
+};
+
+const ROL: Record<string, string> = {
+  administrador: 'Administrador',
+  coordinador: 'Coordinador',
+  voluntario: 'Voluntario',
+};
+
+type Opcion = { titulo: string; detalle: string; icono: keyof typeof Ionicons.glyphMap; destino: Ruta };
+
+const OPCIONES: Opcion[] = [
+  { titulo: 'Recibir donación', detalle: 'Pesar, tomar fotos y crear lotes', icono: 'download-outline', destino: { pantalla: 'recepcion' } },
+  { titulo: 'Nueva donación', detalle: 'Registrar una que llega sin aviso', icono: 'add-circle-outline', destino: { pantalla: 'nuevaDonacion' } },
+  { titulo: 'Lotes', detalle: 'Historia, vencimientos y movimientos', icono: 'layers-outline', destino: { pantalla: 'lotes' } },
+  { titulo: 'Solicitudes', detalle: 'Aprobar, rechazar y entregar pedidos', icono: 'clipboard-outline', destino: { pantalla: 'solicitudes' } },
+  { titulo: 'Entregas', detalle: 'Comprobantes y personas atendidas', icono: 'gift-outline', destino: { pantalla: 'entregas' } },
+  { titulo: 'Stock', detalle: 'Cuánto hay de cada producto', icono: 'cube-outline', destino: { pantalla: 'stock' } },
+];
+
+function destinoDe(enlace?: string): Ruta {
+  if (enlace?.startsWith('/solicitudes')) return { pantalla: 'solicitudes' };
+  if (enlace?.startsWith('/lotes')) return { pantalla: 'lotes' };
+  return { pantalla: 'inicio' };
 }
 
 export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; ir: Navegar; salir: () => void }) {
-  const [resumen, setResumen] = useState<Resumen | null>(null);
-  const [error, setError] = useState('');
+  const resumen = usarCarga<Resumen>('/informes/resumen');
+  const alertas = usarCarga<{ alertas: Alerta[]; campanas: Campana[] }>('/informes/alertas');
+  const r = resumen.datos;
 
-  useEffect(() => {
-    api<Resumen>('/informes/resumen').then(setResumen).catch((e) => setError(e.message));
-  }, []);
+  const recargar = () => {
+    resumen.cargar();
+    alertas.cargar();
+  };
 
-  const opciones = [
-    { titulo: 'Recibir donación', detalle: 'Pesar, registrar rechazos, tomar fotos y crear lotes', icono: 'download-outline' as const, destino: { pantalla: 'recepcion' } as const },
-    { titulo: 'Nueva donación', detalle: 'Registrar una donación que llega sin aviso', icono: 'add-circle-outline' as const, destino: { pantalla: 'nuevaDonacion' } as const },
-    { titulo: 'Stock', detalle: 'Cuánto hay de cada producto', icono: 'cube-outline' as const, destino: { pantalla: 'stock' } as const },
-  ];
+  const cifras = r
+    ? [
+        { v: `${r.kgRecibidos}`, t: 'kg recibidos', i: 'scale-outline' as const },
+        { v: `${r.personasBeneficiadas}`, t: 'personas atendidas', i: 'people-outline' as const },
+        { v: `${r.solicitudesPendientes}`, t: 'pedidos por atender', i: 'clipboard-outline' as const },
+        { v: `${r.lotesActivos}`, t: 'lotes con stock', i: 'layers-outline' as const },
+      ]
+    : [];
 
   return (
-    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
+    <ScrollView
+      style={estilos.pantalla}
+      contentContainerStyle={estilos.contenido}
+      refreshControl={<RefreshControl refreshing={resumen.cargando} onRefresh={recargar} />}
+    >
       <View>
         <Text style={estilos.titulo}>Hola, {usuario.nombre.split(' ')[0]}</Text>
-        <Text style={estilos.suave}>Rol: {usuario.rol}</Text>
+        <Text style={estilos.suave}>{ROL[usuario.rol] ?? usuario.rol} · desliza hacia abajo para actualizar</Text>
       </View>
-      <Error texto={error} />
-      {resumen ? (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[
-            { v: resumen.kgRecibidos, t: 'kg recibidos' },
-            { v: resumen.donaciones, t: 'donaciones' },
-            { v: resumen.lotesActivos, t: 'lotes' },
-          ].map((x) => (
-            <View key={x.t} style={[estilos.tarjeta, { flex: 1 }]}>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: colores.verde }}>{x.v}</Text>
-              <Text style={estilos.suave}>{x.t}</Text>
+      <Error texto={resumen.error} />
+
+      {cifras.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {cifras.map((c) => (
+            <View key={c.t} style={[estilos.tarjeta, { width: '48%', flexGrow: 1 }]}>
+              <Ionicons name={c.i} size={20} color={colores.primario} />
+              <Text style={{ fontSize: 24, fontWeight: '800', color: colores.texto }}>{c.v}</Text>
+              <Text style={estilos.suave}>{c.t}</Text>
             </View>
           ))}
         </View>
       ) : null}
-      {opciones.map((o) => (
+
+      {alertas.datos?.alertas.map((a) => (
+        <Pressable
+          key={a.texto}
+          accessibilityRole="button"
+          onPress={() => ir(destinoDe(a.enlace))}
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: NIVEL[a.nivel].fondo },
+            pressed && { opacity: 0.8 },
+          ]}
+        >
+          <Ionicons name={NIVEL[a.nivel].icono} size={22} color={NIVEL[a.nivel].color} />
+          <Text style={{ flex: 1, color: NIVEL[a.nivel].color, fontWeight: '600' }}>{a.texto}</Text>
+          <Ionicons name="chevron-forward" size={18} color={NIVEL[a.nivel].color} />
+        </Pressable>
+      ))}
+
+      {alertas.datos?.campanas.map((c) => (
+        <View key={c._id} style={estilos.tarjeta}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="megaphone-outline" size={20} color={colores.naranja} />
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colores.texto }}>{c.nombre}</Text>
+            <Text style={{ fontWeight: '800', color: colores.primario }}>{Math.round((c.kgRecibidos / c.metaKg) * 100)}%</Text>
+          </View>
+          <Text style={estilos.suave}>
+            {c.lugar} · faltan {c.diasRestantes} días
+          </Text>
+          <View style={{ marginVertical: 6 }}>
+            <Barra valor={c.kgRecibidos / c.metaKg} color={colores.primario} />
+          </View>
+          <Text style={estilos.suave}>
+            {c.kgRecibidos} de {c.metaKg} kg
+          </Text>
+        </View>
+      ))}
+
+      <Text style={estilos.subtitulo}>¿Qué quieres hacer?</Text>
+      {OPCIONES.map((o) => (
         <Pressable
           key={o.titulo}
           accessibilityRole="button"
           onPress={() => ir(o.destino)}
-          style={({ pressed }) => [estilos.tarjeta, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.8 }]}
+          style={({ pressed }) => [estilos.tarjeta, { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.8 }]}
         >
-          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colores.primarioClaro, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={o.icono} size={26} color={colores.primario} />
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colores.primarioClaro, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={o.icono} size={24} color={colores.primario} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: colores.texto }}>{o.titulo}</Text>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: colores.texto }}>{o.titulo}</Text>
             <Text style={estilos.suave}>{o.detalle}</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={colores.suave} />

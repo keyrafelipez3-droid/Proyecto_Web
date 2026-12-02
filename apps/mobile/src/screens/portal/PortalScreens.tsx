@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { api, UsuarioSesion } from '../../lib/api';
 import { Boton, colores, Error, estilos } from '../../ui';
+import type { Navegar } from '../../navegacion';
 
 const fecha = (v?: string) => (v ? new Date(v).toLocaleDateString('es-BO', { timeZone: 'UTC' }) : '—');
 
@@ -82,7 +83,7 @@ const ESTADOS: Record<string, string> = {
   cancelada: 'Cancelada',
 };
 
-export function InicioOrganizacion({ salir }: { salir: () => void }) {
+export function InicioOrganizacion({ salir, ir }: { salir: () => void; ir: Navegar }) {
   const resumen = usarCarga<any>('/mi/organizacion/resumen');
   const solicitudes = usarCarga<{ data: any[] }>('/solicitudes?limit=20');
   const r = resumen.datos;
@@ -101,7 +102,7 @@ export function InicioOrganizacion({ salir }: { salir: () => void }) {
         </View>
       ) : null}
       <Text style={estilos.subtitulo}>Mis solicitudes</Text>
-      <Text style={estilos.suave}>Para pedir alimentos entra a la web del Banco desde tu computadora.</Text>
+      <Boton texto="+ Pedir alimentos" onPress={() => ir({ pantalla: 'nuevaSolicitud' })} />
       {solicitudes.datos?.data.length === 0 ? <Text style={estilos.suave}>Todavía no hiciste solicitudes.</Text> : null}
       {solicitudes.datos?.data.map((s) => (
         <View key={s._id} style={estilos.tarjeta}>

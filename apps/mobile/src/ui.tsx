@@ -93,6 +93,31 @@ export function Chips<T extends { _id: string }>({
   );
 }
 
+export function Insignia({ texto, color }: { texto: string; color: string }) {
+  return (
+    <View style={{ alignSelf: 'flex-start', backgroundColor: `${color}1A`, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <Text style={{ color, fontSize: 12, fontWeight: '700' }}>{texto}</Text>
+    </View>
+  );
+}
+
+export function Barra({ valor, color = colores.verde }: { valor: number; color?: string }) {
+  const ancho = Math.max(0, Math.min(1, valor));
+  return (
+    <View style={{ height: 8, borderRadius: 999, backgroundColor: colores.borde, overflow: 'hidden' }}>
+      <View style={{ width: `${ancho * 100}%`, height: '100%', backgroundColor: color, borderRadius: 999 }} />
+    </View>
+  );
+}
+
+export function Vacio({ texto }: { texto: string }) {
+  return (
+    <View style={[estilos.tarjeta, { alignItems: 'center', paddingVertical: 24 }]}>
+      <Text style={[estilos.suave, { textAlign: 'center' }]}>{texto}</Text>
+    </View>
+  );
+}
+
 export const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { padding: 18, gap: 14, paddingBottom: 40 },
