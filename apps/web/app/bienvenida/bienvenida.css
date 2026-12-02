@@ -520,3 +520,154 @@
 .bv-resultado .bv-nota a {
   color: var(--corazon-oscuro);
 }
+
+/* Recorrido en 3D: el viaje de un alimento */
+.bv-viaje {
+  position: relative;
+  height: 520vh;
+  background: linear-gradient(#fdf6ec, #fdf1dc 60%, var(--piedra));
+  scroll-margin-top: 0;
+}
+.bv-viaje-fijo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.bv-viaje-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.bv-viaje-lienzo.lista {
+  opacity: 1;
+}
+.bv-viaje-capa {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding-top: 96px;
+  padding-bottom: 28px;
+  pointer-events: none;
+}
+.bv-viaje-capa a,
+.bv-viaje-capa button {
+  pointer-events: auto;
+}
+.bv-viaje-encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bv-viaje-encabezado .bv-h2 {
+  margin: 0;
+}
+.bv-viaje-saltar {
+  color: var(--pelaje);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.bv-viaje-tarjeta {
+  align-self: end;
+  width: min(420px, 100%);
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border-radius: var(--radio);
+  background: #fff;
+  border: 2px solid var(--pelaje);
+}
+.bv-viaje-numero {
+  color: var(--corazon-oscuro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bv-viaje-tarjeta h3 {
+  margin: 4px 0 8px;
+  font-family: var(--fuente-titulos), system-ui, sans-serif;
+  font-stretch: 85%;
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.bv-viaje-tarjeta p {
+  margin: 0;
+  color: var(--pelaje-suave);
+}
+.bv-viaje-paradas {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bv-viaje-paradas button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border: 2px solid var(--pelaje);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pelaje);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.bv-viaje-paradas button:hover {
+  background: var(--hocico);
+}
+.bv-viaje-paradas button.activa {
+  background: var(--pelaje);
+  color: #fff;
+}
+.bv-viaje-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--linea);
+}
+.bv-viaje-paradas button.activa .bv-viaje-punto {
+  background: var(--naranja-oso);
+}
+@media (max-width: 900px) {
+  .bv-viaje-capa {
+    padding-top: 84px;
+  }
+  .bv-viaje-paradas .bv-viaje-etiqueta {
+    display: none;
+  }
+  .bv-viaje-paradas button {
+    padding: 10px;
+  }
+  .bv-viaje-paradas button.activa .bv-viaje-etiqueta {
+    display: inline;
+  }
+  .bv-viaje-paradas button.activa {
+    padding-right: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .bv-viaje-tarjeta {
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .bv-viaje-tarjeta h3 {
+    font-size: 1.4rem;
+  }
+  .bv-viaje-tarjeta p {
+    font-size: 0.95rem;
+  }
+  .bv-viaje-saltar {
+    font-size: 0.9rem;
+  }
+  .bv-viaje-paradas button.activa .bv-viaje-etiqueta {
+    display: none;
+  }
+  .bv-viaje-paradas button.activa {
+    padding-right: 10px;
+  }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   animate,
   motion,
@@ -16,6 +16,7 @@ import {
 import { ArrowRight, Building2, HandHeart, PackageCheck, Scale, Truck } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import { AnimacionBanco } from '@/components/AnimacionBanco';
+import { puede3D, Viaje } from '@/components/viaje/Viaje';
 import './bienvenida.css';
 
 /*
@@ -51,7 +52,7 @@ export default function Bienvenida() {
       <main>
         <Portada />
         <Cifras />
-        <ComoFunciona />
+        <Recorrido />
         <Calculadora />
         <Cierre />
       </main>
@@ -228,6 +229,17 @@ function Contador({ hasta, sufijo }: { hasta: number; sufijo: string }) {
       </span>
     </span>
   );
+}
+
+/* ---------- Recorrido en 3D, o los pasos si el equipo no puede con él ---------- */
+function Recorrido() {
+  const reducir = useReducedMotion();
+  const [modo, setModo] = useState<'pasos' | '3d'>('pasos');
+  useEffect(() => {
+    if (!reducir && puede3D()) setModo('3d');
+  }, [reducir]);
+  const alFallar = useCallback(() => setModo('pasos'), []);
+  return modo === '3d' && !reducir ? <Viaje alFallar={alFallar} /> : <ComoFunciona />;
 }
 
 /* ---------- Cómo funciona: la línea se dibuja al bajar ---------- */
