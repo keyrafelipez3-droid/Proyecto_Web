@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "bo.org.bab.recepcion",
       "adaptiveIcon": {
         "backgroundColor": "#F39900",
         "foregroundImage": "./assets/android-icon-foreground.png",
