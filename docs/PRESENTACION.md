@@ -165,7 +165,8 @@ Están escritas a partir de lo que el sistema ya hace. **W** = web, **M** = móv
 
 | HU | Historia | Estado |
 |---|---|---|
-| HU-26 | Como **coordinador** quiero abrir el detalle de una donación y de una solicitud. | Ya existe el detalle del lote y de la entrega; faltan el de la donación y el de la solicitud |
+| HU-26 | Como **coordinador** quiero abrir el detalle de una donación y de una solicitud. | Hecha: `/donaciones/[id]` y `/solicitudes/[id]` con su recorrido |
+| — | Página pública de presentación (`/bienvenida`) con cifras reales y calculadora | Hecha |
 | — | Probar la app en un teléfono real | Se hace en la presentación |
 | — | Fotos en Cloudinary | Falta crear la cuenta; mientras tanto se guardan en `apps/api/uploads/` |
 | — | Publicar en Render y Vercel | Configuración lista (`render.yaml`, `docs/DESPLIEGUE.md`) |
