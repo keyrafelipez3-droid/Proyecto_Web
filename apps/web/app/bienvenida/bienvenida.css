@@ -511,3 +511,12 @@
     scroll-behavior: smooth;
   }
 }
+.bv-contexto {
+  font-size: 1.15rem;
+  font-weight: 600;
+  max-width: 60ch;
+  margin: 0 0 6px;
+}
+.bv-resultado .bv-nota a {
+  color: var(--corazon-oscuro);
+}

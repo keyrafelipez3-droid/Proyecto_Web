@@ -19,10 +19,15 @@ import { AnimacionBanco } from '@/components/AnimacionBanco';
 import './bienvenida.css';
 
 /*
- * Valor de referencia para la calculadora: cuánto cuesta, en promedio, un plato de comida
- * que el BAB puede completar comprando lo que falta. Cámbialo por el dato real del Banco.
+ * Valor de referencia para la calculadora. El BAB no publica un costo por plato, así que usamos
+ * el precio más bajo de un almuerzo completo en mercados y comedores populares en 2026 (Bs 15),
+ * según la prensa boliviana (Unitel y Red Uno). Si el Banco tiene su propio costo, cámbialo aquí.
  */
-const BS_POR_PLATO = 5;
+const BS_POR_PLATO = 15;
+const FUENTE_PLATO = {
+  texto: 'Unitel, 2026',
+  url: 'https://unitel.bo/noticias/economia/sube-el-precio-del-almuerzo-y-cambia-el-menu-de-comedores-populares-de-la-paz-y-el-alto-IP20854419',
+};
 /* Platos que se calculan por familia (una familia de 4, un día con 2 comidas). */
 const PLATOS_POR_FAMILIA_DIA = 8;
 
@@ -172,6 +177,10 @@ function Cifras() {
         <h2 id="impacto-titulo" className="bv-h2">
           Lo que ya movimos juntos
         </h2>
+        <p className="bv-contexto">
+          En Bolivia, el 23,1 % de la población está subalimentada (FAO, 2023), mientras alimentos en buen estado se
+          desperdician todos los días.
+        </p>
         <p className="bv-nota">
           Cifras tomadas en este momento del sistema del Banco
           {datos ? `, al ${new Date(datos.actualizado).toLocaleDateString('es-BO', { timeZone: 'America/La_Paz' })}` : ''}.
@@ -290,10 +299,10 @@ function ComoFunciona() {
 }
 
 /* ---------- Calculadora de aporte ---------- */
-const MONTOS = [50, 100, 250, 500];
+const MONTOS = [70, 150, 300, 600];
 
 function Calculadora() {
-  const [monto, setMonto] = useState(100);
+  const [monto, setMonto] = useState(150);
   const platos = Math.floor(monto / BS_POR_PLATO);
   const familias = Math.max(1, Math.round(platos / PLATOS_POR_FAMILIA_DIA));
 
@@ -305,8 +314,8 @@ function Calculadora() {
             ¿Cuánto alcanza tu aporte?
           </h2>
           <p>
-            Con el dinero que recibe, el Banco compra lo que falta para completar las entregas: aceite, leche, proteínas.
-            Elige un monto y mira una estimación.
+            Con el dinero que recibe, el Banco cubre lo que las donaciones en especie no alcanzan: transporte, bodega y
+            los alimentos que faltan. Elige un monto y mira a cuántos platos equivale.
           </p>
           <div className="bv-montos" role="group" aria-label="Montos sugeridos">
             {MONTOS.map((m) => (
@@ -327,8 +336,8 @@ function Calculadora() {
             </span>
             <input
               type="range"
-              min={20}
-              max={1000}
+              min={15}
+              max={1500}
               step={10}
               value={monto}
               onChange={(e) => setMonto(Number(e.target.value))}
@@ -345,7 +354,8 @@ function Calculadora() {
             <span>{familias === 1 ? 'familia alimentada por un día' : 'familias alimentadas por un día'}</span>
           </p>
           <p className="bv-nota">
-            Estimación con un costo de referencia de Bs {BS_POR_PLATO} por plato y una familia de 4 con 2 comidas al día.
+            Estimación: Bs {BS_POR_PLATO} por plato, el precio más bajo de un almuerzo completo en mercados y comedores
+            populares (<a href={FUENTE_PLATO.url}>{FUENTE_PLATO.texto}</a>), y una familia de 4 con 2 comidas al día.
           </p>
           <Link href="/registro" className="bv-boton">
             Quiero aportar
@@ -424,7 +434,7 @@ function Pie() {
   return (
     <footer className="bv-pie">
       <div className="bv-ancho bv-pie-fila">
-        <span>Banco de Alimentos de Bolivia</span>
+        <span>Banco de Alimentos de Bolivia: el primer banco de alimentos del país, nacido en 2017 en Cochabamba.</span>
         <nav aria-label="Enlaces del pie">
           <Link href="/privacidad">Aviso de privacidad</Link>
           <Link href="/login">Ingresar al sistema</Link>
