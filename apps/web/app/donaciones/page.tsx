@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CrudPage } from '@/components/ui/CrudPage';
 import type { Campo } from '@/components/ui/campos';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
@@ -69,42 +70,47 @@ export default function DonacionesPage() {
       ]}
       puedeEditar={(r) => r.estado === 'anunciada' || r.estado === 'programada'}
       puedeDesactivar={(r) => r.estado !== 'recibida'}
-      acciones={(r, ctx) =>
-        r.activo && (r.estado === 'anunciada' || r.estado === 'programada') ? (
-          <button
-            className="boton-texto fuerte"
-            onClick={() =>
-              ctx.abrir({
-                titulo: `Recibir donación de ${ref(r.donanteId)}`,
-                url: `/donaciones/${r._id}/recibir`,
-                metodo: 'POST',
-                campos: camposRecibir,
-                valores: { lotes: [{}], rechazos: [] },
-                preparar: (v) => ({ lotes: [], ...v }),
-                pasos: [
-                  { titulo: 'Pesaje y productos', campos: ['pesoKg', 'lotes'] },
-                  { titulo: 'Rechazos', campos: ['rechazos'] },
-                  { titulo: 'Fotos', campos: ['archivos'] },
-                ],
-                validar: (v) => {
-                  const lotes = (v.lotes as any[]) ?? [];
-                  const rechazos = (v.rechazos as any[]) ?? [];
-                  const hoyStr = new Date().toLocaleDateString('en-CA');
-                  const errs: Record<string, string> = {};
-                  if (lotes.length === 0 && rechazos.length === 0) errs.rechazos = 'Agrega al menos un producto aceptado o rechazado';
-                  if (lotes.length > 0 && !(Number(v.pesoKg) > 0)) errs.pesoKg = 'Indica el peso total recibido';
-                  lotes.forEach((l, i) => {
-                    if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
-                  });
-                  return errs;
-                },
-              })
-            }
-          >
-            Recibir
-          </button>
-        ) : null
-      }
+      acciones={(r, ctx) => (
+        <>
+          <Link className="boton-texto" href={`/donaciones/${r._id}`}>
+            Ver
+          </Link>
+          {r.activo && (r.estado === 'anunciada' || r.estado === 'programada') ? (
+            <button
+              className="boton-texto fuerte"
+              onClick={() =>
+                ctx.abrir({
+                  titulo: `Recibir donación de ${ref(r.donanteId)}`,
+                  url: `/donaciones/${r._id}/recibir`,
+                  metodo: 'POST',
+                  campos: camposRecibir,
+                  valores: { lotes: [{}], rechazos: [] },
+                  preparar: (v) => ({ lotes: [], ...v }),
+                  pasos: [
+                    { titulo: 'Pesaje y productos', campos: ['pesoKg', 'lotes'] },
+                    { titulo: 'Rechazos', campos: ['rechazos'] },
+                    { titulo: 'Fotos', campos: ['archivos'] },
+                  ],
+                  validar: (v) => {
+                    const lotes = (v.lotes as any[]) ?? [];
+                    const rechazos = (v.rechazos as any[]) ?? [];
+                    const hoyStr = new Date().toLocaleDateString('en-CA');
+                    const errs: Record<string, string> = {};
+                    if (lotes.length === 0 && rechazos.length === 0) errs.rechazos = 'Agrega al menos un producto aceptado o rechazado';
+                    if (lotes.length > 0 && !(Number(v.pesoKg) > 0)) errs.pesoKg = 'Indica el peso total recibido';
+                    lotes.forEach((l, i) => {
+                      if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
+                    });
+                    return errs;
+                  },
+                })
+              }
+            >
+              Recibir
+            </button>
+          ) : null}
+        </>
+      )}
     />
   );
 }

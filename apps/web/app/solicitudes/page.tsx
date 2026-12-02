@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CrudPage, Registro } from '@/components/ui/CrudPage';
 import type { Campo } from '@/components/ui/campos';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
@@ -127,6 +128,9 @@ export default function SolicitudesPage() {
       campos={campos}
       acciones={(r, ctx) => (
         <>
+          <Link className="boton-texto" href={`/solicitudes/${r._id}`}>
+            Ver
+          </Link>
           {gestiona && r.estado === 'pendiente' ? (
             <>
               <button
