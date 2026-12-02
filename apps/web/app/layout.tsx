@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { Onest, Space_Grotesk } from 'next/font/google';
+import { Archivo, Atkinson_Hyperlegible_Next } from 'next/font/google';
 import './globals.css';
-import './tema-futurista.css';
+import './tema-jucumari.css';
 import { SesionProvider } from '@/lib/sesion';
 import { Shell } from '@/components/Shell';
 
-const texto = Onest({ subsets: ['latin'], variable: '--fuente-texto', display: 'swap' });
-const titulos = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--fuente-titulos', display: 'swap' });
+const texto = Atkinson_Hyperlegible_Next({ subsets: ['latin', 'latin-ext'], variable: '--fuente-texto', display: 'swap' });
+const titulos = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--fuente-titulos', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Banco de Alimentos de Bolivia',
   description: 'Trazabilidad de donaciones del Banco de Alimentos de Bolivia',
 };
 
-export const viewport: Viewport = { themeColor: '#07080d' };
+export const viewport: Viewport = { themeColor: '#2e1f16' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
