@@ -12,13 +12,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ['/login', '/registro', '/privacidad'].includes(ruta);
+  const esLogin = ['/login', '/registro', '/privacidad', '/bienvenida'].includes(ruta);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   useEffect(() => setMenuAbierto(false), [ruta]);
 
   useEffect(() => {
-    if (!cargando && !usuario && !esLogin) router.replace('/login');
+    if (!cargando && !usuario && !esLogin) router.replace(ruta === '/' ? '/bienvenida' : '/login');
   }, [cargando, usuario, esLogin, router]);
 
   if (esLogin) return <>{children}</>;

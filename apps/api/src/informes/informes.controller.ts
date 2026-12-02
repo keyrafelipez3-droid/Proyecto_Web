@@ -3,6 +3,7 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
 import { Connection } from 'mongoose';
+import { RouteConfig } from '@nestjs/platform-fastify';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { InformesService, Rango } from './informes.service';
 import { hoyLocal } from '../common/fechas';
@@ -80,6 +81,27 @@ export class InformesController {
   @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
   async inventario(@Query('formato') formato: string | undefined, @Res() res: FastifyReply) {
     this.responder(await this.informes.inventario(), formato, 'inventario', res);
+  }
+
+  @Get('impacto')
+  @RouteConfig({ rateLimit: { max: 30, timeWindow: '1 minute' } })
+  @ApiOperation({ summary: 'Cifras públicas de impacto para la página de presentación (sin datos personales ni dinero)' })
+  async impacto() {
+    const c = (nombre: string) => this.connection.collection(nombre);
+    const sumar = async (col: string, campo: string, match: object) => {
+      const [r] = await c(col)
+        .aggregate([{ $match: match }, { $group: { _id: null, t: { $sum: `$${campo}` } } }])
+        .toArray();
+      return Math.round(Number(r?.t ?? 0));
+    };
+    const [kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes] = await Promise.all([
+      sumar('donaciones', 'pesoKg', { activo: true, estado: 'recibida' }),
+      sumar('entregas', 'personas', { activo: true }),
+      c('entregas').countDocuments({ activo: true }),
+      c('organizaciones').countDocuments({ estado: 'verificada' }),
+      c('donantes').countDocuments({ activo: true }),
+    ]);
+    return { kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, actualizado: new Date().toISOString() };
   }
 
   @Get('resumen')
