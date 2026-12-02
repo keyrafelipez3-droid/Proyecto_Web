@@ -300,7 +300,7 @@ export function CrudPage(props: Props) {
                 </td>
               </tr>
             ) : null}
-            {!pagina
+            {!pagina && !error
               ? [0, 1, 2, 3].map((i) => (
                   <tr key={`esq-${i}`} aria-hidden>
                     {columnas.map((c) => (

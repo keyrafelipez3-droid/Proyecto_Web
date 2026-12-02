@@ -692,3 +692,8 @@ input[type='radio'] {
 .semaforo-lista .semaforo-dias {
   white-space: nowrap;
 }
+
+/* Páginas públicas (registro, privacidad): fondo liso */
+.publica {
+  background: var(--fondo);
+}
