@@ -1,7 +1,7 @@
 # Informe de avance — Sistema de trazabilidad del Banco de Alimentos de Bolivia
 
 **Materia:** Programación Web III  
-**Fecha del corte:** 25 de noviembre de 2026  
+**Fecha del corte:** 2 de diciembre de 2026  
 **Avance estimado:** **92,5 %** (Atlas ya conectado); **95,5 %** al agregar Cloudinary (detalle al final)
 
 El sistema tiene tres aplicaciones en un solo repositorio:
@@ -10,9 +10,9 @@ El sistema tiene tres aplicaciones en un solo repositorio:
 |---|---|---|
 | `apps/api` | NestJS 11 + Fastify + MongoDB (Mongoose) + JWT | Reglas del negocio, seguridad y datos. Documentada con Swagger en `/docs`. |
 | `apps/web` | Next.js 15 (React 19) | Panel de gestión para administradores, coordinadores, voluntarios y organizaciones. |
-| `apps/mobile` | Expo SDK 58 (React Native) | Recepción de donaciones desde el teléfono, con cámara. |
+| `apps/mobile` | Expo SDK 58 (React Native) | Recepción con cámara, lotes, movimientos, solicitudes y entregas desde el teléfono. |
 
-Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 84 de 84 comprobaciones correctas.** La revisión técnica completa, la matriz de roles y las normas están en `docs/CUMPLIMIENTO-Y-ROLES.md`.
+Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/api`) recorre los flujos completos con usuarios de cada rol. **Resultado del corte: 98 de 98 comprobaciones correctas.** La revisión técnica completa, la matriz de roles y las normas están en `docs/CUMPLIMIENTO-Y-ROLES.md`.
 
 ---
 
@@ -70,10 +70,13 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 - Una pantalla por módulo con búsqueda, filtros, páginas, formularios y **validaciones campo por campo** (email, teléfono boliviano, NIT/CI, fechas, rangos, cantidades, stock disponible).
 - El menú se adapta al rol: la organización solo ve sus solicitudes; el voluntario, bodega y entregas.
 - Comprobante de entrega e informes listos para imprimir.
+- Páginas de detalle con su recorrido: **historia del lote** (donación → movimientos → entregas), **detalle de la donación** (lotes creados, rechazos y fotos) y **detalle de la solicitud** (avance de lo pedido, aprobación y entregas con su comprobante).
+- Tablero con alertas y avance de campañas, formularios por pasos en recepción y entrega, tablas como tarjetas en el celular y tema visual con el rojo del BAB.
 
 ## Parte 9 — Aplicación móvil
 
 - Login que guarda la sesión, tablero corto, **recepción de donaciones con fotos de la cámara**, registro de donaciones que llegan sin aviso y consulta de stock.
+- Lotes con su historia y registro de movimientos (merma, salida, ajuste, traslado); solicitudes con aprobar, rechazar y entregar; lista de entregas; y "Pedir alimentos" para organizaciones. Barra inferior con íconos y aviso animado al guardar.
 - Compila sin errores (`expo export`) y `expo-doctor` pasa los 20 controles. **Pendiente:** probarla en un teléfono real con Expo Go.
 
 ## Parte 10 — Identidad visual
@@ -104,6 +107,7 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 2. Cuenta de Cloudinary y sus tres claves en el `.env`.
 3. Probar la app móvil en un teléfono con Expo Go.
 4. Publicar la API en Render y la web en Vercel siguiendo `docs/DESPLIEGUE.md` (la configuración `render.yaml` ya está lista).
+5. Antes de publicar, en Atlas: crear un usuario de base con permiso solo de lectura y escritura sobre `bab` (hoy la API usa uno con `atlasAdmin`), permitir la conexión desde Render en *Network Access* y sacar una copia con `mongodump` (el plan gratuito no tiene respaldos).
 
 ## Historial de commits (orden de trabajo)
 

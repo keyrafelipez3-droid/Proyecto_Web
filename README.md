@@ -11,7 +11,9 @@ banco-alimentos/
     └── mobile/   Expo (recepción de donaciones con foto)
 ```
 
-## Avance (44 %)
+## Avance (92,5 %)
+
+Guía para la presentación, historias de usuario y tablas: [docs/PRESENTACION.md](docs/PRESENTACION.md). Detalle del avance: [docs/AVANCE.md](docs/AVANCE.md).
 
 | Área | Tablas | API | Web | Móvil |
 |---|---|---|---|---|
@@ -23,7 +25,7 @@ banco-alimentos/
 | Solicitudes y entregas | solicitudes (17), entregas (18) | ✔ aprobar/rechazar, entregas que descuentan lotes (primero en vencer), sin entregar más de lo pedido | ✔ con comprobante imprimible | — |
 | Marca | — | — | ✔ logo Jucumari, colores y tipografías oficiales del BAB | ✔ ícono y pantalla de carga |
 
-La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **57 de 57 correctas**.
+La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **98 de 98 correctas**.
 
 ## Cómo correrlo
 
