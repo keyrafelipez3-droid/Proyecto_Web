@@ -16,7 +16,7 @@ export type Campo =
       placeholder?: string;
     }
   | { clave: string; etiqueta: string; tipo: 'email' | 'password'; requerido?: boolean; ayuda?: string; placeholder?: string }
-  | { clave: string; etiqueta: string; tipo: 'date'; requerido?: boolean; ayuda?: string; noFutura?: boolean }
+  | { clave: string; etiqueta: string; tipo: 'date'; requerido?: boolean; ayuda?: string; noFutura?: boolean; maxDiasFuturos?: number }
   | {
       clave: string;
       etiqueta: string;

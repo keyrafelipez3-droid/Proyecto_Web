@@ -25,7 +25,7 @@ export default function EmergenciasPage() {
       campos={[
         { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['inundacion', 'incendio', 'sequia', 'crisis', 'otra'], requerido: true },
         { clave: 'zona', etiqueta: 'Zona', tipo: 'text', requerido: true },
-        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, noFutura: true },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true, maxDiasFuturos: 2, ayuda: 'Puede ser hasta 2 días después de hoy, para dar tiempo a reaccionar.' },
         { clave: 'afectados', etiqueta: 'Personas afectadas', tipo: 'number', min: 0, entero: true, requerido: true },
         { clave: 'autoridad.nombre', etiqueta: 'Autoridad: nombre', tipo: 'text' },
         { clave: 'autoridad.cargo', etiqueta: 'Autoridad: cargo', tipo: 'text' },

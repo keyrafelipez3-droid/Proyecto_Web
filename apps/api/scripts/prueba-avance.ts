@@ -87,6 +87,11 @@ async function main() {
   check('Crear y desactivar dejan filas en la bitácora', acciones.includes('crear') && acciones.includes('desactivar'), acciones);
   const emer = await llamar('POST', '/emergencias', admin, { tipo: 'incendio', zona: 'Tunari', fecha: hoy, afectados: 80 });
   check('Crear emergencia', emer.status === 201, emer.data);
+  const enDias = (n: number) => new Date(Date.now() - 4 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+  const emerFutura = await llamar('POST', '/emergencias', admin, { tipo: 'sequia', zona: 'Tiquipaya', fecha: enDias(2), afectados: 44 });
+  check('Una emergencia puede registrarse hasta 2 días después de hoy', emerFutura.status === 201, emerFutura.data);
+  const emerLejana = await llamar('POST', '/emergencias', admin, { tipo: 'sequia', zona: 'Tiquipaya', fecha: enDias(5), afectados: 44 });
+  check('Una emergencia con fecha a más de 2 días se rechaza (400)', emerLejana.status === 400, emerLejana.data);
 
   console.log('\nDonantes y dinero');
   const tipos = ['empresa', 'institucion', 'persona'];
