@@ -4,6 +4,7 @@ import { UsuarioSesion } from '../../lib/api';
 import { usarCarga } from '../../lib/usarCarga';
 import { Barra, Boton, colores, Error, estilos } from '../../ui';
 import type { Navegar, Ruta } from '../../navegacion';
+import { Contador, Entrada } from '../../componentes/Movimiento';
 
 interface Resumen {
   donaciones: number;
@@ -71,10 +72,10 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
 
   const cifras = r
     ? [
-        { v: `${r.kgRecibidos}`, t: 'kg recibidos', i: 'scale-outline' as const },
-        { v: `${r.personasBeneficiadas}`, t: 'personas atendidas', i: 'people-outline' as const },
-        { v: `${r.solicitudesPendientes}`, t: 'pedidos por atender', i: 'clipboard-outline' as const },
-        { v: `${r.lotesActivos}`, t: 'lotes con stock', i: 'layers-outline' as const },
+        { v: Number(r.kgRecibidos) || 0, t: 'kg recibidos', i: 'scale-outline' as const },
+        { v: Number(r.personasBeneficiadas) || 0, t: 'personas atendidas', i: 'people-outline' as const },
+        { v: Number(r.solicitudesPendientes) || 0, t: 'pedidos por atender', i: 'clipboard-outline' as const },
+        { v: Number(r.lotesActivos) || 0, t: 'lotes con stock', i: 'layers-outline' as const },
       ]
     : [];
 
@@ -92,12 +93,12 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
 
       {cifras.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {cifras.map((c) => (
-            <View key={c.t} style={[estilos.tarjeta, { width: '48%', flexGrow: 1 }]}>
+          {cifras.map((c, k) => (
+            <Entrada key={c.t} retraso={k * 80} style={[estilos.tarjeta, { width: '48%', flexGrow: 1 }]}>
               <Ionicons name={c.i} size={20} color={colores.primario} />
-              <Text style={{ fontSize: 24, fontWeight: '800', color: colores.texto }}>{c.v}</Text>
+              <Contador valor={c.v} style={{ fontSize: 24, fontWeight: '800', color: colores.texto }} />
               <Text style={estilos.suave}>{c.t}</Text>
-            </View>
+            </Entrada>
           ))}
         </View>
       ) : null}
