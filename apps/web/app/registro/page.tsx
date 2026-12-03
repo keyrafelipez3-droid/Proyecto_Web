@@ -1,5 +1,6 @@
 'use client';
 
+import { ClaveConOjo } from '@/components/ui/ClaveConOjo';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
@@ -90,12 +91,12 @@ export default function RegistroPage() {
             </label>
             <label className={`campo ${errores.password ? 'con-error' : ''}`}>
               <span className="campo-etiqueta">Contraseña</span>
-              <input type="password" value={v.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
+              <ClaveConOjo value={v.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" aria-invalid={Boolean(errores.password)} />
               {errores.password ? err('password') : <span className="ayuda">Mínimo 8 caracteres, con letras y números.</span>}
             </label>
             <label className={`campo ${errores.repetir ? 'con-error' : ''}`}>
               <span className="campo-etiqueta">Repite la contraseña</span>
-              <input type="password" value={v.repetir} onChange={(e) => set('repetir', e.target.value)} autoComplete="new-password" />
+              <ClaveConOjo value={v.repetir} onChange={(e) => set('repetir', e.target.value)} autoComplete="new-password" aria-invalid={Boolean(errores.repetir)} />
               {err('repetir')}
             </label>
             <label className={`campo campo-checkbox consentimiento ${errores.acepta ? 'con-error' : ''}`}>

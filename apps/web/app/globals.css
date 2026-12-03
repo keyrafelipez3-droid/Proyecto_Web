@@ -1983,3 +1983,29 @@ a.alerta:hover .alerta-flecha {
     padding: 24px 16px 40px;
   }
 }
+.clave-con-ojo input {
+  padding-right: 48px;
+}
+.boton-ojo {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pelaje-suave, #5c4a3d);
+  cursor: pointer;
+}
+.boton-ojo:hover {
+  background: rgba(46, 31, 22, 0.06);
+  color: var(--pelaje, #2e1f16);
+}
+.boton-ojo:focus-visible {
+  outline: 2px solid var(--naranja-oso, #f39900);
+  outline-offset: 1px;
+}
