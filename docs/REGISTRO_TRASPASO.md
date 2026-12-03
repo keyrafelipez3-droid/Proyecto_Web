@@ -165,3 +165,12 @@ API en 3001 y web en 3000, abrir http://localhost:3000/bienvenida y bajar despu�
 - Ramas por integrante (reparto propuesto, por app): Keyra = web y diseño (`rama_Keyra`, tiene todo), Sidny = app móvil (`rama_Sidny`), Sebas = API y base de datos (`rama_Sebas`). Las ramas de Sidny y Sebas se pusieron al día con `main` y llevan su parte.
 - Presentación al estilo "Awwwards" sin cambiar el stack (Next.js + motion + lucide, sin Tailwind ni fotos de Unsplash): barra de vidrio flotante que se compacta con barra de avance de lectura, botón "Donar ahora" con destello, título revelado palabra por palabra, parallax con el mouse en la ilustración y línea de progreso en el recorrido 3D. Las cifras que cuentan desde 0, la calculadora con números suaves (Bs 15 por plato) y los botones magnéticos ya estaban.
 - Móvil: animaciones de entrada en el login y el inicio, cifras del inicio que cuentan desde 0 y pulso suave en el botón del viaje (`apps/mobile/src/componentes/Movimiento.tsx`, respeta "reducir movimiento").
+
+## Publicado el 3 de diciembre de 2026
+
+- API en Render (plan gratis, Blueprint `bab`, rama `main`): `https://bab-api-gb1o.onrender.com/api` · salud en `/api/salud`. Usa el usuario `bab_api` de Atlas. Si pasa 15 minutos sin uso se duerme y la primera visita tarda unos 50 segundos.
+- Web en Vercel (proyecto `bab-web`, carpeta `apps/web`, rama de producción **`rama_Keyra`**): `https://bab-web-five.vercel.app` (página pública en `/bienvenida`).
+- `CORS_ORIGINS` en Render = `https://bab-web-five.vercel.app,http://localhost:3000,http://localhost:8081`.
+- GitHub: las apps de Render y Vercel están instaladas en la cuenta de Keyra solo para `Proyecto_Web`.
+- `apps/mobile/eas.json` ya apunta a la API publicada para el APK. `apps/mobile/.env` sigue con la IP local para Expo Go.
+- Pendiente: pegar `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en Render (sin ellas las fotos se guardan en el disco de Render y se pierden al reiniciar), generar el APK y cambiar las contraseñas que se escribieron en el chat (`bab_api` y Cloudinary).

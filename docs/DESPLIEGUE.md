@@ -6,7 +6,7 @@ Orden recomendado: **1. Base de datos → 2. API → 3. Web → 4. App móvil.**
 |---|---|---|
 | Base de datos | MongoDB Atlas (M0, São Paulo) | `cluster0.xxxx.mongodb.net` |
 | Fotos y documentos | Cloudinary | `res.cloudinary.com/...` |
-| API | Render | `https://bab-api.onrender.com/api` |
+| API | Render | `https://bab-api-gb1o.onrender.com/api` |
 | Web | Vercel | `https://bab-web.vercel.app` |
 | Móvil | Expo Go / EAS Build | APK para Android |
 
