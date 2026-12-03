@@ -1688,7 +1688,7 @@ a.alerta:hover .alerta-flecha {
     display: block;
     width: 100%;
   }
-  .tabla-contenedor {
+  .tabla-contenedor:has(> .tabla-crud) {
     background: none;
     border: 0;
     box-shadow: none;

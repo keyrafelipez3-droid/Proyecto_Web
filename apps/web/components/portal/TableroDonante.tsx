@@ -112,17 +112,19 @@ export function TableroDonante() {
           {aportes.length === 0 ? (
             <p className="vacio">Sin aportes en dinero.</p>
           ) : (
-            <table className="tabla compacta">
-              <tbody>
-                {aportes.map((a) => (
-                  <tr key={a._id}>
-                    <td>{fecha(a.fecha)}</td>
-                    <td>{etiqueta(a.formaPago)}</td>
-                    <td className="num">{bs(a.monto)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tabla-contenedor">
+              <table className="tabla compacta">
+                <tbody>
+                  {aportes.map((a) => (
+                    <tr key={a._id}>
+                      <td>{fecha(a.fecha)}</td>
+                      <td>{etiqueta(a.formaPago)}</td>
+                      <td className="num">{bs(a.monto)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
         <section className="panel">

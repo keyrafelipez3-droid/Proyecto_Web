@@ -117,26 +117,28 @@ function Tablero() {
           {stock.length === 0 ? (
             <p className="vacio">Sin stock todavía. Registra y recibe una donación para crear lotes.</p>
           ) : (
-            <table className="tabla compacta">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th className="num">Disponible</th>
-                  <th className="num">Lotes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stock.map((s) => (
-                  <tr key={s.productoId}>
-                    <td>{s.nombre}</td>
-                    <td className="num">
-                      {num(s.disponible)} {s.unidad}
-                    </td>
-                    <td className="num">{s.lotes}</td>
+            <div className="tabla-contenedor">
+              <table className="tabla compacta">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th className="num">Disponible</th>
+                    <th className="num">Lotes</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {stock.map((s) => (
+                    <tr key={s.productoId}>
+                      <td>{s.nombre}</td>
+                      <td className="num">
+                        {num(s.disponible)} {s.unidad}
+                      </td>
+                      <td className="num">{s.lotes}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>
