@@ -24,6 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Aviso, MensajeAviso } from './src/componentes/Aviso';
 import { BarraInferior } from './src/componentes/BarraInferior';
 import { ViajeScreen } from './src/viaje/ViajeScreen';
+import { DonarScreen } from './src/screens/portal/DonarScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -112,7 +113,7 @@ function Aplicacion() {
     case 'inicio':
       pantalla =
         usuario.rol === 'donante' ? (
-          <InicioDonante usuario={usuario} salir={salir} />
+          <InicioDonante usuario={usuario} salir={salir} ir={ir} />
         ) : usuario.rol === 'organizacion' ? (
           <InicioOrganizacion salir={salir} ir={ir} />
         ) : (
@@ -157,6 +158,9 @@ function Aplicacion() {
       break;
     case 'viaje':
       pantalla = <ViajeScreen />;
+      break;
+    case 'donar':
+      pantalla = <DonarScreen ir={ir} avisar={avisar} />;
       break;
   }
 
