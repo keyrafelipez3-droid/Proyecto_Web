@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 export const colores = {
   primario: '#c02126',
@@ -48,11 +50,43 @@ export function Boton({
   );
 }
 
-export function Campo({ etiqueta, ...props }: TextInputProps & { etiqueta: string }) {
+export function Campo({
+  etiqueta,
+  error,
+  secreto,
+  style,
+  ...props
+}: TextInputProps & { etiqueta: string; error?: string; secreto?: boolean }) {
+  const [ver, setVer] = useState(false);
   return (
     <View style={{ gap: 4, flex: 1 }}>
       <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      <TextInput placeholderTextColor="#9aa19c" style={estilos.input} {...props} />
+      <View style={{ justifyContent: 'center' }}>
+        <TextInput
+          placeholderTextColor="#9aa19c"
+          style={[estilos.input, secreto && { paddingRight: 48 }, error ? { borderColor: colores.peligro, borderWidth: 1.5 } : null, style]}
+          secureTextEntry={secreto && !ver}
+          aria-invalid={Boolean(error)}
+          {...props}
+        />
+        {secreto ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            onPress={() => setVer((v) => !v)}
+            hitSlop={10}
+            style={{ position: 'absolute', right: 12, padding: 4 }}
+          >
+            <Ionicons name={ver ? 'eye-off-outline' : 'eye-outline'} size={22} color={colores.suave} />
+          </Pressable>
+        ) : null}
+      </View>
+      {error ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle" size={16} color={colores.peligro} />
+          <Text style={{ color: colores.peligro, fontSize: 14, flex: 1 }}>{error}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

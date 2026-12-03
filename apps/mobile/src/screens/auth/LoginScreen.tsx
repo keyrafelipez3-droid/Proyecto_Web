@@ -10,14 +10,23 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [tocado, setTocado] = useState({ email: false, password: false });
+
+  const correo = email.trim();
+  const errores = {
+    email: !correo ? 'Escribe tu correo' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) ? 'El correo no es válido, por ejemplo nombre@bab.bo' : '',
+    password: !password ? 'Escribe tu contraseña' : password.length < 8 ? 'La contraseña tiene al menos 8 caracteres' : '',
+  };
 
   const entrar = async () => {
     setError('');
+    setTocado({ email: true, password: true });
+    if (errores.email || errores.password) return;
     setCargando(true);
     try {
       const r = await api<{ access_token: string; usuario: UsuarioSesion }>('/auth/login', {
         method: 'POST',
-        body: { email: email.trim(), password },
+        body: { email: correo, password },
       });
       await sesion.guardar(r.access_token, r.usuario);
       onEntrar(r.usuario);
@@ -45,6 +54,8 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
             etiqueta="Email"
             value={email}
             onChangeText={setEmail}
+            onBlur={() => setTocado((t) => ({ ...t, email: true }))}
+            error={tocado.email ? errores.email : ''}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -54,7 +65,10 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
             etiqueta="Contraseña"
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
+            onBlur={() => setTocado((t) => ({ ...t, password: true }))}
+            error={tocado.password ? errores.password : ''}
+            secreto
+            autoCapitalize="none"
             autoComplete="password"
             textContentType="password"
             onSubmitEditing={entrar}
