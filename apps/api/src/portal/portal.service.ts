@@ -32,9 +32,14 @@ export class PortalService {
   }
 
   private async donanteDe(usuarioId: string) {
-    const d = await this.col('donantes').findOne({ usuarioId: new Types.ObjectId(usuarioId) });
-    if (!d) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
-    return d;
+    const id = new Types.ObjectId(usuarioId);
+    const d = await this.col('donantes').findOne({ usuarioId: id });
+    if (d) return d;
+    const u = await this.col('usuarios').findOne({ _id: id });
+    if (!u) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
+    const nuevo = { tipo: 'persona', nombre: u.nombre, contacto: { email: u.email }, usuarioId: id, activo: true, createdAt: new Date(), updatedAt: new Date() };
+    const { insertedId } = await this.col('donantes').insertOne(nuevo);
+    return { _id: insertedId, ...nuevo };
   }
 
   private async organizacionDe(usuarioId: string) {
