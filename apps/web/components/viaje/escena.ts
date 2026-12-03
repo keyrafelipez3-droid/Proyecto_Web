@@ -65,28 +65,28 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1;
 
   const escena = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const ambiente = new RoomEnvironment();
   const mapaAmbiente = pmrem.fromScene(ambiente, 0.04).texture;
   escena.environment = mapaAmbiente;
-  escena.environmentIntensity = 0.55;
+  escena.environmentIntensity = 0.6;
 
   const camara = new THREE.PerspectiveCamera(24, 1, 1, 300);
 
-  escena.add(new THREE.HemisphereLight(0xfff3df, 0x8a6f58, 0.9));
-  const sol = new THREE.DirectionalLight(0xffe7c4, 2.6);
+  escena.add(new THREE.HemisphereLight(0xfff6e8, 0x8a6f58, 0.8));
+  const sol = new THREE.DirectionalLight(0xffe2b8, 2.7);
   sol.position.set(-18, 34, 22);
   sol.castShadow = true;
   sol.shadow.mapSize.set(movil ? 1024 : 2048, movil ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -30, right: 30, top: 22, bottom: -22, near: 1, far: 100 });
-  sol.shadow.radius = 5;
-  sol.shadow.blurSamples = 12;
+  sol.shadow.radius = movil ? 7 : 10;
+  sol.shadow.blurSamples = movil ? 12 : 20;
   sol.shadow.bias = -0.0004;
   escena.add(sol);
-  const relleno = new THREE.DirectionalLight(0xcfe0ff, 0.35);
+  const relleno = new THREE.DirectionalLight(0xd6e4ff, 0.5);
   relleno.position.set(20, 12, -10);
   escena.add(relleno);
 
@@ -99,7 +99,7 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     if (!m) {
       m = new THREE.MeshStandardMaterial({
         color,
-        roughness: extra.brillo ? 1 - extra.brillo : 0.82,
+        roughness: extra.brillo ? 1 - extra.brillo : 0.72,
         metalness: 0,
         flatShading: !!extra.plano,
         emissive: extra.emisivo ? color : 0x000000,
@@ -126,20 +126,20 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   };
   const bloque = (
     w: number, h: number, d: number, color: number | THREE.Material,
-    x: number, y: number, z: number, padre: THREE.Object3D = escena, r = Math.min(0.08, w / 4, h / 4, d / 4),
+    x: number, y: number, z: number, padre: THREE.Object3D = escena, r = Math.min(0.13, w / 4, h / 4, d / 4),
   ) => {
-    const g = geo(`b${w}|${h}|${d}|${r}`, () => (r > 0.005 ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d)));
+    const g = geo(`b${w}|${h}|${d}|${r}`, () => (r > 0.005 ? new RoundedBoxGeometry(w, h, d, 4, r) : new THREE.BoxGeometry(w, h, d)));
     const m = poner(g, typeof color === 'number' ? mat(color) : color, padre);
     m.position.set(x, y + h / 2, z);
     return m;
   };
-  const cilindro = (ra: number, rb: number, h: number, color: number, x: number, y: number, z: number, padre: THREE.Object3D = escena, lados = 20) => {
+  const cilindro = (ra: number, rb: number, h: number, color: number, x: number, y: number, z: number, padre: THREE.Object3D = escena, lados = 24) => {
     const m = poner(geo(`c${ra}|${rb}|${h}|${lados}`, () => new THREE.CylinderGeometry(ra, rb, h, lados)), mat(color), padre);
     m.position.set(x, y + h / 2, z);
     return m;
   };
   const esfera = (r: number, color: number | THREE.Material, x: number, y: number, z: number, padre: THREE.Object3D = escena) => {
-    const m = poner(geo(`e${r}`, () => new THREE.SphereGeometry(r, 20, 14)), typeof color === 'number' ? mat(color) : color, padre);
+    const m = poner(geo(`e${r}`, () => new THREE.SphereGeometry(r, 28, 20)), typeof color === 'number' ? mat(color) : color, padre);
     m.position.set(x, y, z);
     return m;
   };
@@ -171,45 +171,132 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     return m;
   };
 
-  /* Base del diorama */
-  bloque(46, 1.6, 26, C.base, 0, -1.6, 0, escena, 0.3);
-  bloque(45.4, 0.25, 25.4, C.baseClara, 0, -0.25, 0, escena, 0.1);
-  bloque(45, 0.1, 25, C.pasto, 0, -0.1, 0, escena, 0.05);
-  bloque(45, 0.06, 5.2, C.asfalto, 0, 0, 8.3, escena, 0.02);
-  for (let x = -20; x < 22; x += 3.2) bloque(1.6, 0.02, 0.18, C.linea, x, 0.06, 8.3, escena, 0.005);
-  bloque(45, 0.14, 1.6, C.vereda, 0, 0, 4.9, escena, 0.04);
-  bloque(45, 0.14, 1, C.vereda, 0, 0, 11.4, escena, 0.04);
+  const lienzoSombra = document.createElement('canvas');
+  lienzoSombra.width = lienzoSombra.height = 128;
+  const cs = lienzoSombra.getContext('2d');
+  if (cs) {
+    const grad = cs.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(46,31,22,0.55)');
+    grad.addColorStop(0.45, 'rgba(46,31,22,0.28)');
+    grad.addColorStop(1, 'rgba(46,31,22,0)');
+    cs.fillStyle = grad;
+    cs.fillRect(0, 0, 128, 128);
+  }
+  const texSombra = new THREE.CanvasTexture(lienzoSombra);
+  texturas.push(texSombra);
+  const matSombra = new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false, toneMapped: false });
+  materiales.set('sombra-suave', matSombra);
+  const sombraSuave = (w: number, d: number, x: number, z: number, padre: THREE.Object3D = escena, y = 0.075, fuerza = 1) => {
+    const m = new THREE.Mesh(geo('plano-sombra', () => new THREE.PlaneGeometry(1, 1)), fuerza === 1 ? matSombra : matSombra.clone());
+    if (fuerza !== 1) {
+      (m.material as THREE.MeshBasicMaterial).opacity = fuerza;
+      materiales.set(`sombra-${materiales.size}`, m.material as THREE.Material);
+    }
+    m.rotation.x = -Math.PI / 2;
+    m.scale.set(w, d, 1);
+    m.position.set(x, y, z);
+    m.renderOrder = 1;
+    padre.add(m);
+    return m;
+  };
+
+  /* Base del diorama, como una isla de esquinas redondas */
+  const isla = (w: number, d: number, r: number, alto: number, color: number, y: number, bisel: number) => {
+    const forma = new THREE.Shape();
+    const x0 = -w / 2;
+    const z0 = -d / 2;
+    forma.moveTo(x0 + r, z0);
+    forma.lineTo(x0 + w - r, z0);
+    forma.quadraticCurveTo(x0 + w, z0, x0 + w, z0 + r);
+    forma.lineTo(x0 + w, z0 + d - r);
+    forma.quadraticCurveTo(x0 + w, z0 + d, x0 + w - r, z0 + d);
+    forma.lineTo(x0 + r, z0 + d);
+    forma.quadraticCurveTo(x0, z0 + d, x0, z0 + d - r);
+    forma.lineTo(x0, z0 + r);
+    forma.quadraticCurveTo(x0, z0, x0 + r, z0);
+    const g = geo(`isla${w}|${d}|${r}|${alto}`, () => {
+      const e = new THREE.ExtrudeGeometry(forma, { depth: alto, bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel, bevelSegments: 4, curveSegments: 18 });
+      e.rotateX(Math.PI / 2);
+      return e;
+    });
+    const m = poner(g, mat(color), escena);
+    m.position.y = y;
+    return m;
+  };
+  isla(45.4, 25.4, 3, 1.4, C.base, -0.3, 0.22);
+  isla(45.2, 25.2, 2.9, 0.1, C.pasto, -0.04, 0.06);
+  bloque(42, 0.06, 5.2, C.asfalto, 0, 0, 8.3, escena, 0.02);
+  for (let x = -19.2; x < 20; x += 3.2) bloque(1.6, 0.02, 0.18, C.linea, x, 0.06, 8.3, escena, 0.005);
+  bloque(42, 0.14, 1.6, C.vereda, 0, 0, 4.9, escena, 0.06);
+  bloque(40, 0.14, 1, C.vereda, 0, 0, 11.4, escena, 0.06);
 
   /* Árboles y arbustos */
+  const copa = (r: number) =>
+    geo(`copa${r}`, () => {
+      const g = new THREE.SphereGeometry(r, 28, 20);
+      g.scale(1, 0.78, 1);
+      return g;
+    });
   const pino = (x: number, z: number, a = 1) => {
     const g = new THREE.Group();
-    cilindro(0.14 * a, 0.2 * a, 0.9 * a, C.madera, 0, 0, 0, g, 8);
+    cilindro(0.13, 0.19, 0.9, C.madera, 0, 0, 0, g, 14);
     const tonos = [C.hoja3, C.hoja, C.hoja2];
-    [1.5, 1.15, 0.8].forEach((r, i) => {
-      const cono = poner(geo(`pino${r}`, () => new THREE.ConeGeometry(r, 1.6, 8)), mat(tonos[i], { plano: true }), g);
-      cono.position.y = 0.9 + 0.75 + i * 0.85;
-      cono.rotation.y = i * 0.4;
+    [1.35, 1.05, 0.72].forEach((r, i) => {
+      const cono = poner(
+        geo(`pinoR${r}`, () => {
+          const perfil = [new THREE.Vector2(0, 0), new THREE.Vector2(r, 0.05), new THREE.Vector2(r * 0.92, 0.22), new THREE.Vector2(r * 0.18, 1.35), new THREE.Vector2(0, 1.45)];
+          return new THREE.LatheGeometry(perfil, 28);
+        }),
+        mat(tonos[i]),
+        g,
+      );
+      cono.position.y = 0.85 + i * 0.78;
     });
     g.scale.setScalar(a);
     g.position.set(x, 0, z);
     escena.add(g);
+    sombraSuave(3.4 * a, 3.4 * a, x, z);
+  };
+  const arbol = (x: number, z: number, a = 1) => {
+    const g = new THREE.Group();
+    cilindro(0.14, 0.2, 1.3, C.madera, 0, 0, 0, g, 14);
+    [[0, 1.9, 0, 1, C.hoja], [0.55, 1.6, 0.3, 0.7, C.hoja2], [-0.5, 1.7, -0.2, 0.75, C.hoja3], [0.1, 2.45, -0.1, 0.62, C.hoja2]].forEach(([px, py, pz, r, c]) => {
+      const b = poner(copa(r), mat(c), g);
+      b.position.set(px, py, pz);
+    });
+    g.scale.setScalar(a);
+    g.position.set(x, 0, z);
+    escena.add(g);
+    sombraSuave(3.2 * a, 3.2 * a, x, z);
   };
   const arbusto = (x: number, z: number, a = 1, color = C.hoja2) => {
-    const m = poner(geo('arbusto', () => new THREE.IcosahedronGeometry(0.6, 1)), mat(color, { plano: true }), escena);
-    m.position.set(x, 0.4 * a, z);
-    m.scale.set(a, a * 0.8, a);
+    const g = new THREE.Group();
+    [[0, 0.32, 0, 0.55], [0.42, 0.24, 0.12, 0.38], [-0.38, 0.22, -0.08, 0.4]].forEach(([px, py, pz, r]) => {
+      const b = poner(copa(r), mat(color), g);
+      b.position.set(px, py, pz);
+    });
+    g.scale.setScalar(a);
+    g.position.set(x, 0.06, z);
+    escena.add(g);
+    sombraSuave(2 * a, 1.6 * a, x, z);
   };
   [
-    [-21, -10.5, 1.1], [-21.5, 2.5, 0.9], [-21, -4, 1], [21, -10.5, 1.05], [21.2, -2, 0.9],
-    [21, 2.6, 1.15], [-0.4, -11, 0.85], [0.6, 2.4, 0.7],
+    [-21, -10, 1.05], [-21.3, -4, 1], [21, -10, 1], [21.2, 2.4, 1.1], [-0.4, -11, 0.85],
   ].forEach(([x, z, a]) => pino(x, z, a));
+  [
+    [-21.3, 2.4, 0.95], [21.2, -3.6, 0.9], [0.5, 2.3, 0.7],
+  ].forEach(([x, z, a]) => arbol(x, z, a));
   [
     [-19, 3.6, 0.8], [-17.6, 3.7, 0.6], [-2, 3.7, 0.7], [2.4, 3.6, 0.8], [19.4, 3.6, 0.7], [12, 3.7, 0.6, C.hoja],
     [-21.5, 6.2, 0.7], [21.4, 6, 0.8, C.hoja],
   ].forEach(([x, z, a, c]) => arbusto(x, z, a, c ?? C.hoja2));
 
   /* Almacén del banco, con corte para ver adentro */
-  bloque(18.4, 0.12, 13.4, C.piso, -11, 0, -3.5, escena, 0.04);
+  sombraSuave(22, 17, -11, -3.4, escena, 0.06);
+  sombraSuave(23, 17, 10.5, -3.4, escena, 0.06);
+  bloque(18.4, 0.12, 13.4, C.piso, -11, 0, -3.5, escena, 0.06);
+  sombraSuave(18, 2.2, -11, -9.4, escena, 0.19, 0.8);
+  sombraSuave(2.2, 13, -19.4, -3.5, escena, 0.19, 0.7);
   bloque(18.4, 4.4, 0.45, C.muro, -11, 0, -10.2);
   bloque(0.45, 4.4, 13.4, C.muro, -20.2, 0, -3.5);
   bloque(0.45, 4.4, 13.4, C.muro, -1.8, 0, -3.5);
@@ -259,7 +346,8 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
 
   /* Tarimas y montacargas */
   const tarima = (x: number, z: number, cajas: number) => {
-    bloque(1.6, 0.16, 1.4, C.maderaClara, x, 0.12, z, escena, 0.02);
+    bloque(1.6, 0.16, 1.4, C.maderaClara, x, 0.12, z, escena, 0.03);
+    sombraSuave(2.4, 2.2, x, z, escena, 0.19, 0.9);
     for (let i = 0; i < cajas; i++) caja(x - 0.4 + (i % 2) * 0.8, 0.28 + Math.floor(i / 2) * 0.58, z, C.hoja);
   };
   tarima(-17.5, 0.6, 4);
@@ -277,6 +365,7 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     r.rotation.x = Math.PI / 2;
     r.position.set(x, 0.24, z);
   }
+  sombraSuave(2.6, 2, 0.2, 0, montacargas, 0.01);
   montacargas.position.set(-6.5, 0.12, -0.5);
   montacargas.rotation.y = -0.6;
   escena.add(montacargas);
@@ -287,20 +376,21 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     const g = new THREE.Group();
     const ropa = C.ropa[i % C.ropa.length];
     if (!sentada) {
-      for (const pz of [-0.1, 0.1]) cilindro(0.08, 0.07, 0.5, C.pelaje2, 0, 0, pz, g, 8);
+      for (const pz of [-0.1, 0.1]) cilindro(0.08, 0.07, 0.5, C.pelaje2, 0, 0, pz, g, 14);
     }
-    const cuerpo = poner(geo('cuerpo', () => new THREE.CapsuleGeometry(0.22, 0.42, 4, 12)), mat(chaleco ? 0xd7e04a : ropa), g);
+    const cuerpo = poner(geo('cuerpo', () => new THREE.CapsuleGeometry(0.22, 0.42, 8, 20)), mat(chaleco ? 0xd7e04a : ropa), g);
     cuerpo.position.y = (sentada ? 0.48 : 0.5) + 0.43;
     cuerpo.scale.set(1, 1, 0.82);
     for (const pz of [-0.27, 0.27]) {
-      const brazo = poner(geo('brazo', () => new THREE.CapsuleGeometry(0.065, 0.36, 3, 8)), mat(ropa), g);
+      const brazo = poner(geo('brazo', () => new THREE.CapsuleGeometry(0.065, 0.36, 6, 12)), mat(ropa), g);
       brazo.position.set(sentada ? 0.12 : 0, cuerpo.position.y + 0.02, pz);
       brazo.rotation.z = sentada ? -0.45 : 0.05;
     }
     const piel = C.piel[i % C.piel.length];
-    esfera(0.19, piel, 0, cuerpo.position.y + 0.52, 0, g);
-    const pelo = poner(geo('pelo', () => new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.1)), mat(C.pelo[i % C.pelo.length]), g);
-    pelo.position.set(-0.02, cuerpo.position.y + 0.55, 0);
+    esfera(0.205, piel, 0, cuerpo.position.y + 0.53, 0, g);
+    const pelo = poner(geo('pelo', () => new THREE.SphereGeometry(0.218, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2.1)), mat(C.pelo[i % C.pelo.length]), g);
+    pelo.position.set(-0.025, cuerpo.position.y + 0.56, 0);
+    if (!sentada) sombraSuave(0.9, 0.9, 0, 0, g, 0.01, 0.9);
     g.scale.setScalar(alto);
     g.position.set(x, 0.12, z);
     g.rotation.y = giro;
@@ -312,7 +402,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   persona(-16.6, 2, 0, { chaleco: true, giro: -0.4 });
 
   /* Comedor con techo a dos aguas y cocina */
-  bloque(19.4, 0.12, 13.4, C.terracota, 10.5, 0, -3.5, escena, 0.04);
+  bloque(19.4, 0.12, 13.4, C.terracota, 10.5, 0, -3.5, escena, 0.06);
+  sombraSuave(19, 2.2, 10.5, -9.4, escena, 0.19, 0.8);
+  sombraSuave(2.2, 13, 19.4, -3.5, escena, 0.19, 0.7);
   bloque(19.4, 3.4, 0.45, C.muro, 10.5, 0, -10.2);
   bloque(0.45, 3.4, 13.4, C.muro, 20.2, 0, -3.5);
   bloque(0.45, 3.4, 13.4, C.muro, 0.8, 0, -3.5);
@@ -325,9 +417,10 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     const agua = bloque(20.4, 0.24, 4, C.naranja, 10.5, 0, 0, escena, 0.06);
     agua.position.set(10.5, 4.25 + 0.6, -7.6 + lado * 1.85);
     agua.rotation.x = lado * 0.48;
-    for (let i = -9.6; i <= 9.6; i += 0.8) {
-      const liston = bloque(0.06, 0.04, 4, C.naranjaOscuro, i, 0.12, 0, agua, 0.01);
-      liston.position.y = 0.14;
+    for (let i = -9.3; i <= 9.4; i += 1.55) {
+      const teja = poner(geo('teja', () => new THREE.CapsuleGeometry(0.07, 3.8, 4, 10)), mat(C.naranjaOscuro), agua);
+      teja.rotation.x = Math.PI / 2;
+      teja.position.set(i, 0.14, 0);
     }
   }
   bloque(20.6, 0.3, 0.35, C.muroCanto, 10.5, 5.55, -7.6, escena, 0.08);
@@ -349,7 +442,8 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   ];
   let k = 3;
   MESAS.forEach((m, j) => {
-    bloque(3.4, 0.1, 1.3, C.maderaClara, m.x, 0.95, m.z, escena, 0.03);
+    bloque(3.4, 0.1, 1.3, C.maderaClara, m.x, 0.95, m.z, escena, 0.04);
+    sombraSuave(4.6, 3.6, m.x, m.z, escena, 0.19, 0.85);
     for (const [lx, lz] of [[-1.5, -0.5], [1.5, -0.5], [-1.5, 0.5], [1.5, 0.5]]) bloque(0.1, 0.83, 0.1, C.madera, m.x + lx, 0.12, m.z + lz, escena, 0.02);
     for (const lz of [-1, 1]) bloque(3.2, 0.1, 0.45, C.madera, m.x, 0.5, m.z + lz, escena, 0.03);
     const sentados = j === 3 ? [-1.1, 1.1] : [-1.1, 0, 1.1];
@@ -392,8 +486,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
       for (const z of [-0.92, 0.92]) bloque(2.9, 0.5, 0.08, cabina, -0.75, 0.84, z, g, 0.03);
       bloque(0.08, 0.5, 1.9, cabina, -2.16, 0.84, 0, g, 0.03);
     }
+    sombraSuave(6, 3.2, 0, 0, g, 0.03);
     for (const [x, z] of [[1.55, 0.92], [1.55, -0.92], [-1.25, 0.92], [-1.25, -0.92]]) {
-      const llanta = cilindro(0.42, 0.42, 0.32, C.pelaje, 0, 0, 0, g, 22);
+      const llanta = cilindro(0.42, 0.42, 0.32, C.pelaje, 0, 0, 0, g, 28);
       llanta.rotation.x = Math.PI / 2;
       llanta.position.set(x, 0.42, z);
       const tapa = cilindro(0.2, 0.2, 0.34, C.metal, 0, 0, 0, g, 16);
