@@ -155,3 +155,11 @@ API en 3001 y web en 3000, abrir http://localhost:3000/bienvenida y bajar despu�
 2. Ver el diorama con Keyra: quizá acercar más la parada 3 (estantes) y que la caja propia se distinga más.
 3. Opcional: oclusión ambiental (GTAOPass de three) solo en escritorio, si el equipo lo aguanta.
 4. `npm run build` de la web antes de publicar (hasta ahora solo `tsc --noEmit`, que pasa).
+
+## Corte del 3 de diciembre de 2026 (presentación de avance, 15:14)
+
+- El repositorio ahora es de Keyra: `https://github.com/keyrafelipez3-droid/Proyecto_Web`. El remote `origin` ya apunta ahí.
+- Web: el diorama 3D de `/bienvenida` quedó más suave: la base es una isla con esquinas redondas, los árboles y arbustos son redondeados (sin caras planas), hay sombras de contacto suaves bajo edificios, mesas, personas y vehículos, y la luz es más cálida.
+- Móvil: pantalla nueva "El viaje de un alimento" (`apps/mobile/src/viaje/ViajeScreen.tsx`). Usa la misma escena 3D de la web dentro de un WebView, con tarjeta por parada y botones Anterior / Siguiente. Se abre desde el login (sin sesión) y desde el inicio. Si el teléfono no tiene 3D, muestra los 5 pasos en tarjetas. Funciona sin internet: la escena va empaquetada.
+- Si cambias `apps/web/components/viaje/escena.ts`, regenera la escena del móvil: `cd apps/mobile` y `npm run viaje`.
+- Ramas por integrante (reparto propuesto, por app): Keyra = web y diseño (`rama_Keyra`, tiene todo), Sidny = app móvil (`rama_Sidny`), Sebas = API y base de datos (`rama_Sebas`). Las ramas de Sidny y Sebas se pusieron al día con `main` y llevan su parte.

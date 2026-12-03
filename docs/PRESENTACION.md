@@ -167,6 +167,7 @@ Están escritas a partir de lo que el sistema ya hace. **W** = web, **M** = móv
 |---|---|---|
 | HU-26 | Como **coordinador** quiero abrir el detalle de una donación y de una solicitud. | Hecha: `/donaciones/[id]` y `/solicitudes/[id]` con su recorrido |
 | — | Página pública de presentación (`/bienvenida`) con cifras reales y calculadora | Hecha |
+| HU-27 | Como **visitante o voluntario** quiero ver en 3D el viaje de un alimento, de la donación a la mesa, en la web y en el celular. | Hecha: `/bienvenida` en la web y "El viaje de un alimento" en la app (desde el login y el inicio) |
 | — | Probar la app en un teléfono real | Se hace en la presentación |
 | — | Fotos en Cloudinary | Falta crear la cuenta; mientras tanto se guardan en `apps/api/uploads/` |
 | — | Publicar en Render y Vercel | Configuración lista (`render.yaml`, `docs/DESPLIEGUE.md`) |
