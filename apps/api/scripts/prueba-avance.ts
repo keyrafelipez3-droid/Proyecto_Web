@@ -264,6 +264,15 @@ async function main() {
   check('Un voluntario no puede ver compras (403)', (await llamar('GET', '/compras', voluntario)).status === 403);
   const portalDon = await llamar('GET', '/mi/donante/resumen', donanteUser);
   check('Portal del donante: ve sus propias donaciones e impacto', portalDon.status === 200 && portalDon.data.donante.nombre === 'Diego Donante', portalDon.data);
+  const puntos = await llamar('GET', '/mi/donante/puntos', donanteUser);
+  check('El donante ve las bodegas y puntos de acopio donde puede entregar', puntos.status === 200 && puntos.data.some((x: any) => x._id === String(central._id)), puntos.data);
+  const hoyBo = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  const anuncio = await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, pesoKg: 12, observaciones: '6 bolsas de arroz' });
+  check('El donante anuncia una donación con un botón y queda anunciada a su nombre', anuncio.status === 201 && anuncio.data.estado === 'anunciada', anuncio.data);
+  const anuncioViejo = await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: '2020-01-01', observaciones: 'arroz' });
+  check('El donante no puede anunciar una donación con fecha pasada (400)', anuncioViejo.status === 400, anuncioViejo.data);
+  check('El donante debe decir qué va a donar (400)', (await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, observaciones: '' })).status === 400);
+  check('Una organización no puede anunciar donaciones (403)', (await llamar('POST', '/mi/donante/donaciones', orgUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, observaciones: 'x' })).status === 403);
   const portalOrg = await llamar('GET', '/mi/organizacion/resumen', orgUser);
   check('Portal de la organización: ve sus entregas y personas beneficiadas', portalOrg.status === 200 && portalOrg.data.personasBeneficiadas === 90, portalOrg.data);
   const entOrg = await llamar('GET', '/mi/organizacion/entregas', orgUser);

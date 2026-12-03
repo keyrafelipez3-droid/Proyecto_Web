@@ -9,6 +9,8 @@ import { Lote } from '../lotes/schemas/lote.schema';
 import { Donacion } from './schemas/donacion.schema';
 import { CreateDonacionDto, RecibirDonacionDto } from './dto/create-donacion.dto';
 import { UpdateDonacionDto } from './dto/update-donacion.dto';
+import { AnunciarDonacionDto } from '../portal/dto/anunciar-donacion.dto';
+import { hoyLocal } from '../common/fechas';
 
 @Injectable()
 export class DonacionesService extends BaseCrudService<Donacion> {
@@ -44,6 +46,13 @@ export class DonacionesService extends BaseCrudService<Donacion> {
   async crear(dto: CreateDonacionDto, usuarioId?: string): Promise<Donacion> {
     this.validarEstado(dto.estado);
     return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
+  }
+
+  async anunciar(donanteId: Types.ObjectId, dto: AnunciarDonacionDto, usuarioId: string): Promise<Donacion> {
+    const lugar = await this.connection.collection('ubicaciones').findOne({ _id: new Types.ObjectId(dto.ubicacionId), activo: true, tipo: { $in: ['bodega', 'acopio'] } });
+    if (!lugar) throw new BadRequestException('El lugar de entrega no existe o ya no recibe donaciones');
+    if (dto.fecha.slice(0, 10) < hoyLocal()) throw new BadRequestException('La fecha de entrega no puede ser anterior a hoy');
+    return super.crear({ ...dto, donanteId, estado: 'anunciada' }, usuarioId);
   }
 
   async editar(id: string, dto: UpdateDonacionDto, usuarioId?: string): Promise<Donacion> {

@@ -2,12 +2,30 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { inicioDeHoy } from '../common/fechas';
+import { DonacionesService } from '../donaciones/donaciones.service';
+import { AnunciarDonacionDto } from './dto/anunciar-donacion.dto';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 @Injectable()
 export class PortalService {
-  constructor(@InjectConnection() private readonly connection: Connection) {}
+  constructor(
+    @InjectConnection() private readonly connection: Connection,
+    private readonly donaciones: DonacionesService,
+  ) {}
+
+  async puntosDonante() {
+    return this.col('ubicaciones')
+      .find({ activo: true, tipo: { $in: ['bodega', 'acopio'] } })
+      .project({ nombre: 1, tipo: 1, zona: 1 })
+      .sort({ tipo: 1, nombre: 1 })
+      .toArray();
+  }
+
+  async anunciarDonacion(usuarioId: string, dto: AnunciarDonacionDto) {
+    const d = await this.donanteDe(usuarioId);
+    return this.donaciones.anunciar(d._id, dto, usuarioId);
+  }
 
   private col(n: string) {
     return this.connection.collection(n);
@@ -75,6 +93,7 @@ export class PortalService {
             estado: 1,
             punto: 1,
             pesoKg: 1,
+            observaciones: 1,
             ubicacion: { $arrayElemAt: ['$u.nombre', 0] },
             rechazos: { $size: { $ifNull: ['$rechazos', []] } },
             lotes: 1,

@@ -2009,3 +2009,8 @@ a.alerta:hover .alerta-flecha {
   outline: 2px solid var(--naranja-oso, #f39900);
   outline-offset: 1px;
 }
+
+.boton-donar {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
