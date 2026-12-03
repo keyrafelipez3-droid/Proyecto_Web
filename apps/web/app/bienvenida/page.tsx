@@ -63,7 +63,8 @@ export default function Bienvenida() {
 
 /* ---------- Barra de navegación: se compacta al bajar ---------- */
 function Barra() {
-  const { scrollY } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
+  const avance = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
   const [compacta, setCompacta] = useState(false);
   useMotionValueEvent(scrollY, 'change', (y) => setCompacta(y > 40));
 
@@ -82,10 +83,12 @@ function Barra() {
           <a href="#calcula">Calcula tu aporte</a>
           <Link href="/login">Ingresar</Link>
         </nav>
-        <Link href="/registro" className="bv-boton">
-          Quiero donar
+        <Link href="/registro" className="bv-boton bv-boton-brillo">
+          <HandHeart aria-hidden size={18} />
+          Donar ahora
         </Link>
       </div>
+      <motion.span className="bv-avance" style={{ scaleX: avance }} aria-hidden="true" />
     </header>
   );
 }
@@ -97,23 +100,46 @@ function Portada() {
   const reducir = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, reducir ? 0 : 90]);
+  const desplazo = useTransform(scrollYProgress, [0, 1], [0, reducir ? 0 : 90]);
+  const mx = useSpring(0, { stiffness: 80, damping: 18 });
+  const my = useSpring(0, { stiffness: 80, damping: 18 });
+  const y = useTransform(() => desplazo.get() + my.get());
+  const giro = useTransform(mx, [-14, 14], [-1.2, 1.2]);
+  let palabra = 0;
+
+  const mover = (e: React.PointerEvent<HTMLElement>) => {
+    if (reducir || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set(((e.clientX - r.left) / r.width - 0.5) * 28);
+    my.set(((e.clientY - r.top) / r.height - 0.5) * 20);
+  };
+  const soltar = () => {
+    mx.set(0);
+    my.set(0);
+  };
 
   return (
-    <section className="bv-portada" id="portada" ref={ref}>
+    <section className="bv-portada" id="portada" ref={ref} onPointerMove={mover} onPointerLeave={soltar}>
       <div className="bv-ancho bv-portada-grid">
         <div>
           <h1 className="bv-titulo">
-            {TITULO.map((linea, i) => (
-              <span key={linea} className="bv-mascara">
-                <motion.span
-                  className="bv-linea"
-                  initial={reducir ? false : { y: '105%' }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.9, ease: salida, delay: 0.1 + i * 0.12 }}
-                >
-                  {linea}
-                </motion.span>
+            {TITULO.map((linea) => (
+              <span key={linea} className="bv-linea">
+                {linea.split(' ').map((p) => {
+                  const k = palabra++;
+                  return (
+                    <span key={`${p}-${k}`} className="bv-mascara">
+                      <motion.span
+                        className="bv-palabra"
+                        initial={reducir ? false : { y: '110%', rotate: 4 }}
+                        animate={{ y: 0, rotate: 0 }}
+                        transition={{ duration: 0.85, ease: salida, delay: 0.08 + k * 0.055 }}
+                      >
+                        {p}
+                      </motion.span>
+                    </span>
+                  );
+                })}
               </span>
             ))}
           </h1>
@@ -141,7 +167,7 @@ function Portada() {
             </a>
           </motion.div>
         </div>
-        <motion.div className="bv-ilustracion" style={{ y }}>
+        <motion.div className="bv-ilustracion" style={{ x: mx, y, rotate: giro }}>
           <IlustracionAndina />
         </motion.div>
       </div>

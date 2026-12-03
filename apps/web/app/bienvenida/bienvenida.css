@@ -853,3 +853,131 @@
     padding-right: 10px;
   }
 }
+
+.bv-barra {
+  background: rgba(255, 253, 249, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  transition: border-color 0.25s, background-color 0.3s, padding 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bv-barra.compacta {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+  padding-top: 10px;
+}
+.bv-barra-fila {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s, box-shadow 0.35s, padding 0.35s;
+}
+.bv-barra.compacta .bv-barra-fila {
+  padding: 0 10px 0 16px;
+  background: rgba(255, 253, 249, 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-color: rgba(46, 31, 22, 0.08);
+  box-shadow: 0 14px 34px -18px rgba(46, 31, 22, 0.35);
+}
+.bv-avance {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--naranja-oso);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.bv-barra.compacta .bv-avance {
+  opacity: 1;
+  bottom: auto;
+  top: 0;
+}
+.bv-boton-brillo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: background-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bv-boton-brillo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: bv-destello 4.5s cubic-bezier(0.16, 1, 0.3, 1) 1.5s infinite;
+}
+.bv-boton-brillo:hover {
+  transform: translateY(-1px);
+}
+.bv-boton-brillo:active {
+  transform: scale(0.97);
+}
+@keyframes bv-destello {
+  0% {
+    transform: translateX(-120%);
+  }
+  28%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+.bv-titulo .bv-linea {
+  display: block;
+}
+.bv-titulo .bv-mascara {
+  display: inline-block;
+  vertical-align: top;
+  margin-right: 0.24em;
+}
+.bv-palabra {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+.bv-ilustracion {
+  will-change: transform;
+}
+.bv-viaje-riel {
+  display: block;
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 99px;
+  background: rgba(46, 31, 22, 0.12);
+  overflow: hidden;
+  max-width: 640px;
+}
+.bv-viaje-trazo {
+  display: block;
+  height: 100%;
+  background: var(--naranja-oso);
+  border-radius: inherit;
+  transform-origin: 0 50%;
+}
+@media (max-width: 640px) {
+  .bv-barra.compacta .bv-barra-fila {
+    padding: 0 8px 0 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-boton-brillo::after {
+    animation: none;
+  }
+  .bv-barra,
+  .bv-barra-fila,
+  .bv-boton-brillo {
+    transition: none;
+  }
+}
+.bv-barra .bv-boton {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .bv-barra .bv-boton svg {
+    display: none;
+  }
+}

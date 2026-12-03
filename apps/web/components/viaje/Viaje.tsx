@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
 import type { Escena } from './escena';
 
 export const PARADAS = [
@@ -54,6 +54,7 @@ export function Viaje({ alFallar }: { alFallar: () => void }) {
   const [parada, setParada] = useState(0);
   const [lista, setLista] = useState(false);
   const { scrollYProgress } = useScroll({ target: seccion, offset: ['start start', 'end end'] });
+  const trazo = useSpring(useTransform(scrollYProgress, [0, 4 / TOTAL], [0, 1], { clamp: true }), { stiffness: 140, damping: 28 });
 
   useMotionValueEvent(scrollYProgress, 'change', (p) => {
     escena.current?.progreso(p);
@@ -138,6 +139,9 @@ export function Viaje({ alFallar }: { alFallar: () => void }) {
             </AnimatePresence>
           </div>
 
+          <span className="bv-viaje-riel" aria-hidden="true">
+            <motion.span className="bv-viaje-trazo" style={{ scaleX: trazo }} />
+          </span>
           <nav className="bv-viaje-paradas" aria-label="Partes del recorrido">
             {PARADAS.map((x, k) => (
               <button
