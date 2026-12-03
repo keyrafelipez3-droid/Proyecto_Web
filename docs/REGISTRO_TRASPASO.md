@@ -1,3 +1,132 @@
+# Registro de traspaso: de la cuenta A a la cuenta C
+
+Última actualización: 2 de diciembre de 2026, 20:00 (hora de Bolivia).
+
+Este archivo es el punto de partida para seguir el trabajo desde otra cuenta de Claude. Léelo completo antes de tocar nada. Después lee `docs/TRASPASO.md` (historia anterior), `docs/AVANCE.md` (avance por partes) y `docs/DESPLIEGUE.md` (guía de publicación).
+
+## 1. Reglas de Keyra (obligatorias)
+
+- Responder en **español sencillo**.
+- **Primero `cd C:\Users\LENOVO\Desktop\BAB`.** Ojo: `C:\Users\LENOVO` es OTRO repositorio git (web-tienda); no hacer commits ahí.
+- **Todo el trabajo va en la rama `rama_Keyra`.** Nunca commits directos en `main`.
+- Commits con el **nombre de Keyra** (la identidad git de la laptop ya es `keyrafelipez3-droid`), formato `tipo(modulo): descripción`, **sin líneas de Claude** (nada de `Co-Authored-By: Claude`).
+- **Keyra hace el push** y abre el PR (el modo automático suele bloquear el push). Darle el comando listo para copiar.
+- Código **sin comentarios**, ordenado. Las explicaciones van en `docs/`.
+- **Nunca correr `npm run test:e2e` contra Atlas** (crea datos en la base real). Solo contra la API en memoria.
+- No leer, escribir ni pegar contraseñas o claves. Las variables secretas las pega Keyra.
+- Antes de cambiar algo en Atlas, Render, Vercel o GitHub, confirmarlo con Keyra.
+
+## 2. Repositorio y ramas
+
+- GitHub: `https://github.com/sebas1654/Proyecto_Web` (privado, dueño Sebas; Keyra es colaboradora).
+- Ramas: `main`, `rama_Keyra` (Keyra), `rama_Sebas`, `rama_Sidny`.
+- **PR #1** (`rama_Keyra` → `main`) ya se fusionó: `main` tiene todo hasta la calculadora de costo por plato (`e7ff1cd`).
+- En `rama_Keyra` y todavía **no en `main`** (falta otro PR): perfil de EAS para el APK, HU-26 en la documentación, recorrido 3D del viaje de un alimento y el pulido del diorama 3D de la página de presentación.
+- Comando para que Keyra suba su rama: `git push origin rama_Keyra`.
+
+## 3. Estado de cada app
+
+| App | Estado |
+|---|---|
+| `apps/api` (NestJS + Fastify + MongoDB) | 19 tablas con reglas, JWT, roles, bitácora, transacciones, informes y portales. Compila. **98 de 98** pruebas automáticas (en memoria). |
+| `apps/web` (Next.js 15) | Todas las pantallas por módulo, historia del lote, **detalle de donación** (`/donaciones/[id]`) y **detalle de solicitud** (`/solicitudes/[id]`), comprobante, informes, gráficas, tema «Jucumari», página pública de presentación con recorrido 3D y calculadora. Compila y `next build` pasa. |
+| `apps/mobile` (Expo SDK 58) | Login, recepción con foto, nueva donación, stock, lotes con historia, movimientos, solicitudes (aprobar, rechazar, entregar), entregas y "Pedir alimentos" para organizaciones. **Probada en el teléfono de Keyra el 2/12: funciona.** |
+
+## 4. Lo hecho el 2 de diciembre
+
+1. Revisión completa de código y base de datos (solo lectura): todo compila, 98/98 pruebas, integridad de Atlas correcta (cada lote cuadra con sus movimientos, sin referencias rotas).
+2. Web: páginas de detalle de donación y de solicitud, con botón "Ver" en cada lista. Probadas con coordinador y organización, en escritorio y celular.
+3. Móvil: trabajo nuevo guardado en git, IP corregida en `apps/mobile/.env` (`192.168.0.102`), perfil `apps/mobile/eas.json` para el APK y `android.package` = `bo.org.bab.recepcion`.
+4. Documentos: `AVANCE.md` actualizado (98/98, pantallas nuevas, pendientes de Atlas).
+5. Atlas:
+   - Copia de seguridad completa en `C:\Users\LENOVO\Desktop\BAB-respaldo-atlas-2026-12-02` (19 colecciones en JSON con sus índices). **Tiene las contraseñas cifradas de los usuarios: no subirla a GitHub.**
+   - Network Access: se agregó `0.0.0.0/0` ("Render (API del BAB)") para que Render pueda conectarse.
+   - Usuario nuevo **`bab_api`** con permiso **`readWrite` solo sobre la base `bab`**. Es el que debe usar la API publicada. Keyra tiene su contraseña y la va a cambiar.
+   - El usuario viejo `fakiara4100_db_user` (atlasAdmin) lo usa la API local; no ponerlo en Render.
+6. Cuentas creadas por Keyra en su perfil de Chrome **keyra**: Render ("My Workspace"), Vercel y Cloudinary (cloud name **`swyberc0`**).
+7. El hilo de diseño hizo el tema «Jucumari», la página de presentación, la calculadora y el recorrido 3D (el pulido 3D sigue en curso).
+
+## 5. Datos de Atlas (sin secretos)
+
+- Proyecto `Project 0`, clúster **Cluster0** (M0 gratis, MongoDB 8.0, AWS), host `cluster0.ipxviny.mongodb.net`, base **`bab`**.
+- Contenido al 2/12: 5 usuarios (uno por rol), 11 productos, 12 lotes, 22 movimientos, 8 donaciones, 3 solicitudes, 2 entregas, 3 aportes, 1 compra; saldo Bs 6.590. Son datos de demostración realistas cargados el 1/12 (campaña Navidad Solidaria): **no borrarlos**.
+- El plan gratuito no tiene respaldos automáticos: repetir la copia antes de la presentación.
+
+## 6. Publicación (pendiente)
+
+### Bloqueo actual
+- El repositorio es de Sebas: **Render y Vercel no lo ven hasta que Sebas apruebe** sus apps de GitHub en `Proyecto_Web`.
+- El Render de Keyra quedó conectado por error a la cuenta de GitHub **@S0laReX (de Sebas)**. Cuando Sebas apruebe: Render → Account Settings → Git Providers → desconectar S0laReX y conectar **keyrafelipez3-droid** (confirmar con Keyra antes).
+- La extensión Claude in Chrome está en **dos perfiles**. Usar siempre el perfil **keyra** (Render "My Workspace"), no el perfil "F" ("Kiara's workspace", que tiene la sesión de Atlas).
+
+### API en Render (Blueprint con `render.yaml`)
+1. New → Blueprint → `Proyecto_Web`, rama **`rama_Keyra`** (o `main` cuando esté fusionado).
+2. `render.yaml` ya define: carpeta `apps/api`, Node 20, `npm ci --include=dev && npm run build`, `npm start`, salud en `/api/salud`, `JWT_SECRET` generado por Render.
+3. Variables que pega Keyra:
+   - `MONGODB_URI` = `mongodb+srv://bab_api:<contraseña>@cluster0.ipxviny.mongodb.net/bab?retryWrites=true&w=majority`
+   - `CORS_ORIGINS` = la dirección de la web en Vercel (al principio `http://localhost:3000`)
+   - `CLOUDINARY_CLOUD_NAME` = `swyberc0`
+   - `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` = de Cloudinary → Go to API Keys
+4. Probar `https://<api>.onrender.com/api/salud` → `"estado":"ok"`.
+
+### Web en Vercel
+1. Add New → Project → `Proyecto_Web`, **Root Directory `apps/web`**, rama `rama_Keyra` o `main`.
+2. Variable `NEXT_PUBLIC_API_URL` = `https://<api>.onrender.com/api`.
+3. Después, en Render, poner la dirección de Vercel en `CORS_ORIGINS`.
+
+### Móvil
+1. Cambiar `EXPO_PUBLIC_API_URL` en `apps/mobile/eas.json` (hoy dice `https://bab-api.onrender.com/api`, provisorio) por la dirección real de Render, y en `apps/mobile/.env` para Expo Go.
+2. APK: `cd apps/mobile` y `npx eas-cli@latest build -p android --profile preview` (Keyra necesita cuenta gratis de Expo y hace el login ella).
+
+## 7. Lista de pendientes en orden
+
+1. Aprobación de Sebas en GitHub para Render y Vercel.
+2. Reconectar el GitHub de Render a la cuenta de Keyra.
+3. Publicar la API en Render y comprobar `/api/salud`.
+4. Publicar la web en Vercel y actualizar `CORS_ORIGINS`.
+5. Apuntar el móvil a la API publicada y generar el APK.
+6. Probar subida de fotos con Cloudinary en la versión publicada.
+7. PR de `rama_Keyra` a `main` con lo que falta (Keyra lo abre).
+8. Antes de usar con datos reales: cambiar las contraseñas de los usuarios de prueba y la de `bab_api`.
+9. Rediseño: terminar el pulido del recorrido 3D (lo lleva el hilo de diseño).
+
+## 8. Cómo levantar todo en la laptop
+
+```powershell
+cd C:\Users\LENOVO\Desktop\BAB\apps\api
+npm run build
+npm start                 # API con Atlas: http://localhost:3001/api · Swagger /docs
+```
+
+```powershell
+cd C:\Users\LENOVO\Desktop\BAB\apps\web
+npm run dev               # http://localhost:3000
+```
+
+```powershell
+cd C:\Users\LENOVO\Desktop\BAB\apps\mobile
+npx expo start --lan      # en Expo Go: exp://192.168.0.102:8081 (mismo Wi-Fi)
+```
+
+Pruebas sin tocar Atlas (en otra ventana, puerto 3002):
+
+```powershell
+cd C:\Users\LENOVO\Desktop\BAB\apps\api
+$env:PORT='3002'; npm run start:memoria
+```
+
+```powershell
+cd C:\Users\LENOVO\Desktop\BAB\apps\api
+$env:API_URL='http://localhost:3002/api'; npm run test:e2e    # 98 de 98
+```
+
+Usuarios de prueba: ver `README.md`. El login se bloquea un minuto después de 10 intentos.
+
+## 9. Mensaje para pegar en la cuenta C
+
+```
+Trabaja en la carpeta C:\Users\LENOVO\Desktop\BAB de mi laptop (haz cd ahí primero) y en la rama rama_Keyra. Lee primero docs/REGISTRO_TRASPASO.md completo y respeta sus reglas: español sencillo, todo en rama_Keyra, commits con mi nombre sin líneas de Claude, yo hago el push, nunca pruebas contra Atlas, no escribas contraseñas. Sigue con la lista de pendientes de la sección 7: publicar la API en Render y la web en Vercel desde mi perfil de Chrome "keyra", y luego el APK del móvil.
+```
 
 ## Rediseño de la página de presentación (/bienvenida), al 2/12/2026, 20:05
 
