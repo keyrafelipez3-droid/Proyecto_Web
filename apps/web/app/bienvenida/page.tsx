@@ -13,9 +13,9 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { ArrowRight, Building2, HandHeart, PackageCheck, Scale, Truck } from 'lucide-react';
+import { ArrowRight, Building2, HandHeart, HeartHandshake, PackageCheck, Scale, Truck, Users, Weight } from 'lucide-react';
 import { API_URL } from '@/lib/api';
-import { AnimacionBanco } from '@/components/AnimacionBanco';
+import { IlustracionAndina } from '@/components/IlustracionAndina';
 import { puede3D, Viaje } from '@/components/viaje/Viaje';
 import './bienvenida.css';
 
@@ -142,7 +142,7 @@ function Portada() {
           </motion.div>
         </div>
         <motion.div className="bv-ilustracion" style={{ y }}>
-          <AnimacionBanco />
+          <IlustracionAndina />
         </motion.div>
       </div>
     </section>
@@ -151,6 +151,7 @@ function Portada() {
 
 /* ---------- Cifras reales, con conteo al entrar en pantalla ---------- */
 function Cifras() {
+  const reducir = useReducedMotion();
   const [datos, setDatos] = useState<Impacto | null>(null);
   const [fallo, setFallo] = useState(false);
 
@@ -165,10 +166,10 @@ function Cifras() {
 
   const cifras = datos
     ? [
-        { valor: datos.kgRecibidos, sufijo: ' kg', texto: 'de alimentos recibidos y registrados' },
-        { valor: datos.personasBeneficiadas, sufijo: '', texto: 'personas alcanzadas con entregas' },
-        { valor: datos.entregas, sufijo: '', texto: 'entregas con comprobante firmado' },
-        { valor: datos.organizaciones, sufijo: '', texto: 'organizaciones sociales verificadas' },
+        { valor: datos.kgRecibidos, sufijo: ' kg', texto: 'de alimentos recibidos y registrados', icono: Weight },
+        { valor: datos.personasBeneficiadas, sufijo: '', texto: 'personas alcanzadas con entregas', icono: Users },
+        { valor: datos.entregas, sufijo: '', texto: 'entregas con comprobante firmado', icono: Truck },
+        { valor: datos.organizaciones, sufijo: '', texto: 'organizaciones sociales verificadas', icono: HeartHandshake },
       ]
     : [];
 
@@ -187,13 +188,23 @@ function Cifras() {
           {datos ? `, al ${new Date(datos.actualizado).toLocaleDateString('es-BO', { timeZone: 'America/La_Paz' })}` : ''}.
         </p>
         <dl className="bv-cifras-grid">
-          {cifras.map((c) => (
-            <div key={c.texto} className="bv-cifra">
+          {cifras.map((c, i) => (
+            <motion.div
+              key={c.texto}
+              className="bv-cifra"
+              initial={reducir ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.6, ease: salida, delay: i * 0.08 }}
+            >
               <dt>{c.texto}</dt>
               <dd>
+                <span className="bv-cifra-icono" aria-hidden="true">
+                  <c.icono size={20} />
+                </span>
                 <Contador hasta={c.valor} sufijo={c.sufijo} />
               </dd>
-            </div>
+            </motion.div>
           ))}
         </dl>
       </div>
@@ -353,6 +364,7 @@ function Calculadora() {
               step={10}
               value={monto}
               onChange={(e) => setMonto(Number(e.target.value))}
+              style={{ '--lleno': `${((monto - 15) / (1500 - 15)) * 100}%` } as React.CSSProperties}
             />
           </label>
         </div>
@@ -361,6 +373,7 @@ function Calculadora() {
             <NumeroSuave valor={platos} />
             <span>platos de comida</span>
           </p>
+          <span className="bv-resultado-separador" aria-hidden="true" />
           <p className="bv-resultado-fila secundaria">
             <NumeroSuave valor={familias} />
             <span>{familias === 1 ? 'familia alimentada por un día' : 'familias alimentadas por un día'}</span>
@@ -400,13 +413,17 @@ function Cierre() {
         </h2>
         <div className="bv-cierre-grid">
           <article className="bv-cierre-caso">
-            <Building2 aria-hidden size={28} />
+            <span className="bv-cierre-icono" aria-hidden="true">
+              <Building2 size={24} />
+            </span>
             <h3>Empresas y productores</h3>
             <p>¿Tienes alimento apto que no vas a vender? Lo recogemos o lo recibes en nuestras bodegas, y te mostramos adónde llegó.</p>
             <BotonMagnetico href="/registro">Registrar mi empresa</BotonMagnetico>
           </article>
           <article className="bv-cierre-caso">
-            <HandHeart aria-hidden size={28} />
+            <span className="bv-cierre-icono" aria-hidden="true">
+              <HandHeart size={24} />
+            </span>
             <h3>Comedores, hogares y albergues</h3>
             <p>Si alimentas a personas en situación vulnerable, regístrate. Verificamos tu organización y podrás pedir alimentos.</p>
             <BotonMagnetico href="/registro">Registrar mi organización</BotonMagnetico>
@@ -445,12 +462,30 @@ function BotonMagnetico({ href, children }: { href: string; children: React.Reac
 function Pie() {
   return (
     <footer className="bv-pie">
-      <div className="bv-ancho bv-pie-fila">
-        <span>Banco de Alimentos de Bolivia: el primer banco de alimentos del país, nacido en 2017 en Cochabamba.</span>
-        <nav aria-label="Enlaces del pie">
-          <Link href="/privacidad">Aviso de privacidad</Link>
-          <Link href="/login">Ingresar al sistema</Link>
+      <div className="bv-ancho bv-pie-grid">
+        <div className="bv-pie-marca">
+          <img src="/marca/jucumari-icono.svg" alt="" width={44} height={44} />
+          <p>
+            <strong>Banco de Alimentos de Bolivia</strong>
+            El primer banco de alimentos del país, nacido en 2017 en Cochabamba.
+          </p>
+        </div>
+        <nav aria-label="Secciones de la página" className="bv-pie-columna">
+          <h3>La página</h3>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#impacto">Impacto</a>
+          <a href="#calcula">Calcula tu aporte</a>
         </nav>
+        <nav aria-label="Cuenta" className="bv-pie-columna">
+          <h3>Tu cuenta</h3>
+          <Link href="/registro">Registrarme</Link>
+          <Link href="/login">Ingresar al sistema</Link>
+          <Link href="/privacidad">Aviso de privacidad</Link>
+        </nav>
+      </div>
+      <div className="bv-ancho bv-pie-final">
+        <span>© {new Date().getFullYear()} Banco de Alimentos de Bolivia</span>
+        <span>Hecho en Bolivia</span>
       </div>
     </footer>
   );

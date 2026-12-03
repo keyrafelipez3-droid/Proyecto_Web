@@ -1,21 +1,37 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const C = {
-  piedra: 0xf1ede7,
-  linea: 0xe4dfd8,
-  hocico: 0xfdf1dc,
+  base: 0x5a3b28,
+  baseClara: 0x7a5136,
+  pasto: 0x8dbb5e,
+  pastoOscuro: 0x6fa14a,
+  vereda: 0xe9e2d6,
+  asfalto: 0x3b3431,
+  linea: 0xf4efe6,
+  piso: 0xefe9df,
+  muro: 0xfbf3e4,
+  muroCanto: 0x5a3b28,
   pelaje: 0x2e1f16,
   pelaje2: 0x4a3729,
   naranja: 0xf39900,
+  naranjaOscuro: 0xd27d00,
   corazon: 0xc02126,
-  hoja: 0x2f7d3a,
-  hojaClara: 0x4f9a4a,
-  madera: 0x9a6a45,
-  carton: 0xc9965f,
-  camino: 0x6b5a4c,
+  hoja: 0x3f8f3f,
+  hoja2: 0x5aa84a,
+  hoja3: 0x2f7d3a,
+  madera: 0x8a5a3a,
+  maderaClara: 0xb98558,
+  carton: 0xd2a26d,
+  cartonOscuro: 0xb98a57,
   blanco: 0xffffff,
-  piel: 0xb9805a,
-  metal: 0xb9b1a6,
+  vidrio: 0x7fa6bd,
+  metal: 0xc9c3ba,
+  terracota: 0xd98a5f,
+  piel: [0xc68a5c, 0x9a6440, 0xe0b08a, 0x7a4b2e],
+  pelo: [0x2a1b12, 0x3d2a1c, 0x14100c],
+  ropa: [0x3f8f3f, 0xc02126, 0x5a7fa8, 0xf39900, 0x8a5a3a, 0x6b4f8a, 0xe0c45a],
 };
 
 export interface Escena {
@@ -29,259 +45,426 @@ const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const limitar = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const suave = (x: number) => {
   const t = limitar(x);
-  return t * t * (3 - 2 * t);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 };
 const tramo = (s: number, desde: number, hasta: number) => suave((s - desde) / (hasta - desde));
 
+const DIRECCION = v3(1, 1.18, 1.42).normalize();
 const CAMARA = [
-  { pos: v3(-21, 10, 25), mira: v3(-14, 1, 2) },
-  { pos: v3(-9.5, 5.2, 8.2), mira: v3(-7.2, 0.9, 0) },
-  { pos: v3(1.6, 4.6, 5.6), mira: v3(1.6, 1.6, -4.7) },
-  { pos: v3(9.5, 10.5, 20.5), mira: v3(14.5, 3, 0) },
-  { pos: v3(14.2, 4.8, 11.2), mira: v3(17.8, 1.1, 3.2) },
+  { mira: v3(-1, -1.5, 0.5), lejos: 96 },
+  { mira: v3(-12, 1, -1.5), lejos: 24 },
+  { mira: v3(-12.2, 1.6, -8), lejos: 22 },
+  { mira: v3(4, 1.5, -1), lejos: 40 },
+  { mira: v3(9.5, 0.8, -2.2), lejos: 19 },
 ];
 
 export function crearEscena(canvas: HTMLCanvasElement): Escena {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const movil = window.innerWidth < 760;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, movil ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
   const escena = new THREE.Scene();
-  escena.fog = new THREE.Fog(0xfdf6ec, 38, 70);
-  const camara = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const ambiente = new RoomEnvironment();
+  const mapaAmbiente = pmrem.fromScene(ambiente, 0.04).texture;
+  escena.environment = mapaAmbiente;
+  escena.environmentIntensity = 0.55;
 
-  escena.add(new THREE.HemisphereLight(0xfff4e2, 0x7a6858, 2.1));
-  const sol = new THREE.DirectionalLight(0xfff1dc, 2.4);
-  sol.position.set(-10, 24, 16);
+  const camara = new THREE.PerspectiveCamera(24, 1, 1, 300);
+
+  escena.add(new THREE.HemisphereLight(0xfff3df, 0x8a6f58, 0.9));
+  const sol = new THREE.DirectionalLight(0xffe7c4, 2.6);
+  sol.position.set(-18, 34, 22);
   sol.castShadow = true;
-  sol.shadow.mapSize.set(1024, 1024);
-  Object.assign(sol.shadow.camera, { left: -34, right: 34, top: 18, bottom: -18, near: 1, far: 80 });
-  sol.shadow.bias = -0.0006;
+  sol.shadow.mapSize.set(movil ? 1024 : 2048, movil ? 1024 : 2048);
+  Object.assign(sol.shadow.camera, { left: -30, right: 30, top: 22, bottom: -22, near: 1, far: 100 });
+  sol.shadow.radius = 5;
+  sol.shadow.blurSamples = 12;
+  sol.shadow.bias = -0.0004;
   escena.add(sol);
+  const relleno = new THREE.DirectionalLight(0xcfe0ff, 0.35);
+  relleno.position.set(20, 12, -10);
+  escena.add(relleno);
 
-  const materiales = new Map<number, THREE.MeshLambertMaterial>();
-  const geometrias: THREE.BufferGeometry[] = [];
+  const materiales = new Map<string, THREE.Material>();
+  const geometrias = new Map<string, THREE.BufferGeometry>();
   const texturas: THREE.Texture[] = [];
-  const rotulos: THREE.Material[] = [];
-  const mat = (color: number) => {
-    let m = materiales.get(color);
+  const mat = (color: number, extra: { plano?: boolean; brillo?: number; emisivo?: boolean } = {}) => {
+    const clave = `${color}-${extra.plano ? 1 : 0}-${extra.brillo ?? 0}-${extra.emisivo ? 1 : 0}`;
+    let m = materiales.get(clave);
     if (!m) {
-      m = new THREE.MeshLambertMaterial({ color });
-      materiales.set(color, m);
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: extra.brillo ? 1 - extra.brillo : 0.82,
+        metalness: 0,
+        flatShading: !!extra.plano,
+        emissive: extra.emisivo ? color : 0x000000,
+        emissiveIntensity: extra.emisivo ? 1.4 : 0,
+      });
+      materiales.set(clave, m);
     }
     return m;
   };
-  const malla = (g: THREE.BufferGeometry, color: number | THREE.Material, padre: THREE.Object3D) => {
-    geometrias.push(g);
-    const m = new THREE.Mesh(g, typeof color === 'number' ? mat(color) : color);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    padre.add(m);
-    return m;
+  const geo = <T extends THREE.BufferGeometry>(clave: string, crear: () => T) => {
+    let g = geometrias.get(clave);
+    if (!g) {
+      g = crear();
+      geometrias.set(clave, g);
+    }
+    return g as T;
   };
-  const caja = (w: number, h: number, d: number, color: number, x: number, y: number, z: number, padre: THREE.Object3D = escena) => {
-    const m = malla(new THREE.BoxGeometry(w, h, d), color, padre);
+  const poner = (g: THREE.BufferGeometry, m: THREE.Material, padre: THREE.Object3D, sombra = true) => {
+    const malla = new THREE.Mesh(g, m);
+    malla.castShadow = sombra;
+    malla.receiveShadow = true;
+    padre.add(malla);
+    return malla;
+  };
+  const bloque = (
+    w: number, h: number, d: number, color: number | THREE.Material,
+    x: number, y: number, z: number, padre: THREE.Object3D = escena, r = Math.min(0.08, w / 4, h / 4, d / 4),
+  ) => {
+    const g = geo(`b${w}|${h}|${d}|${r}`, () => (r > 0.005 ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d)));
+    const m = poner(g, typeof color === 'number' ? mat(color) : color, padre);
     m.position.set(x, y + h / 2, z);
     return m;
   };
-  const rueda = (x: number, z: number, padre: THREE.Object3D) => {
-    const m = malla(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16), C.pelaje, padre);
-    m.rotation.x = Math.PI / 2;
-    m.position.set(x, 0.38, z);
+  const cilindro = (ra: number, rb: number, h: number, color: number, x: number, y: number, z: number, padre: THREE.Object3D = escena, lados = 20) => {
+    const m = poner(geo(`c${ra}|${rb}|${h}|${lados}`, () => new THREE.CylinderGeometry(ra, rb, h, lados)), mat(color), padre);
+    m.position.set(x, y + h / 2, z);
+    return m;
   };
-
-  caja(66, 0.9, 30, C.pelaje2, 0, -1.3, 0);
-  caja(65.4, 0.5, 29.4, C.piedra, 0, -0.5, 0);
-  caja(65.4, 0.03, 3.6, C.camino, 0, 0, 7.2);
-  for (let x = -30; x < 32; x += 3) caja(1.4, 0.04, 0.16, C.hocico, x, 0, 7.2);
-
-  caja(18, 0.06, 9, C.linea, -3, 0, -1.5);
-  caja(18, 4.2, 0.3, C.hocico, -3, 0, -6);
-  caja(18, 0.6, 0.36, C.naranja, -3, 3.4, -6);
-  caja(0.3, 4.2, 9, C.hocico, -12, 0, -1.5);
-  caja(0.3, 4.2, 9, C.hocico, 6, 0, -1.5);
-  caja(3, 0.9, 0.3, C.hocico, -10.5, 0, 3);
-  caja(9, 0.9, 0.3, C.hocico, -1.5, 0, 3);
-  caja(18.6, 0.2, 0.5, C.pelaje2, -3, 4.2, -6);
-  caja(0.5, 0.2, 9.4, C.pelaje2, -12, 4.2, -1.5);
-  caja(0.5, 0.2, 9.4, C.pelaje2, 6, 4.2, -1.5);
-
-  caja(2.1, 0.28, 2.1, C.pelaje2, -7.5, 0, 0);
-  caja(1.9, 0.08, 1.9, C.metal, -7.5, 0.28, 0);
-  caja(0.18, 1.6, 0.18, C.pelaje2, -6.3, 0, -0.85);
-  const pantalla = caja(1.1, 0.62, 0.16, C.pelaje, -6.3, 1.5, -0.85);
+  const esfera = (r: number, color: number | THREE.Material, x: number, y: number, z: number, padre: THREE.Object3D = escena) => {
+    const m = poner(geo(`e${r}`, () => new THREE.SphereGeometry(r, 20, 14)), typeof color === 'number' ? mat(color) : color, padre);
+    m.position.set(x, y, z);
+    return m;
+  };
   const rotulo = (texto: string, fondo: string, tinta: string, tam: number, ancho = 256) => {
     const lienzo = document.createElement('canvas');
-    lienzo.width = ancho;
-    lienzo.height = 128;
+    lienzo.width = ancho * 2;
+    lienzo.height = 256;
     const ctx = lienzo.getContext('2d');
     if (ctx) {
       ctx.fillStyle = fondo;
-      ctx.fillRect(0, 0, ancho, 128);
+      ctx.fillRect(0, 0, lienzo.width, 256);
       ctx.fillStyle = tinta;
-      ctx.font = `bold ${tam}px system-ui, sans-serif`;
+      ctx.font = `700 ${tam * 2}px "Archivo", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(texto, ancho / 2, 68);
+      ctx.fillText(texto, ancho, 136);
     }
     const t = new THREE.CanvasTexture(lienzo);
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
     texturas.push(t);
-    const m = new THREE.MeshBasicMaterial({ map: t });
-    rotulos.push(m);
+    const m = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    materiales.set(`rotulo-${texto}`, m);
     return m;
   };
-  const visor = malla(new THREE.PlaneGeometry(1, 0.5), rotulo('12,5 kg', '#2e1f16', '#f39900', 64), pantalla);
-  visor.castShadow = false;
-  visor.position.set(0, 0, 0.081);
+  const placa = (w: number, h: number, material: THREE.Material, padre: THREE.Object3D, z: number) => {
+    const m = poner(geo(`p${w}|${h}`, () => new THREE.PlaneGeometry(w, h)), material, padre, false);
+    m.position.z = z;
+    return m;
+  };
 
-  const SEMAFORO = [C.hoja, C.naranja, C.hoja, C.corazon, C.hoja, C.naranja];
+  /* Base del diorama */
+  bloque(46, 1.6, 26, C.base, 0, -1.6, 0, escena, 0.3);
+  bloque(45.4, 0.25, 25.4, C.baseClara, 0, -0.25, 0, escena, 0.1);
+  bloque(45, 0.1, 25, C.pasto, 0, -0.1, 0, escena, 0.05);
+  bloque(45, 0.06, 5.2, C.asfalto, 0, 0, 8.3, escena, 0.02);
+  for (let x = -20; x < 22; x += 3.2) bloque(1.6, 0.02, 0.18, C.linea, x, 0.06, 8.3, escena, 0.005);
+  bloque(45, 0.14, 1.6, C.vereda, 0, 0, 4.9, escena, 0.04);
+  bloque(45, 0.14, 1, C.vereda, 0, 0, 11.4, escena, 0.04);
+
+  /* Árboles y arbustos */
+  const pino = (x: number, z: number, a = 1) => {
+    const g = new THREE.Group();
+    cilindro(0.14 * a, 0.2 * a, 0.9 * a, C.madera, 0, 0, 0, g, 8);
+    const tonos = [C.hoja3, C.hoja, C.hoja2];
+    [1.5, 1.15, 0.8].forEach((r, i) => {
+      const cono = poner(geo(`pino${r}`, () => new THREE.ConeGeometry(r, 1.6, 8)), mat(tonos[i], { plano: true }), g);
+      cono.position.y = 0.9 + 0.75 + i * 0.85;
+      cono.rotation.y = i * 0.4;
+    });
+    g.scale.setScalar(a);
+    g.position.set(x, 0, z);
+    escena.add(g);
+  };
+  const arbusto = (x: number, z: number, a = 1, color = C.hoja2) => {
+    const m = poner(geo('arbusto', () => new THREE.IcosahedronGeometry(0.6, 1)), mat(color, { plano: true }), escena);
+    m.position.set(x, 0.4 * a, z);
+    m.scale.set(a, a * 0.8, a);
+  };
+  [
+    [-21, -10.5, 1.1], [-21.5, 2.5, 0.9], [-21, -4, 1], [21, -10.5, 1.05], [21.2, -2, 0.9],
+    [21, 2.6, 1.15], [-0.4, -11, 0.85], [0.6, 2.4, 0.7],
+  ].forEach(([x, z, a]) => pino(x, z, a));
+  [
+    [-19, 3.6, 0.8], [-17.6, 3.7, 0.6], [-2, 3.7, 0.7], [2.4, 3.6, 0.8], [19.4, 3.6, 0.7], [12, 3.7, 0.6, C.hoja],
+    [-21.5, 6.2, 0.7], [21.4, 6, 0.8, C.hoja],
+  ].forEach(([x, z, a, c]) => arbusto(x, z, a, c ?? C.hoja2));
+
+  /* Almacén del banco, con corte para ver adentro */
+  bloque(18.4, 0.12, 13.4, C.piso, -11, 0, -3.5, escena, 0.04);
+  bloque(18.4, 4.4, 0.45, C.muro, -11, 0, -10.2);
+  bloque(0.45, 4.4, 13.4, C.muro, -20.2, 0, -3.5);
+  bloque(0.45, 4.4, 13.4, C.muro, -1.8, 0, -3.5);
+  bloque(18.4, 0.3, 0.2, C.naranja, -11, 3.35, -9.9, escena, 0.03);
+  bloque(18.9, 0.22, 0.6, C.muroCanto, -11, 4.4, -10.2, escena, 0.06);
+  bloque(0.6, 0.22, 13.9, C.muroCanto, -20.2, 4.4, -3.5, escena, 0.06);
+  bloque(0.6, 0.22, 13.9, C.muroCanto, -1.8, 4.4, -3.5, escena, 0.06);
+  bloque(4.6, 1.1, 0.45, C.muro, -17.9, 0, 3);
+  bloque(7.2, 1.1, 0.45, C.muro, -5.4, 0, 3);
+  bloque(4.8, 0.18, 0.6, C.muroCanto, -17.9, 1.1, 3, escena, 0.05);
+  bloque(7.4, 0.18, 0.6, C.muroCanto, -5.4, 1.1, 3, escena, 0.05);
+  const letreroBab = bloque(5, 0.85, 0.16, C.corazon, -11, 3.42, -9.85, escena, 0.06);
+  placa(4.8, 0.76, rotulo('Banco de Alimentos', '#c02126', '#ffffff', 30, 300), letreroBab, 0.081);
+
+  /* Balanza */
+  bloque(2.2, 0.26, 2.2, C.pelaje2, -12, 0.12, -1.5, escena, 0.08);
+  bloque(2, 0.08, 2, C.metal, -12, 0.38, -1.5, escena, 0.03);
+  cilindro(0.08, 0.08, 1.7, C.pelaje2, -10.8, 0.12, -2.4, escena, 10);
+  const pantalla = bloque(1.2, 0.7, 0.18, C.pelaje, -10.8, 1.7, -2.4, escena, 0.06);
+  placa(1.05, 0.55, rotulo('12,5 kg', '#2e1f16', '#f39900', 64), pantalla, 0.091);
+
+  /* Estantes con lotes y su semáforo */
+  const SEMAFORO = [C.hoja, C.naranja, C.hoja, C.corazon, C.hoja, C.hoja, C.naranja, C.hoja];
   let n = 0;
-  for (const ux of [-2.2, 1, 4.2]) {
-    for (const px of [-1.35, 1.35]) caja(0.12, 3.4, 0.12, C.pelaje2, ux + px, 0, -5.2);
-    for (const px of [-1.35, 1.35]) caja(0.12, 3.4, 0.12, C.pelaje2, ux + px, 0, -4.2);
-    for (const nivel of [0.15, 1.2, 2.25]) {
-      caja(2.8, 0.08, 1.1, C.madera, ux, nivel, -4.7);
-      const huecos = ux === 1 && nivel === 1.2 ? [-0.75, 0.05] : [-0.75, 0.05, 0.8];
+  const caja = (x: number, y: number, z: number, etiqueta: number, padre: THREE.Object3D = escena, ancho = 0.74) => {
+    bloque(ancho, 0.56, 0.68, n % 3 === 1 ? C.cartonOscuro : C.carton, x, y, z, padre, 0.05);
+    bloque(ancho + 0.02, 0.05, 0.12, C.cartonOscuro, x, y + 0.5, z, padre, 0.01);
+    bloque(0.28, 0.16, 0.02, etiqueta, x, y + 0.26, z + 0.345, padre, 0.01);
+  };
+  const SLOT_LIBRE = { x: -12.5, y: 1.33, z: -8.9 };
+  for (const ux of [-18, -15.25, -12.5, -9.75, -7]) {
+    for (const px of [-1.2, 1.2]) for (const pz of [-9.4, -8.4]) bloque(0.1, 3, 0.1, C.madera, ux + px, 0.12, pz, escena, 0.03);
+    for (const nivel of [0.3, 1.25, 2.2]) {
+      bloque(2.5, 0.08, 1.1, C.maderaClara, ux, nivel, -8.9, escena, 0.02);
+      const huecos = ux === -12.5 && nivel === 1.25 ? [-0.8, 0] : [-0.8, 0, 0.8];
       for (const hx of huecos) {
-        caja(0.72, 0.56, 0.7, C.carton, ux + hx, nivel + 0.08, -4.7);
-        caja(0.3, 0.16, 0.02, SEMAFORO[n++ % SEMAFORO.length], ux + hx, nivel + 0.3, -4.34);
+        if ((n + ux) % 5 === 0 && nivel === 2.2) {
+          const saco = poner(geo('saco', () => new THREE.CapsuleGeometry(0.28, 0.4, 4, 10)), mat(0xeadfc8), escena);
+          saco.rotation.z = Math.PI / 2;
+          saco.scale.set(1, 1, 0.8);
+          saco.position.set(ux + hx, nivel + 0.36, -8.9);
+          n++;
+        } else caja(ux + hx, nivel + 0.08, -8.9, SEMAFORO[n++ % SEMAFORO.length]);
       }
     }
   }
 
-  const arbol = (x: number, z: number, alto = 1) => {
-    const g = new THREE.Group();
-    caja(0.24, 0.8 * alto, 0.24, C.madera, 0, 0, 0, g);
-    const copa = malla(new THREE.ConeGeometry(0.9 * alto, 2 * alto, 7), C.hoja, g);
-    copa.position.y = 0.8 * alto + alto;
-    const copa2 = malla(new THREE.ConeGeometry(0.7 * alto, 1.5 * alto, 7), C.hojaClara, g);
-    copa2.position.y = 1.9 * alto + 0.4;
-    g.position.set(x, 0, z);
-    escena.add(g);
+  /* Tarimas y montacargas */
+  const tarima = (x: number, z: number, cajas: number) => {
+    bloque(1.6, 0.16, 1.4, C.maderaClara, x, 0.12, z, escena, 0.02);
+    for (let i = 0; i < cajas; i++) caja(x - 0.4 + (i % 2) * 0.8, 0.28 + Math.floor(i / 2) * 0.58, z, C.hoja);
   };
-  [
-    [-30, -9, 1.2], [-27, -11, 0.9], [-18, -9, 1.1], [-15, 3, 0.8], [9, -9, 1.2], [11.5, -10, 0.9],
-    [24, -8, 1.1], [27, -4, 1], [25, 4, 0.8], [-20, 2, 0.9], [8.5, 3.6, 0.7], [30, -10, 1.2],
-  ].forEach(([x, z, a]) => arbol(x, z, a));
-
-  caja(5, 2.6, 4, C.hocico, -24, 0, -3);
-  caja(5.4, 0.2, 4.4, C.pelaje2, -24, 2.6, -3);
-  for (let i = 0; i < 6; i++) {
-    const tira = caja(0.86, 0.12, 1.4, i % 2 ? C.blanco : C.corazon, -26.15 + i * 0.86, 2.05, -0.4);
-    tira.rotation.x = 0.35;
+  tarima(-17.5, 0.6, 4);
+  tarima(-15.6, 0.6, 3);
+  tarima(-4.4, -6.5, 2);
+  const montacargas = new THREE.Group();
+  bloque(1.4, 0.7, 1, C.naranja, 0, 0.25, 0, montacargas, 0.12);
+  bloque(0.9, 0.06, 0.9, C.pelaje, -0.1, 1.5, 0, montacargas, 0.02);
+  for (const z of [-0.38, 0.38]) bloque(0.06, 1.2, 0.06, C.pelaje, 0.22, 0.95, z, montacargas, 0.01);
+  for (const z of [-0.38, 0.38]) bloque(0.06, 1.6, 0.08, C.pelaje2, 0.78, 0.1, z, montacargas, 0.01);
+  for (const z of [-0.25, 0.25]) bloque(0.9, 0.05, 0.12, C.metal, 1.2, 0.12, z, montacargas, 0.01);
+  bloque(0.35, 0.4, 0.6, C.pelaje2, -0.35, 0.95, 0, montacargas, 0.08);
+  for (const [x, z] of [[-0.45, 0.52], [0.45, 0.52], [-0.45, -0.52], [0.45, -0.52]]) {
+    const r = cilindro(0.24, 0.24, 0.16, C.pelaje, 0, 0, 0, montacargas, 14);
+    r.rotation.x = Math.PI / 2;
+    r.position.set(x, 0.24, z);
   }
-  caja(1.2, 1.7, 0.05, C.pelaje2, -24, 0, -0.98);
+  montacargas.position.set(-6.5, 0.12, -0.5);
+  montacargas.rotation.y = -0.6;
+  escena.add(montacargas);
 
-  const vehiculo = (cabina: number) => {
+  /* Personas */
+  const persona = (x: number, z: number, i: number, opciones: { alto?: number; sentada?: boolean; chaleco?: boolean; giro?: number } = {}) => {
+    const { alto = 1, sentada = false, chaleco = false, giro = 0 } = opciones;
     const g = new THREE.Group();
-    caja(3.2, 0.45, 1.9, C.pelaje2, -0.3, 0.45, 0, g);
-    caja(3.2, 0.5, 0.1, cabina, -0.3, 0.9, 0.9, g);
-    caja(3.2, 0.5, 0.1, cabina, -0.3, 0.9, -0.9, g);
-    caja(0.1, 0.5, 1.9, cabina, -1.85, 0.9, 0, g);
-    caja(1.4, 1.5, 1.9, cabina, 2, 0.45, 0, g);
-    caja(0.06, 0.6, 1.5, 0x9fc3d6, 2.72, 1.2, 0, g);
-    rueda(1.9, 0.95, g);
-    rueda(1.9, -0.95, g);
-    rueda(-1.1, 0.95, g);
-    rueda(-1.1, -0.95, g);
+    const ropa = C.ropa[i % C.ropa.length];
+    if (!sentada) {
+      for (const pz of [-0.1, 0.1]) cilindro(0.08, 0.07, 0.5, C.pelaje2, 0, 0, pz, g, 8);
+    }
+    const cuerpo = poner(geo('cuerpo', () => new THREE.CapsuleGeometry(0.22, 0.42, 4, 12)), mat(chaleco ? 0xd7e04a : ropa), g);
+    cuerpo.position.y = (sentada ? 0.48 : 0.5) + 0.43;
+    cuerpo.scale.set(1, 1, 0.82);
+    for (const pz of [-0.27, 0.27]) {
+      const brazo = poner(geo('brazo', () => new THREE.CapsuleGeometry(0.065, 0.36, 3, 8)), mat(ropa), g);
+      brazo.position.set(sentada ? 0.12 : 0, cuerpo.position.y + 0.02, pz);
+      brazo.rotation.z = sentada ? -0.45 : 0.05;
+    }
+    const piel = C.piel[i % C.piel.length];
+    esfera(0.19, piel, 0, cuerpo.position.y + 0.52, 0, g);
+    const pelo = poner(geo('pelo', () => new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.1)), mat(C.pelo[i % C.pelo.length]), g);
+    pelo.position.set(-0.02, cuerpo.position.y + 0.55, 0);
+    g.scale.setScalar(alto);
+    g.position.set(x, 0.12, z);
+    g.rotation.y = giro;
     escena.add(g);
     return g;
   };
-  const camion = vehiculo(C.corazon);
-  camion.position.set(-30, 0, 7.2);
-  caja(0.7, 0.5, 0.6, C.hocico, -1.2, 0.9, 0.4, camion);
-  const furgon = vehiculo(C.naranja);
-  furgon.position.set(6, 0, 7.2);
+  persona(-13.6, -0.6, 2, { chaleco: true, giro: 0.6 });
+  persona(-9.2, -7, 5, { chaleco: true, giro: Math.PI });
+  persona(-16.6, 2, 0, { chaleco: true, giro: -0.4 });
 
-  caja(6, 3, 5, C.hocico, 17, 0, -1.5);
-  const techo = malla(new THREE.ConeGeometry(4.6, 2, 4), C.naranja, escena);
-  techo.rotation.y = Math.PI / 4;
-  techo.scale.set(1, 1, 0.85);
-  techo.position.set(17, 4, -1.5);
-  caja(1, 1.8, 0.06, C.pelaje2, 17, 0, 1.02);
-  const letrero = caja(2.6, 0.62, 0.12, C.corazon, 17, 2.15, 1.06);
-  const nombre = malla(new THREE.PlaneGeometry(2.5, 0.56), rotulo('Comedor', '#c02126', '#ffffff', 78, 576), letrero);
-  nombre.castShadow = false;
-  nombre.position.z = 0.061;
-  caja(0.9, 0.8, 0.06, 0x9fc3d6, 15.3, 1.1, 1.02);
-  caja(0.9, 0.8, 0.06, 0x9fc3d6, 18.7, 1.1, 1.02);
+  /* Comedor con techo a dos aguas y cocina */
+  bloque(19.4, 0.12, 13.4, C.terracota, 10.5, 0, -3.5, escena, 0.04);
+  bloque(19.4, 3.4, 0.45, C.muro, 10.5, 0, -10.2);
+  bloque(0.45, 3.4, 13.4, C.muro, 20.2, 0, -3.5);
+  bloque(0.45, 3.4, 13.4, C.muro, 0.8, 0, -3.5);
+  bloque(7, 1.1, 0.45, C.muro, 4.3, 0, 3);
+  bloque(9, 1.1, 0.45, C.muro, 15.7, 0, 3);
+  bloque(7.2, 0.18, 0.6, C.muroCanto, 4.3, 1.1, 3, escena, 0.05);
+  bloque(9.2, 0.18, 0.6, C.muroCanto, 15.7, 1.1, 3, escena, 0.05);
+  for (const [x, w] of [[4.3, 7], [15.7, 9]]) bloque(w - 0.6, 0.5, 0.06, C.vidrio, x, 1.28, 3, escena, 0.02);
+  for (const lado of [-1, 1]) {
+    const agua = bloque(20.4, 0.24, 4, C.naranja, 10.5, 0, 0, escena, 0.06);
+    agua.position.set(10.5, 4.25 + 0.6, -7.6 + lado * 1.85);
+    agua.rotation.x = lado * 0.48;
+    for (let i = -9.6; i <= 9.6; i += 0.8) {
+      const liston = bloque(0.06, 0.04, 4, C.naranjaOscuro, i, 0.12, 0, agua, 0.01);
+      liston.position.y = 0.14;
+    }
+  }
+  bloque(20.6, 0.3, 0.35, C.muroCanto, 10.5, 5.55, -7.6, escena, 0.08);
+  bloque(10, 0.95, 1.2, C.muro, 8, 0.12, -9.2, escena, 0.06);
+  bloque(10.2, 0.08, 1.3, C.metal, 8, 1.07, -9.2, escena, 0.03);
+  for (const x of [4.5, 6.5, 8.5, 10.5]) cilindro(0.32, 0.28, 0.42, 0x8f8f8f, x, 1.15, -9.2, escena, 16);
+  bloque(3, 0.12, 0.5, C.madera, 15, 2, -9.85, escena, 0.03);
+  for (const x of [14, 15, 16]) cilindro(0.18, 0.18, 0.4, C.maderaClara, x, 2.12, -9.85, escena, 12);
+  const letrero = bloque(4.2, 0.9, 0.16, C.corazon, 10.5, 1.65, 3.2, escena, 0.06);
+  placa(4, 0.8, rotulo('Comedor', '#c02126', '#ffffff', 64, 300), letrero, 0.081);
+  cilindro(0.08, 0.08, 1.6, C.pelaje2, 8.6, 0.12, 3.2, escena, 8);
+  cilindro(0.08, 0.08, 1.6, C.pelaje2, 12.4, 0.12, 3.2, escena, 8);
 
-  caja(3.2, 0.12, 1.4, C.madera, 17.5, 0.8, 3.4);
-  for (const [lx, lz] of [[-1.4, -0.55], [1.4, -0.55], [-1.4, 0.55], [1.4, 0.55]]) caja(0.12, 0.8, 0.12, C.pelaje2, 17.5 + lx, 0, 3.4 + lz);
-  const persona = (x: number, z: number, color: number, alto = 1) => {
-    const g = new THREE.Group();
-    const cuerpo = malla(new THREE.CylinderGeometry(0.26 * alto, 0.32 * alto, 0.95 * alto, 12), color, g);
-    cuerpo.position.y = 0.475 * alto;
-    const cabeza = malla(new THREE.SphereGeometry(0.22 * alto, 16, 12), C.piel, g);
-    cabeza.position.y = 0.95 * alto + 0.22 * alto;
-    g.position.set(x, 0, z);
-    escena.add(g);
-    return g;
-  };
+  const MESAS = [
+    { x: 5, z: -4.5 },
+    { x: 10.5, z: -4.5 },
+    { x: 16, z: -4.5 },
+    { x: 9.5, z: -1.2 },
+  ];
+  let k = 3;
+  MESAS.forEach((m, j) => {
+    bloque(3.4, 0.1, 1.3, C.maderaClara, m.x, 0.95, m.z, escena, 0.03);
+    for (const [lx, lz] of [[-1.5, -0.5], [1.5, -0.5], [-1.5, 0.5], [1.5, 0.5]]) bloque(0.1, 0.83, 0.1, C.madera, m.x + lx, 0.12, m.z + lz, escena, 0.02);
+    for (const lz of [-1, 1]) bloque(3.2, 0.1, 0.45, C.madera, m.x, 0.5, m.z + lz, escena, 0.03);
+    const sentados = j === 3 ? [-1.1, 1.1] : [-1.1, 0, 1.1];
+    for (const lz of [-1, 1]) {
+      for (const sx of sentados) {
+        if (j === 3 && lz === 1) continue;
+        persona(m.x + sx, m.z + lz * 1.05, k++, { sentada: true, alto: k % 4 === 0 ? 0.78 : 1, giro: lz > 0 ? Math.PI / 2 : -Math.PI / 2 });
+        cilindro(0.2, 0.16, 0.05, C.blanco, m.x + sx, 1.05, m.z + lz * 0.35, escena, 16);
+      }
+    }
+  });
   const gente = [
-    persona(16.2, 2.2, C.hoja),
-    persona(18.8, 2.2, C.corazon, 0.8),
-    persona(19.6, 3.4, C.pelaje2),
-    persona(16, 4.6, C.naranja, 0.75),
-    persona(18.6, 4.6, 0x5a7fa8),
+    persona(7.6, 0.4, 1, { giro: 2.2 }),
+    persona(12.4, 0.2, 6, { alto: 0.75, giro: 0.6 }),
+    persona(9.2, -8, 4, { giro: Math.PI / 2 }),
   ];
 
+  /* Guirnalda de luces */
+  const curva = new THREE.CatmullRomCurve3([v3(1, 3, 3.6), v3(5.5, 2.4, 3.8), v3(10.5, 3, 3.7), v3(15.5, 2.4, 3.8), v3(20, 3, 3.6)]);
+  const cable = poner(geo('cable', () => new THREE.TubeGeometry(curva, 60, 0.02, 4, false)), mat(C.pelaje), escena, false);
+  cable.castShadow = false;
+  for (let i = 1; i < 24; i++) {
+    const p = curva.getPoint(i / 24);
+    esfera(0.08, mat(0xffd27a, { emisivo: true }), p.x, p.y - 0.1, p.z, escena).castShadow = false;
+  }
+
+  /* Vehículos */
+  const vehiculo = (cabina: number, carga: number | null) => {
+    const g = new THREE.Group();
+    bloque(4.6, 0.3, 1.8, C.pelaje, -0.1, 0.42, 0, g, 0.08);
+    bloque(1.5, 1.45, 1.9, cabina, 1.65, 0.6, 0, g, 0.25);
+    bloque(0.08, 0.6, 1.5, C.vidrio, 2.38, 1.3, 0, g, 0.02);
+    for (const z of [-0.96, 0.96]) bloque(0.8, 0.5, 0.04, C.vidrio, 1.7, 1.3, z, g, 0.01);
+    for (const z of [-0.65, 0.65]) esfera(0.1, mat(0xffe7a3, { emisivo: true }), 2.42, 0.9, z, g);
+    if (carga !== null) {
+      bloque(2.9, 1.9, 2, carga, -0.75, 0.62, 0, g, 0.12);
+      bloque(2.92, 0.3, 2.02, C.corazon, -0.75, 1.5, 0, g, 0.05);
+    } else {
+      bloque(2.9, 0.12, 1.9, C.pelaje2, -0.75, 0.72, 0, g, 0.04);
+      for (const z of [-0.92, 0.92]) bloque(2.9, 0.5, 0.08, cabina, -0.75, 0.84, z, g, 0.03);
+      bloque(0.08, 0.5, 1.9, cabina, -2.16, 0.84, 0, g, 0.03);
+    }
+    for (const [x, z] of [[1.55, 0.92], [1.55, -0.92], [-1.25, 0.92], [-1.25, -0.92]]) {
+      const llanta = cilindro(0.42, 0.42, 0.32, C.pelaje, 0, 0, 0, g, 22);
+      llanta.rotation.x = Math.PI / 2;
+      llanta.position.set(x, 0.42, z);
+      const tapa = cilindro(0.2, 0.2, 0.34, C.metal, 0, 0, 0, g, 16);
+      tapa.rotation.x = Math.PI / 2;
+      tapa.position.set(x, 0.42, z);
+    }
+    escena.add(g);
+    return g;
+  };
+  const camion = vehiculo(C.corazon, C.blanco);
+  camion.position.set(-30, 0.06, 7.2);
+  const furgon = vehiculo(C.naranja, null);
+  furgon.position.set(-3.5, 0.06, 9.4);
+
+  /* Globo del pedido */
   const globo = new THREE.Group();
-  caja(1.9, 1.2, 0.2, C.blanco, 0, 0, 0, globo);
-  for (let i = 0; i < 3; i++) caja(i === 2 ? 0.8 : 1.3, 0.12, 0.05, i === 0 ? C.corazon : C.pelaje2, i === 2 ? -0.25 : 0, 0.25 + i * 0.28, 0.12, globo);
-  const pico = malla(new THREE.ConeGeometry(0.22, 0.4, 4), C.blanco, globo);
+  bloque(2.2, 1.4, 0.24, C.blanco, 0, 0, 0, globo, 0.2);
+  [0.95, 0.95, 0.6].forEach((w, i) => bloque(w, 0.13, 0.05, i === 0 ? C.corazon : C.pelaje2, -0.4 + w / 2 - 0.1, 0.32 + i * 0.3, 0.13, globo, 0.03));
+  for (let i = 0; i < 3; i++) bloque(0.18, 0.18, 0.05, C.hoja, 0.65, 0.3 + i * 0.3, 0.13, globo, 0.04);
+  const pico = poner(geo('pico', () => new THREE.ConeGeometry(0.25, 0.45, 4)), mat(C.blanco), globo);
   pico.rotation.z = Math.PI;
-  pico.position.set(-0.4, -0.15, 0);
-  globo.position.set(17, 6.2, -1.5);
+  pico.position.set(-0.5, -0.15, 0);
+  globo.position.set(10.5, 7.5, -4);
   globo.scale.setScalar(0.001);
   escena.add(globo);
 
+  /* La caja que hace el viaje */
   const paquete = new THREE.Group();
-  caja(0.72, 0.56, 0.7, C.carton, 0, 0, 0, paquete);
-  caja(0.76, 0.1, 0.22, C.corazon, 0, 0.5, 0, paquete);
-  caja(0.22, 0.58, 0.74, C.corazon, 0, 0, 0, paquete);
-  const etiqueta = caja(0.32, 0.18, 0.02, C.hoja, 0, 0.22, 0.36, paquete);
+  bloque(0.8, 0.6, 0.72, C.carton, 0, 0, 0, paquete, 0.05);
+  bloque(0.82, 0.62, 0.2, C.corazon, 0, 0, 0, paquete, 0.03);
+  bloque(0.2, 0.62, 0.74, C.corazon, 0, 0, 0, paquete, 0.03);
+  const etiqueta = bloque(0.28, 0.16, 0.02, C.hoja, 0.24, 0.24, 0.37, paquete, 0.01);
   escena.add(paquete);
+  const brillo = new THREE.PointLight(0xffc46b, 0, 3.5, 2);
+  brillo.position.y = 1.2;
+  paquete.add(brillo);
 
-  const xCamion = (s: number) => THREE.MathUtils.lerp(-30, -9, tramo(s, 0, 0.6));
-  const xFurgon = (s: number) => THREE.MathUtils.lerp(6, 22, tramo(s, 3.05, 3.7));
-  const enCamion = (s: number) => v3(xCamion(s) - 0.3, 0.9, 7.2);
-  const BALANZA = v3(-7.5, 0.36, 0);
-  const ESTANTE = v3(1.8, 1.28, -4.7);
-  const enFurgon = (s: number) => v3(xFurgon(s) - 0.3, 0.9, 7.2);
-  const MESA = v3(17.5, 0.92, 3.4);
-  const arco = (a: THREE.Vector3, b: THREE.Vector3, t: number, alto = 1.4) => {
+  const xCamion = (s: number) => THREE.MathUtils.lerp(-30, -11, tramo(s, 0, 0.62));
+  const xFurgon = (s: number) => THREE.MathUtils.lerp(-3.5, 8.2, tramo(s, 3.05, 3.7));
+  const enCamion = (s: number) => v3(xCamion(s) - 2.5, 0.62, 7.2);
+  const BALANZA = v3(-12, 0.46, -1.5);
+  const ESTANTE = v3(SLOT_LIBRE.x + 0.8, SLOT_LIBRE.y, SLOT_LIBRE.z);
+  const enFurgon = (s: number) => v3(xFurgon(s) - 0.75, 0.84, 9.4);
+  const MESA = v3(9.5, 1.05, -1.2);
+  const arco = (a: THREE.Vector3, b: THREE.Vector3, t: number, alto = 1.6) => {
     const p = a.clone().lerp(b, t);
     p.y += Math.sin(Math.PI * t) * alto;
     return p;
   };
   const posPaquete = (s: number) => {
-    if (s < 0.72) return enCamion(s);
-    if (s < 1) return arco(enCamion(s), BALANZA, tramo(s, 0.72, 1));
-    if (s < 1.72) return BALANZA.clone();
-    if (s < 2) return arco(BALANZA, ESTANTE, tramo(s, 1.72, 2), 1.8);
-    if (s < 2.72) return ESTANTE.clone();
-    if (s < 3.02) return arco(ESTANTE, enFurgon(s), tramo(s, 2.72, 3.02), 1.6);
+    if (s < 0.7) return enCamion(s);
+    if (s < 1) return arco(enCamion(s), BALANZA, tramo(s, 0.7, 1), 1.2);
+    if (s < 1.7) return BALANZA.clone();
+    if (s < 2) return arco(BALANZA, ESTANTE, tramo(s, 1.7, 2), 2);
+    if (s < 2.7) return ESTANTE.clone();
+    if (s < 3.02) return arco(ESTANTE, enFurgon(s), tramo(s, 2.7, 3.02), 2.6);
     if (s < 3.72) return enFurgon(s);
-    return arco(enFurgon(s), MESA, tramo(s, 3.72, 3.98), 1.6);
+    return arco(enFurgon(s), MESA, tramo(s, 3.72, 3.98), 2.4);
   };
 
-  const pos = new THREE.Vector3();
   const mira = new THREE.Vector3();
-  const desplazo = new THREE.Vector3();
   let aspecto = 1;
   const ubicarCamara = (s: number) => {
     const i = Math.min(3, Math.floor(s));
-    const t = tramo(s - i, 0.55, 1);
+    const t = tramo(s - i, 0.5, 1);
     const a = CAMARA[i];
     const b = CAMARA[Math.min(4, i + 1)];
-    pos.copy(a.pos).lerp(b.pos, t);
     mira.copy(a.mira).lerp(b.mira, t);
-    const lejos = aspecto < 1.2 ? 1 + (1.2 - aspecto) * 1.1 : 1;
-    desplazo.copy(pos).sub(mira).multiplyScalar(lejos);
-    camara.position.copy(mira).add(desplazo);
+    let lejos = THREE.MathUtils.lerp(a.lejos, b.lejos, t);
+    if (aspecto < 1.35) lejos *= 1 + (1.35 - aspecto) * 1.05;
+    camara.position.copy(mira).addScaledVector(DIRECCION, lejos);
     camara.lookAt(mira);
   };
 
@@ -293,25 +476,28 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
 
   const dibujar = () => {
     const tiempo = reloj.getElapsedTime();
-    actual += (objetivo - actual) * 0.1;
-    if (Math.abs(objetivo - actual) < 0.0005) actual = objetivo;
+    actual += (objetivo - actual) * 0.08;
+    if (Math.abs(objetivo - actual) < 0.0004) actual = objetivo;
     const s = Math.min(4, actual * 4.5);
 
     camion.position.x = xCamion(s);
     furgon.position.x = xFurgon(s);
     paquete.position.copy(posPaquete(s));
-    paquete.rotation.y = s > 0.72 && s < 1 ? Math.sin(tramo(s, 0.72, 1) * Math.PI) * 0.6 : 0;
-    etiqueta.scale.setScalar(Math.max(0.001, tramo(s, 1.75, 2)));
-    pantalla.scale.setScalar(0.8 + 0.2 * tramo(s, 0.95, 1.1));
+    paquete.scale.setScalar(Math.max(0.001, tramo(s, 0.6, 0.72)));
+    const vuelo = (a: number, b: number) => Math.sin(tramo(s, a, b) * Math.PI);
+    paquete.rotation.y = vuelo(0.7, 1) * 0.8 + vuelo(1.7, 2) * -0.6 + vuelo(2.7, 3.02) * 0.7 + vuelo(3.72, 3.98) * -0.5;
+    etiqueta.scale.setScalar(Math.max(0.001, tramo(s, 1.72, 2)));
+    pantalla.scale.setScalar(0.85 + 0.15 * tramo(s, 0.95, 1.1));
+    brillo.intensity = 6 * Math.max(vuelo(0.7, 1), vuelo(1.7, 2), vuelo(2.7, 3.02), vuelo(3.72, 3.98));
 
-    const g = tramo(s, 2.6, 2.95) * (1 - tramo(s, 3.6, 3.9));
+    const g = tramo(s, 2.55, 2.9) * (1 - tramo(s, 3.65, 3.95));
     globo.scale.setScalar(Math.max(0.001, g));
-    globo.position.y = 6.2 + Math.sin(tiempo * 2) * 0.12;
-    globo.rotation.y = Math.sin(tiempo * 0.8) * 0.15;
+    globo.position.y = 7.5 + Math.sin(tiempo * 2) * 0.15;
+    globo.rotation.y = Math.sin(tiempo * 0.8) * 0.12;
 
     const fiesta = tramo(s, 3.85, 4);
-    gente.forEach((p, k) => {
-      p.position.y = fiesta * Math.max(0, Math.sin(tiempo * 4 + k * 1.3)) * 0.12;
+    gente.forEach((p, j) => {
+      p.position.y = 0.12 + fiesta * Math.max(0, Math.sin(tiempo * 4 + j * 1.3)) * 0.14;
     });
 
     ubicarCamara(s);
@@ -328,7 +514,7 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
       aspecto = ancho / alto;
       renderer.setSize(ancho, alto, false);
       camara.aspect = aspecto;
-      camara.fov = aspecto < 1 ? 50 : 38;
+      camara.fov = aspecto < 1 ? 30 : 24;
       camara.updateProjectionMatrix();
       if (!activa) {
         ubicarCamara(Math.min(4, actual * 4.5));
@@ -350,7 +536,8 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
       geometrias.forEach((g) => g.dispose());
       materiales.forEach((m) => m.dispose());
       texturas.forEach((t) => t.dispose());
-      rotulos.forEach((m) => m.dispose());
+      mapaAmbiente.dispose();
+      pmrem.dispose();
       renderer.dispose();
     },
   };
