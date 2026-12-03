@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api, API_URL, sesion, UsuarioSesion } from '../../lib/api';
 import { Boton, Campo, colores, Error, estilos } from '../../ui';
 
-export function LoginScreen({ onEntrar }: { onEntrar: (u: UsuarioSesion) => void }) {
+export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesion) => void; verViaje: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -61,6 +62,26 @@ export function LoginScreen({ onEntrar }: { onEntrar: (u: UsuarioSesion) => void
           <Boton texto="Entrar" onPress={entrar} cargando={cargando} />
           <Text style={estilos.suave}>API: {API_URL}</Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={verViaje}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            padding: 14,
+            borderRadius: 14,
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            opacity: pressed ? 0.75 : 1,
+          })}
+        >
+          <Ionicons name="map-outline" size={24} color="#fff" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>El viaje de un alimento</Text>
+            <Text style={{ color: '#fde2e3', fontSize: 14 }}>Mira en 3D cómo llega una donación a la mesa</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#fff" />
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );

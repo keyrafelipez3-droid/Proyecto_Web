@@ -31,6 +31,7 @@ const SECCION: Record<Ruta['pantalla'], Pestana['pantalla']> = {
   entregar: 'solicitudes',
   entregas: 'solicitudes',
   nuevaSolicitud: 'solicitudes',
+  viaje: 'inicio',
 };
 
 export function BarraInferior({ actual, ir, abajo }: { actual: Ruta['pantalla']; ir: Navegar; abajo: number }) {

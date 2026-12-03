@@ -11,7 +11,8 @@ export type Ruta =
   | { pantalla: 'solicitud'; solicitudId: string }
   | { pantalla: 'entregar'; solicitudId: string }
   | { pantalla: 'entregas' }
-  | { pantalla: 'nuevaSolicitud' };
+  | { pantalla: 'nuevaSolicitud' }
+  | { pantalla: 'viaje' };
 
 export type Navegar = (r: Ruta) => void;
 
@@ -29,4 +30,5 @@ export const TITULOS: Record<Ruta['pantalla'], string> = {
   entregar: 'Entregar alimentos',
   entregas: 'Entregas',
   nuevaSolicitud: 'Pedir alimentos',
+  viaje: 'El viaje de un alimento',
 };

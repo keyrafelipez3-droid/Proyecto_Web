@@ -50,6 +50,7 @@ const OPCIONES: Opcion[] = [
   { titulo: 'Solicitudes', detalle: 'Aprobar, rechazar y entregar pedidos', icono: 'clipboard-outline', destino: { pantalla: 'solicitudes' } },
   { titulo: 'Entregas', detalle: 'Comprobantes y personas atendidas', icono: 'gift-outline', destino: { pantalla: 'entregas' } },
   { titulo: 'Stock', detalle: 'Cuánto hay de cada producto', icono: 'cube-outline', destino: { pantalla: 'stock' } },
+  { titulo: 'El viaje de un alimento', detalle: 'Recorrido en 3D, de la donación a la mesa', icono: 'map-outline', destino: { pantalla: 'viaje' } },
 ];
 
 function destinoDe(enlace?: string): Ruta {

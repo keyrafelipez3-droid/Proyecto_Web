@@ -23,6 +23,7 @@ import { InicioDonante, InicioOrganizacion } from './src/screens/portal/PortalSc
 import { Ionicons } from '@expo/vector-icons';
 import { Aviso, MensajeAviso } from './src/componentes/Aviso';
 import { BarraInferior } from './src/componentes/BarraInferior';
+import { ViajeScreen } from './src/viaje/ViajeScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -31,6 +32,7 @@ function Aplicacion() {
   const [pila, setPila] = useState<Ruta[]>([{ pantalla: 'inicio' }]);
   const actual = pila[pila.length - 1];
   const [aviso, setAviso] = useState<MensajeAviso | null>(null);
+  const [viajePublico, setViajePublico] = useState(false);
   const avisar = useCallback((titulo: string, detalle?: string) => setAviso({ id: Date.now(), titulo, detalle }), []);
   const cerrarAviso = useCallback(() => setAviso(null), []);
 
@@ -50,6 +52,10 @@ function Aplicacion() {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (viajePublico) {
+        setViajePublico(false);
+        return true;
+      }
       if (pila.length > 1) {
         atras();
         return true;
@@ -57,7 +63,7 @@ function Aplicacion() {
       return false;
     });
     return () => sub.remove();
-  }, [pila.length]);
+  }, [pila.length, viajePublico]);
 
   const salir = async () => {
     await sesion.cerrar();
@@ -73,11 +79,30 @@ function Aplicacion() {
     );
   }
 
+  if (!usuario && viajePublico) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colores.fondo }}>
+        <StatusBar style="light" />
+        <View style={[estilos.cabecera, { paddingTop: insets.top + 10 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => setViajePublico(false)} hitSlop={12}>
+            <Ionicons name="chevron-back" size={26} color="#fff" />
+          </Pressable>
+          <Text style={estilos.cabeceraTexto} numberOfLines={1}>
+            {TITULOS.viaje}
+          </Text>
+        </View>
+        <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+          <ViajeScreen />
+        </View>
+      </View>
+    );
+  }
+
   if (!usuario) {
     return (
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.primario }}>
         <StatusBar style="light" />
-        <LoginScreen onEntrar={setUsuario} />
+        <LoginScreen onEntrar={setUsuario} verViaje={() => setViajePublico(true)} />
       </View>
     );
   }
@@ -129,6 +154,9 @@ function Aplicacion() {
       break;
     case 'nuevaSolicitud':
       pantalla = <NuevaSolicitudScreen ir={ir} avisar={avisar} />;
+      break;
+    case 'viaje':
+      pantalla = <ViajeScreen />;
       break;
   }
 
