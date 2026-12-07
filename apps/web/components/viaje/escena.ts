@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 
 const C = {
   base: 0x5a3b28,
@@ -70,9 +71,24 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   const escena = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const ambiente = new RoomEnvironment();
-  const mapaAmbiente = pmrem.fromScene(ambiente, 0.04).texture;
+  let mapaAmbiente = pmrem.fromScene(ambiente, 0.04).texture;
   escena.environment = mapaAmbiente;
   escena.environmentIntensity = 0.6;
+  /* Luz de cielo real (HDRI de parque, Poly Haven, CC0): reflejos y sombras más creíbles */
+  let vivo = true;
+  new EXRLoader()
+    .loadAsync('/3d/park.exr')
+    .then((hdri) => {
+      if (!vivo) return hdri.dispose();
+      hdri.mapping = THREE.EquirectangularReflectionMapping;
+      const anterior = mapaAmbiente;
+      mapaAmbiente = pmrem.fromEquirectangular(hdri).texture;
+      hdri.dispose();
+      escena.environment = mapaAmbiente;
+      escena.environmentIntensity = 0.75;
+      anterior.dispose();
+    })
+    .catch(() => undefined);
 
   const camara = new THREE.PerspectiveCamera(24, 1, 1, 300);
 
@@ -90,6 +106,23 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   relleno.position.set(20, 12, -10);
   escena.add(relleno);
 
+  /* Grano fino para que las superficies no se vean de plástico */
+  const lienzoGrano = document.createElement('canvas');
+  lienzoGrano.width = lienzoGrano.height = 128;
+  const cg = lienzoGrano.getContext('2d');
+  if (cg) {
+    const img = cg.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 110 + Math.random() * 40;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    cg.putImageData(img, 0, 0);
+  }
+  const grano = new THREE.CanvasTexture(lienzoGrano);
+  grano.wrapS = grano.wrapT = THREE.RepeatWrapping;
+  grano.repeat.set(3, 3);
+
   const materiales = new Map<string, THREE.Material>();
   const geometrias = new Map<string, THREE.BufferGeometry>();
   const texturas: THREE.Texture[] = [];
@@ -99,7 +132,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     if (!m) {
       m = new THREE.MeshStandardMaterial({
         color,
-        roughness: extra.brillo ? 1 - extra.brillo : 0.72,
+        roughness: extra.brillo ? 1 - extra.brillo : 0.62,
+        bumpMap: extra.plano || extra.emisivo ? null : grano,
+        bumpScale: 0.6,
         metalness: 0,
         flatShading: !!extra.plano,
         emissive: extra.emisivo ? color : 0x000000,
@@ -126,9 +161,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   };
   const bloque = (
     w: number, h: number, d: number, color: number | THREE.Material,
-    x: number, y: number, z: number, padre: THREE.Object3D = escena, r = Math.min(0.13, w / 4, h / 4, d / 4),
+    x: number, y: number, z: number, padre: THREE.Object3D = escena, r = Math.min(0.3, w / 3, h / 3, d / 3),
   ) => {
-    const g = geo(`b${w}|${h}|${d}|${r}`, () => (r > 0.005 ? new RoundedBoxGeometry(w, h, d, 4, r) : new THREE.BoxGeometry(w, h, d)));
+    const g = geo(`b${w}|${h}|${d}|${r}`, () => (r > 0.005 ? new RoundedBoxGeometry(w, h, d, 6, r) : new THREE.BoxGeometry(w, h, d)));
     const m = poner(g, typeof color === 'number' ? mat(color) : color, padre);
     m.position.set(x, y + h / 2, z);
     return m;
@@ -322,8 +357,8 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   const SEMAFORO = [C.hoja, C.naranja, C.hoja, C.corazon, C.hoja, C.hoja, C.naranja, C.hoja];
   let n = 0;
   const caja = (x: number, y: number, z: number, etiqueta: number, padre: THREE.Object3D = escena, ancho = 0.74) => {
-    bloque(ancho, 0.56, 0.68, n % 3 === 1 ? C.cartonOscuro : C.carton, x, y, z, padre, 0.05);
-    bloque(ancho + 0.02, 0.05, 0.12, C.cartonOscuro, x, y + 0.5, z, padre, 0.01);
+    bloque(ancho, 0.56, 0.68, n % 3 === 1 ? C.cartonOscuro : C.carton, x, y, z, padre, 0.14);
+    bloque(ancho + 0.02, 0.05, 0.12, C.cartonOscuro, x, y + 0.5, z, padre, 0.02);
     bloque(0.28, 0.16, 0.02, etiqueta, x, y + 0.26, z + 0.345, padre, 0.01);
   };
   const SLOT_LIBRE = { x: -12.5, y: 1.33, z: -8.9 };
@@ -354,7 +389,7 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   tarima(-15.6, 0.6, 3);
   tarima(-4.4, -6.5, 2);
   const montacargas = new THREE.Group();
-  bloque(1.4, 0.7, 1, C.naranja, 0, 0.25, 0, montacargas, 0.12);
+  bloque(1.4, 0.7, 1, C.naranja, 0, 0.25, 0, montacargas, 0.3);
   bloque(0.9, 0.06, 0.9, C.pelaje, -0.1, 1.5, 0, montacargas, 0.02);
   for (const z of [-0.38, 0.38]) bloque(0.06, 1.2, 0.06, C.pelaje, 0.22, 0.95, z, montacargas, 0.01);
   for (const z of [-0.38, 0.38]) bloque(0.06, 1.6, 0.08, C.pelaje2, 0.78, 0.1, z, montacargas, 0.01);
@@ -473,14 +508,14 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   /* Vehículos */
   const vehiculo = (cabina: number, carga: number | null) => {
     const g = new THREE.Group();
-    bloque(4.6, 0.3, 1.8, C.pelaje, -0.1, 0.42, 0, g, 0.08);
-    bloque(1.5, 1.45, 1.9, cabina, 1.65, 0.6, 0, g, 0.25);
+    bloque(4.6, 0.3, 1.8, C.pelaje, -0.1, 0.42, 0, g, 0.14);
+    bloque(1.5, 1.45, 1.9, cabina, 1.65, 0.6, 0, g, 0.48);
     bloque(0.08, 0.6, 1.5, C.vidrio, 2.38, 1.3, 0, g, 0.02);
     for (const z of [-0.96, 0.96]) bloque(0.8, 0.5, 0.04, C.vidrio, 1.7, 1.3, z, g, 0.01);
     for (const z of [-0.65, 0.65]) esfera(0.1, mat(0xffe7a3, { emisivo: true }), 2.42, 0.9, z, g);
     if (carga !== null) {
-      bloque(2.9, 1.9, 2, carga, -0.75, 0.62, 0, g, 0.12);
-      bloque(2.92, 0.3, 2.02, C.corazon, -0.75, 1.5, 0, g, 0.05);
+      bloque(2.9, 1.9, 2, carga, -0.75, 0.62, 0, g, 0.4);
+      bloque(2.86, 0.3, 2.04, C.corazon, -0.75, 1.5, 0, g, 0.14);
     } else {
       bloque(2.9, 0.12, 1.9, C.pelaje2, -0.75, 0.72, 0, g, 0.04);
       for (const z of [-0.92, 0.92]) bloque(2.9, 0.5, 0.08, cabina, -0.75, 0.84, z, g, 0.03);
@@ -505,10 +540,10 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
 
   /* Globo del pedido */
   const globo = new THREE.Group();
-  bloque(2.2, 1.4, 0.24, C.blanco, 0, 0, 0, globo, 0.2);
+  bloque(2.2, 1.4, 0.24, C.blanco, 0, 0, 0, globo, 0.12);
   [0.95, 0.95, 0.6].forEach((w, i) => bloque(w, 0.13, 0.05, i === 0 ? C.corazon : C.pelaje2, -0.4 + w / 2 - 0.1, 0.32 + i * 0.3, 0.13, globo, 0.03));
   for (let i = 0; i < 3; i++) bloque(0.18, 0.18, 0.05, C.hoja, 0.65, 0.3 + i * 0.3, 0.13, globo, 0.04);
-  const pico = poner(geo('pico', () => new THREE.ConeGeometry(0.25, 0.45, 4)), mat(C.blanco), globo);
+  const pico = poner(geo('pico', () => new THREE.ConeGeometry(0.25, 0.45, 24)), mat(C.blanco), globo);
   pico.rotation.z = Math.PI;
   pico.position.set(-0.5, -0.15, 0);
   globo.position.set(10.5, 7.5, -4);
@@ -517,9 +552,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
 
   /* La caja que hace el viaje */
   const paquete = new THREE.Group();
-  bloque(0.8, 0.6, 0.72, C.carton, 0, 0, 0, paquete, 0.05);
-  bloque(0.82, 0.62, 0.2, C.corazon, 0, 0, 0, paquete, 0.03);
-  bloque(0.2, 0.62, 0.74, C.corazon, 0, 0, 0, paquete, 0.03);
+  bloque(0.8, 0.6, 0.72, C.carton, 0, 0, 0, paquete, 0.16);
+  bloque(0.82, 0.62, 0.2, C.corazon, 0, 0, 0, paquete, 0.09);
+  bloque(0.2, 0.62, 0.74, C.corazon, 0, 0, 0, paquete, 0.09);
   const etiqueta = bloque(0.28, 0.16, 0.02, C.hoja, 0.24, 0.24, 0.37, paquete, 0.01);
   escena.add(paquete);
   const brillo = new THREE.PointLight(0xffc46b, 0, 3.5, 2);
@@ -626,7 +661,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
       }
     },
     destruir() {
+      vivo = false;
       activa = false;
+      grano.dispose();
       if (cuadro) cancelAnimationFrame(cuadro);
       geometrias.forEach((g) => g.dispose());
       materiales.forEach((m) => m.dispose());

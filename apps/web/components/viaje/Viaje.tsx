@@ -76,7 +76,14 @@ export function Viaje({ alFallar }: { alFallar: () => void }) {
         medir();
         medidor = new ResizeObserver(medir);
         medidor.observe(canvas);
-        observador = new IntersectionObserver(([x]) => e.activa(x.isIntersecting), { rootMargin: '100px' });
+        observador = new IntersectionObserver(
+          ([x]) => {
+            e.activa(x.isIntersecting);
+            /* Durante el recorrido el botón de WhatsApp se aparta para no tapar los pasos */
+            document.documentElement.classList.toggle('en-recorrido', x.isIntersecting);
+          },
+          { rootMargin: '100px' },
+        );
         if (seccion.current) observador.observe(seccion.current);
         e.progreso(scrollYProgress.get());
         setLista(true);
@@ -86,6 +93,7 @@ export function Viaje({ alFallar }: { alFallar: () => void }) {
       vivo = false;
       observador?.disconnect();
       medidor?.disconnect();
+      document.documentElement.classList.remove('en-recorrido');
       escena.current?.destruir();
       escena.current = null;
     };

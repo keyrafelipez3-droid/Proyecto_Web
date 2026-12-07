@@ -17,6 +17,8 @@ import { ArrowRight, Building2, HandHeart, HeartHandshake, PackageCheck, Scale, 
 import { API_URL } from '@/lib/api';
 import { IlustracionAndina } from '@/components/IlustracionAndina';
 import { puede3D, Viaje } from '@/components/viaje/Viaje';
+import { Canasta3D } from '@/components/canasta/Canasta3D';
+import { BotonWhatsApp } from '@/components/BotonWhatsApp';
 import './bienvenida.css';
 
 /*
@@ -57,6 +59,7 @@ export default function Bienvenida() {
         <Cierre />
       </main>
       <Pie />
+      <BotonWhatsApp />
     </div>
   );
 }
@@ -105,6 +108,9 @@ function Portada() {
   const my = useSpring(0, { stiffness: 80, damping: 18 });
   const y = useTransform(() => desplazo.get() + my.get());
   const giro = useTransform(mx, [-14, 14], [-1.2, 1.2]);
+  const [con3D, setCon3D] = useState(false);
+  useEffect(() => setCon3D(puede3D()), []);
+  const sin3D = useCallback(() => setCon3D(false), []);
   let palabra = 0;
 
   const mover = (e: React.PointerEvent<HTMLElement>) => {
@@ -167,9 +173,13 @@ function Portada() {
             </a>
           </motion.div>
         </div>
-        <motion.div className="bv-ilustracion" style={{ x: mx, y, rotate: giro }}>
-          <IlustracionAndina />
-        </motion.div>
+        {con3D ? (
+          <Canasta3D quieta={!!reducir} alFallar={sin3D} />
+        ) : (
+          <motion.div className="bv-ilustracion" style={{ x: mx, y, rotate: giro }}>
+            <IlustracionAndina />
+          </motion.div>
+        )}
       </div>
     </section>
   );

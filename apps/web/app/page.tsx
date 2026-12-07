@@ -10,6 +10,7 @@ import { TableroDonante } from '@/components/portal/TableroDonante';
 import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
 import { AlertasYCampanas } from '@/components/tablero/AlertasYCampanas';
 import { GraficoBarras } from '@/components/graficos/GraficoBarras';
+import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 
 interface Resumen {
   donantes: number;
@@ -96,7 +97,9 @@ function Tablero() {
                     <dt>
                       <Link href={c.href}>{c.t}</Link>
                     </dt>
-                    <dd>{c.v}</dd>
+                    <dd>
+                      <NumeroAnimado texto={c.v} />
+                    </dd>
                   </div>
                 ))}
               </dl>
