@@ -54,14 +54,20 @@ export async function api<T = unknown>(
   opciones: { method?: string; body?: unknown } = {},
 ): Promise<T> {
   const token = sesion.token();
-  const res = await fetch(`${API_URL}${ruta}`, {
-    method: opciones.method || 'GET',
-    headers: {
-      ...(opciones.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: opciones.body !== undefined ? JSON.stringify(opciones.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${ruta}`, {
+      method: opciones.method || 'GET',
+      headers: {
+        ...(opciones.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: opciones.body !== undefined ? JSON.stringify(opciones.body) : undefined,
+    });
+  } catch {
+    // Sin red o la API dormida (Render gratis tarda ~1 min en despertar): mensaje en español en vez de "Failed to fetch".
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa tu conexión o vuelve a intentar en un minuto.');
+  }
   const data = await res.json().catch(() => null);
   if (res.status === 401 && typeof window !== 'undefined' && !ruta.startsWith('/auth/login')) {
     sesion.cerrar();
