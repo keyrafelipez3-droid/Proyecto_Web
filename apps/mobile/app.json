@@ -26,7 +26,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "La app usa la cámara para fotografiar las donaciones al recibirlas."
+          "cameraPermission": "La app usa la cámara para fotografiar y grabar las donaciones al recibirlas y las actas de entrega.",
+          "microphonePermission": "La app usa el micrófono para grabar el video de la recepción o de la entrega."
         }
       ],
       "expo-font"

@@ -66,17 +66,38 @@ export async function api<T = unknown>(ruta: string, opciones: { method?: string
   return data as T;
 }
 
-export async function subirFoto(uri: string, tabla: string, mimeType = 'image/jpeg') {
-  const extension = mimeType === 'image/png' ? 'png' : 'jpg';
+export const EXTENSIONES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'video/mp4': 'mp4',
+  'application/pdf': 'pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+};
+
+export async function subirArchivo(uri: string, tabla: string, mimeType: string, nombre?: string) {
   const form = new FormData();
   form.append('tabla', tabla);
-  form.append('archivo', { uri, name: `recepcion-${Date.now()}.${extension}`, type: mimeType } as unknown as Blob);
-  const res = await fetch(`${API_URL}/archivos`, {
-    method: 'POST',
-    headers: tokenEnMemoria ? { Authorization: `Bearer ${tokenEnMemoria}` } : {},
-    body: form,
-  });
+  form.append('archivo', {
+    uri,
+    name: nombre || `${tabla}-${Date.now()}.${EXTENSIONES[mimeType] ?? 'jpg'}`,
+    type: mimeType,
+  } as unknown as Blob);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/archivos`, {
+      method: 'POST',
+      headers: tokenEnMemoria ? { Authorization: `Bearer ${tokenEnMemoria}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new Error('No se pudo subir el archivo. Revisa la conexión.');
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(mensajeDe(data, res.status));
   return data as { _id: string; url: string };
+}
+
+export function subirFoto(uri: string, tabla: string, mimeType = 'image/jpeg') {
+  return subirArchivo(uri, tabla, mimeType === 'image/png' ? 'image/png' : 'image/jpeg');
 }

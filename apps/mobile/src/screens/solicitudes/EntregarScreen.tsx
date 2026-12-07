@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { api } from '../../lib/api';
 import { usarCarga } from '../../lib/usarCarga';
+import { Evidencia, Evidencias } from '../../componentes/Evidencias';
 import { beneficiario } from '../../lib/formato';
 import { Boton, Campo, colores, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
@@ -32,6 +33,7 @@ export function EntregarScreen({
   const [observaciones, setObservaciones] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [acta, setActa] = useState<Evidencia[]>([]);
   const s = solicitud.datos;
 
   const faltan = (s?.productos ?? [])
@@ -47,6 +49,8 @@ export function EntregarScreen({
     if (telefono && !TELEFONO.test(telefono.trim())) return setError('El teléfono debe tener 8 dígitos (celular, empieza en 6 o 7) o 7 dígitos (fijo).');
     const n = personas ? Number(personas) : undefined;
     if (n !== undefined && (!Number.isInteger(n) || n < 0)) return setError('Las personas deben ser un número entero.');
+    if (acta.some((a) => a.subiendo)) return setError('Espera a que termine de subir el acta.');
+    const comprobanteId = acta.find((a) => a.id)?.id;
     setGuardando(true);
     setError('');
     try {
@@ -57,6 +61,7 @@ export function EntregarScreen({
           recibidoPor: { nombre: nombre.trim(), ...(ci.trim() ? { ci: ci.trim() } : {}), ...(telefono.trim() ? { telefono: telefono.trim() } : {}) },
           ...(n !== undefined ? { personas: n } : {}),
           ...(observaciones.trim() ? { observaciones: observaciones.trim() } : {}),
+          ...(comprobanteId ? { comprobanteId } : {}),
         },
       });
       avisar('Entrega registrada', `Comprobante ${r.entrega.codigo}${r.solicitud.estado === 'parcial' ? ' · quedó pendiente una parte' : ''}`);
@@ -96,6 +101,7 @@ export function EntregarScreen({
       </View>
       <Campo etiqueta="Personas beneficiadas" value={personas} onChangeText={setPersonas} keyboardType="number-pad" placeholder="Ej.: 45" />
       <Campo etiqueta="Observaciones (opcional)" value={observaciones} onChangeText={setObservaciones} multiline />
+      <Evidencias tabla="entregas" titulo="Acta firmada (foto o PDF)" maximo={1} conVideo={false} onCambio={setActa} />
       <Error texto={error || solicitud.error || stock.error} />
       <Boton texto="Registrar entrega" onPress={guardar} cargando={guardando} deshabilitado={!s || faltan.length === 0} />
     </ScrollView>

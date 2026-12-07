@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { api, Pagina, subirFoto } from '../../lib/api';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { api, Pagina } from '../../lib/api';
+import { Evidencia, Evidencias } from '../../componentes/Evidencias';
 import { Boton, Campo, Chips, colores, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
 
@@ -27,13 +27,6 @@ interface FilaRechazo {
   cantidad: string;
   motivo: string;
 }
-interface Foto {
-  uri: string;
-  id?: string;
-  subiendo: boolean;
-  error?: string;
-}
-
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 export function RecibirScreen({
@@ -52,7 +45,7 @@ export function RecibirScreen({
   const [peso, setPeso] = useState('');
   const [lotes, setLotes] = useState<FilaLote[]>([{ cantidad: '', vencimiento: '' }]);
   const [rechazos, setRechazos] = useState<FilaRechazo[]>([]);
-  const [fotos, setFotos] = useState<Foto[]>([]);
+  const [fotos, setFotos] = useState<Evidencia[]>([]);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -66,25 +59,6 @@ export function RecibirScreen({
   }, []);
 
   const requiereFrio = (id?: string) => Boolean(productos.find((p) => p._id === id)?.categoriaId?.requiereFrio);
-
-  const tomarFoto = async () => {
-    const permiso = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permiso.granted) {
-      Alert.alert('Permiso de cámara', 'Activa el permiso de cámara para tomar fotos de la recepción.');
-      return;
-    }
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.6 });
-    if (r.canceled || !r.assets[0]) return;
-    const asset = r.assets[0];
-    const nueva: Foto = { uri: asset.uri, subiendo: true };
-    setFotos((f) => [...f, nueva]);
-    try {
-      const subida = await subirFoto(asset.uri, 'donaciones', asset.mimeType ?? 'image/jpeg');
-      setFotos((f) => f.map((x) => (x.uri === asset.uri ? { ...x, id: subida._id, subiendo: false } : x)));
-    } catch (e) {
-      setFotos((f) => f.map((x) => (x.uri === asset.uri ? { ...x, subiendo: false, error: (e as Error).message } : x)));
-    }
-  };
 
   const guardar = async () => {
     setError('');
@@ -117,7 +91,7 @@ export function RecibirScreen({
       return;
     }
     if (fotos.some((f) => f.subiendo)) {
-      setError('Espera a que terminen de subir las fotos');
+      setError('Espera a que terminen de subir las evidencias');
       return;
     }
     setGuardando(true);
@@ -228,19 +202,7 @@ export function RecibirScreen({
       ))}
       <Boton texto="+ Agregar producto rechazado" secundario onPress={() => setRechazos((rs) => [...rs, { cantidad: '', motivo: '' }])} />
 
-      <Text style={estilos.subtitulo}>Fotos de la recepción</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {fotos.map((f) => (
-          <View key={f.uri} style={{ alignItems: 'center', gap: 2 }}>
-            <Image source={{ uri: f.uri }} style={{ width: 90, height: 90, borderRadius: 8 }} accessibilityLabel="Foto de la recepción" />
-            <Text style={[estilos.suave, f.error && { color: colores.peligro }]}>
-              {f.subiendo ? 'Subiendo…' : f.error ? 'Error' : 'Subida ✓'}
-            </Text>
-          </View>
-        ))}
-      </View>
-      {fotos.find((f) => f.error) ? <Error texto={fotos.find((f) => f.error)?.error} /> : null}
-      <Boton texto="Tomar foto" secundario onPress={tomarFoto} />
+      <Evidencias tabla="donaciones" titulo="Fotos, videos y planillas de la recepción" onCambio={setFotos} />
 
       <Error texto={error} />
       <Boton texto="Guardar recepción" onPress={guardar} cargando={guardando} />
