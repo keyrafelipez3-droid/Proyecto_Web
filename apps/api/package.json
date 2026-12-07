@@ -9,12 +9,16 @@
     "start:dev": "nest start --watch",
     "start:memoria": "ts-node -r tsconfig-paths/register scripts/dev-memoria.ts",
     "seed": "ts-node -r tsconfig-paths/register scripts/seed.ts",
-    "test:e2e": "ts-node -r tsconfig-paths/register scripts/prueba-avance.ts"
+    "test:e2e": "ts-node -r tsconfig-paths/register scripts/prueba-avance.ts",
+    "test": "jest"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
+    "@types/jest": "^29.5.14",
     "@types/node": "^20.19.43",
+    "jest": "^29.7.0",
     "mongodb-memory-server": "^10.4.3",
+    "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3"
@@ -41,5 +45,13 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "jest": {
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testEnvironment": "node"
   }
 }

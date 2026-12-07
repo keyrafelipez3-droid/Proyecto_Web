@@ -1,0 +1,72 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main, rama_Keyra, rama_Sebas, rama_Sidny]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api:
+    name: API (Jest y prueba de punta a punta)
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Prueba de punta a punta con MongoDB en memoria
+        env:
+          PORT: 3002
+          JWT_SECRET: secreto-solo-para-pruebas-ci
+          API_URL: http://localhost:3002/api
+        run: |
+          npm run start:memoria > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3002/api/salud && break
+            sleep 3
+          done
+          npm run test:e2e || (cat api.log; exit 1)
+
+  web:
+    name: Web (tipos y compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://bab-api-gb1o.onrender.com/api
+
+  movil:
+    name: Móvil (tipos)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
