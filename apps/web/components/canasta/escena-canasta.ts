@@ -18,7 +18,7 @@ export interface EscenaCanasta {
 const limitar = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const salidaRebote = (t: number) => {
   const x = limitar(t);
-  const c = 1.70158 * 1.2;
+  const c = 1.70158 * 0.55;
   return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
 };
 

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as clonarConEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const C = {
   base: 0x5a3b28,
@@ -405,34 +407,106 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   montacargas.rotation.y = -0.6;
   escena.add(montacargas);
 
-  /* Personas */
-  const persona = (x: number, z: number, i: number, opciones: { alto?: number; sentada?: boolean; chaleco?: boolean; giro?: number } = {}) => {
-    const { alto = 1, sentada = false, chaleco = false, giro = 0 } = opciones;
+  /* Personas: trabajadores y comensales modelados y animados en Blender (public/3d/trabajador.glb) */
+  type Accion = 'Quieto' | 'Caminar' | 'Cargar' | 'Comer' | 'Celebrar';
+  interface Persona {
+    grupo: THREE.Group;
+    i: number;
+    alto: number;
+    sentada: boolean;
+    chaleco: boolean;
+    cocina: boolean;
+    accion: Accion;
+    mezclador?: THREE.AnimationMixer;
+    acciones?: Partial<Record<Accion, THREE.AnimationAction>>;
+    actual?: Accion;
+  }
+  const personas: Persona[] = [];
+  const persona = (
+    x: number, z: number, i: number,
+    opciones: { alto?: number; sentada?: boolean; chaleco?: boolean; giro?: number; cocina?: boolean; accion?: Accion } = {},
+  ) => {
+    const { alto = 1, sentada = false, chaleco = false, giro = 0, cocina = false } = opciones;
     const g = new THREE.Group();
-    const ropa = C.ropa[i % C.ropa.length];
-    if (!sentada) {
-      for (const pz of [-0.1, 0.1]) cilindro(0.08, 0.07, 0.5, C.pelaje2, 0, 0, pz, g, 14);
-    }
-    const cuerpo = poner(geo('cuerpo', () => new THREE.CapsuleGeometry(0.22, 0.42, 8, 20)), mat(chaleco ? 0xd7e04a : ropa), g);
-    cuerpo.position.y = (sentada ? 0.48 : 0.5) + 0.43;
-    cuerpo.scale.set(1, 1, 0.82);
-    for (const pz of [-0.27, 0.27]) {
-      const brazo = poner(geo('brazo', () => new THREE.CapsuleGeometry(0.065, 0.36, 6, 12)), mat(ropa), g);
-      brazo.position.set(sentada ? 0.12 : 0, cuerpo.position.y + 0.02, pz);
-      brazo.rotation.z = sentada ? -0.45 : 0.05;
-    }
-    const piel = C.piel[i % C.piel.length];
-    esfera(0.205, piel, 0, cuerpo.position.y + 0.53, 0, g);
-    const pelo = poner(geo('pelo', () => new THREE.SphereGeometry(0.218, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2.1)), mat(C.pelo[i % C.pelo.length]), g);
-    pelo.position.set(-0.025, cuerpo.position.y + 0.56, 0);
-    if (!sentada) sombraSuave(0.9, 0.9, 0, 0, g, 0.01, 0.9);
-    g.scale.setScalar(alto);
     g.position.set(x, 0.12, z);
-    g.rotation.y = giro;
+    /* El modelo mira hacia +Z; el resto de la escena asume +X como frente */
+    g.rotation.y = giro + Math.PI / 2;
+    if (!sentada) sombraSuave(0.9, 0.9, 0, 0, g, 0.01, 0.9);
     escena.add(g);
+    personas.push({ grupo: g, i, alto, sentada, chaleco, cocina, accion: opciones.accion ?? (sentada ? 'Comer' : 'Quieto') });
     return g;
   };
+  const vestir = (p: Persona, modelo: THREE.Object3D) => {
+    const piel = C.piel[p.i % C.piel.length];
+    const camisa = p.cocina ? 0xf6f2ea : C.ropa[p.i % C.ropa.length];
+    const pantalon = [0x2d3a4f, 0x4a3729, 0x3b4a3a, 0x24242a][p.i % 4];
+    modelo.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      const base = m.material as THREE.MeshStandardMaterial;
+      const nombre = base.name;
+      if (nombre === 'casco') m.visible = p.chaleco;
+      if (nombre === 'chaleco' || nombre === 'reflectivo') m.visible = p.chaleco || p.cocina;
+      const color: Record<string, number> = { piel, camisa, pantalon, cabello: C.pelo[p.i % C.pelo.length] };
+      if (p.cocina && nombre === 'chaleco') color.chaleco = 0xffffff;
+      if (p.cocina && nombre === 'reflectivo') color.reflectivo = 0xffffff;
+      if (color[nombre] !== undefined) {
+        const clave = `persona-${nombre}-${color[nombre]}`;
+        let nuevo = materiales.get(clave) as THREE.MeshStandardMaterial | undefined;
+        if (!nuevo) {
+          nuevo = base.clone();
+          nuevo.color.setHex(color[nombre]);
+          materiales.set(clave, nuevo);
+        }
+        m.material = nuevo;
+      } else materiales.set(`persona-${nombre}`, base);
+    });
+  };
+  new GLTFLoader()
+    .loadAsync('/3d/trabajador.glb')
+    .then((gltf) => {
+      if (!vivo) return;
+      const clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c])) as Record<string, THREE.AnimationClip>;
+      personas.forEach((p, k) => {
+        const modelo = clonarConEsqueleto(gltf.scene);
+        modelo.scale.setScalar(0.86 * p.alto);
+        vestir(p, modelo);
+        p.grupo.add(modelo);
+        p.mezclador = new THREE.AnimationMixer(modelo);
+        p.acciones = {};
+        for (const nombre of ['Quieto', 'Caminar', 'Cargar', 'Comer', 'Celebrar'] as Accion[]) {
+          if (clips[nombre]) p.acciones[nombre] = p.mezclador.clipAction(clips[nombre]);
+        }
+        const a = p.acciones[p.accion];
+        if (a) {
+          a.play();
+          a.time = (k * 0.37) % a.getClip().duration;
+          p.actual = p.accion;
+        }
+      });
+      if (!activa) renderer.render(escena, camara);
+    })
+    .catch(() => undefined);
+  const cambiarAccion = (p: Persona, nueva: Accion) => {
+    if (!p.acciones || p.actual === nueva) return;
+    const desde = p.actual ? p.acciones[p.actual] : undefined;
+    const hacia = p.acciones[nueva];
+    if (!hacia) return;
+    hacia.reset().play();
+    if (desde) hacia.crossFadeFrom(desde, 0.35, false);
+    p.actual = nueva;
+  };
   persona(-13.6, -0.6, 2, { chaleco: true, giro: 0.6 });
+  /* Un trabajador que lleva cajas de la tarima al estante, de ida y vuelta */
+  const cargador = persona(-16, -4, 3, { chaleco: true, accion: 'Cargar' });
+  const cajaCargada = new THREE.Group();
+  caja(0, 0, 0, C.hoja, cajaCargada, 0.6);
+  cajaCargada.scale.setScalar(0.62);
+  cajaCargada.position.set(0, 0.74, 0.34);
+  cargador.add(cajaCargada);
   persona(-9.2, -7, 5, { chaleco: true, giro: Math.PI });
   persona(-16.6, 2, 0, { chaleco: true, giro: -0.4 });
 
@@ -493,7 +567,7 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   const gente = [
     persona(7.6, 0.4, 1, { giro: 2.2 }),
     persona(12.4, 0.2, 6, { alto: 0.75, giro: 0.6 }),
-    persona(9.2, -8, 4, { giro: Math.PI / 2 }),
+    persona(9.2, -8, 4, { giro: Math.PI / 2, cocina: true }),
   ];
 
   /* Guirnalda de luces */
@@ -604,8 +678,24 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
   let cuadro = 0;
   const reloj = new THREE.Clock();
 
+  let ultimo = 0;
   const dibujar = () => {
     const tiempo = reloj.getElapsedTime();
+    const delta = Math.min(0.05, tiempo - ultimo);
+    ultimo = tiempo;
+    for (const p of personas) p.mezclador?.update(delta);
+    /* El cargador va y vuelve entre la tarima y los estantes */
+    {
+      const ciclo = (tiempo / 9) % 1;
+      const ida = ciclo < 0.5;
+      const t = suave(ida ? ciclo * 2 : (1 - ciclo) * 2);
+      cargador.position.z = THREE.MathUtils.lerp(0.4, -6.9, t);
+      const meta = ida ? Math.PI : 0;
+      cargador.rotation.y += (meta - cargador.rotation.y) * 0.12;
+      cajaCargada.visible = ida;
+      const pc = personas.find((x) => x.grupo === cargador);
+      if (pc) cambiarAccion(pc, ida ? 'Cargar' : 'Caminar');
+    }
     actual += (objetivo - actual) * 0.08;
     if (Math.abs(objetivo - actual) < 0.0004) actual = objetivo;
     const s = Math.min(4, actual * 4.5);
@@ -626,8 +716,9 @@ export function crearEscena(canvas: HTMLCanvasElement): Escena {
     globo.rotation.y = Math.sin(tiempo * 0.8) * 0.12;
 
     const fiesta = tramo(s, 3.85, 4);
-    gente.forEach((p, j) => {
-      p.position.y = 0.12 + fiesta * Math.max(0, Math.sin(tiempo * 4 + j * 1.3)) * 0.14;
+    gente.forEach((g) => {
+      const p = personas.find((x) => x.grupo === g);
+      if (p && !p.cocina) cambiarAccion(p, fiesta > 0.5 ? 'Celebrar' : 'Quieto');
     });
 
     ubicarCamara(s);

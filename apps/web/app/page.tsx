@@ -9,7 +9,7 @@ import { useSesion } from '@/lib/sesion';
 import { TableroDonante } from '@/components/portal/TableroDonante';
 import { TableroOrganizacion } from '@/components/portal/TableroOrganizacion';
 import { AlertasYCampanas } from '@/components/tablero/AlertasYCampanas';
-import { GraficoBarras } from '@/components/graficos/GraficoBarras';
+import { GraficoArea } from '@/components/graficos/GraficoArea';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 
 interface Resumen {
@@ -268,21 +268,19 @@ interface Mes {
 const nombreMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
 
 function Tendencia({ datos }: { datos: Mes[] }) {
-  const totalKg = datos.reduce((s, d) => s + d.kgRecibidos, 0);
-  const totalPersonas = datos.reduce((s, d) => s + d.personasBeneficiadas, 0);
   return (
     <div className="dos-columnas graficos">
-      <GraficoBarras
+      <GraficoArea
         titulo="Kg recibidos por mes"
-        resumen={`${num(totalKg)} kg en 6 meses`}
+        periodo="en los últimos 6 meses"
         color="rojo"
         unidad="kg"
         vacio="Aún no se recibieron donaciones en estos meses."
         datos={datos.map((d) => ({ etiqueta: nombreMes(d.mes), valor: d.kgRecibidos, detalle: `${d.donaciones} donación(es) recibida(s)` }))}
       />
-      <GraficoBarras
+      <GraficoArea
         titulo="Personas beneficiadas por mes"
-        resumen={`${num(totalPersonas)} personas en 6 meses`}
+        periodo="en los últimos 6 meses"
         color="verde"
         unidad="personas"
         vacio="Aún no hay entregas en estos meses."
