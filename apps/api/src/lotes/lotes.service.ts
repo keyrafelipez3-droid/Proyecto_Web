@@ -99,7 +99,36 @@ export class LotesService extends BaseCrudService<Lote> {
       await this.bitacora.registrar(usuarioId, 'crear', this.tabla, lote._id, s);
       return lote.toObject();
     };
-    return session ? trabajo(session) : enTransaccion(this.connection, trabajo);
+    if (session) return trabajo(session);
+    // Por POST /lotes (fuera de la recepción) el origen tiene que existir: si no, el lote rompe la
+    // trazabilidad lote → donación/compra → donante/proveedor.
+    await this.validarOrigen(dto.origen.tipo, dto.origen.id);
+    return enTransaccion(this.connection, trabajo);
+  }
+
+  private async validarOrigen(tipo: string, id: string) {
+    const col = tipo === 'donacion' ? 'donaciones' : 'compras';
+    const origen = await this.connection.collection(col).findOne({ _id: new Types.ObjectId(id) });
+    if (!origen || origen.activo === false) {
+      throw new BadRequestException(`La ${tipo === 'donacion' ? 'donación' : 'compra'} de origen no existe o está desactivada`);
+    }
+    if (tipo === 'donacion' && origen.estado !== 'recibida') {
+      throw new BadRequestException('La donación todavía no fue recibida: registra sus lotes con el botón Recibir');
+    }
+  }
+
+  async editar(id: string, dto: { vencimiento?: string }, usuarioId?: string): Promise<Lote> {
+    if (dto.vencimiento) {
+      // Inocuidad (Ley 830): un lote vencido no se "revive" cambiando la fecha; se da de baja con una merma.
+      if (new Date(dto.vencimiento) < inicioDeHoy()) {
+        throw new BadRequestException('La nueva fecha de vencimiento no puede ser pasada');
+      }
+      const actual = await this.model.findById(id).lean();
+      if (actual?.vencimiento && actual.vencimiento < inicioDeHoy()) {
+        throw new BadRequestException('El lote ya está vencido: regístralo como merma, no cambies la fecha');
+      }
+    }
+    return super.editar(id, dto, usuarioId);
   }
 
   async verificar(id: string) {
