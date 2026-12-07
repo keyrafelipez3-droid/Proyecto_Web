@@ -9,7 +9,7 @@ import { join } from 'path';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Archivo } from './schemas/archivo.schema';
-import { validarArchivo } from './archivos.reglas';
+import { validarArchivo, validarContenido, validarTabla } from './archivos.reglas';
 
 export const CARPETA_UPLOADS = join(process.cwd(), 'uploads');
 
@@ -51,7 +51,9 @@ export class ArchivosService extends BaseCrudService<Archivo> {
     urlBase: string,
     registroId?: string,
   ) {
+    tabla = validarTabla(tabla);
     const { formato, tipo } = validarArchivo(archivo.nombre, archivo.mime, archivo.buffer.length);
+    validarContenido(formato, archivo.buffer);
     let url: string;
     let publicId: string;
     if (this.usaCloudinary) {

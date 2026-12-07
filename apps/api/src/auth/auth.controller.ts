@@ -19,8 +19,18 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  @RouteConfig({ rateLimit: { max: 10, timeWindow: '1 minute' } })
-  @ApiTooManyRequestsResponse({ description: 'Más de 10 intentos en un minuto' })
+  @RouteConfig({
+    rateLimit: {
+      max: 10,
+      timeWindow: '1 minute',
+      // Se cuenta por cuenta (email), no por IP: detrás del proxy de Render todos comparten IP
+      // y un intento fallido de una persona bloqueaba el login de todas.
+      hook: 'preHandler',
+      keyGenerator: (req: { body?: { email?: unknown }; ip: string }) =>
+        typeof req.body?.email === 'string' ? `login:${req.body.email.toLowerCase().trim()}` : `login-ip:${req.ip}`,
+    },
+  })
+  @ApiTooManyRequestsResponse({ description: 'Más de 10 intentos en un minuto para la misma cuenta' })
   @ApiOperation({ summary: 'Iniciar sesión. Devuelve el token JWT (access_token).' })
   login(@Body() dto: LoginDto) {
     return this.service.login(dto);

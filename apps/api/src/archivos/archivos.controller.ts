@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ForbiddenException,
   Controller,
   Get,
   Param,
@@ -16,7 +17,7 @@ import '@fastify/multipart';
 import { isValidObjectId } from 'mongoose';
 import { ArchivosService, ArchivoSubido } from './archivos.service';
 import { AsociarArchivoDto, SubirArchivoDto } from './dto/archivo.dto';
-import { MAX_VIDEO } from './archivos.reglas';
+import { MAX_VIDEO, validarTabla } from './archivos.reglas';
 import { ListarQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
@@ -53,7 +54,11 @@ export class ArchivosController {
       throw e;
     }
     if (!archivo) throw new BadRequestException('Falta el campo "archivo"');
-    if (!campos.tabla) throw new BadRequestException('Falta el campo "tabla" (por ejemplo: aportes)');
+    validarTabla(campos.tabla);
+    if (campos.registroId && (user.rol === 'donante' || user.rol === 'organizacion')) {
+      // Un donante u organización no puede colgar archivos en registros ajenos (OWASP API1: BOLA).
+      throw new ForbiddenException('Solo el personal del Banco puede asociar archivos a un registro');
+    }
     if (campos.registroId && !isValidObjectId(campos.registroId)) {
       throw new BadRequestException('registroId no es un id válido');
     }

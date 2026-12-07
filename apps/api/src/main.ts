@@ -15,7 +15,10 @@ import { MAX_VIDEO } from './archivos/archivos.reglas';
 export async function crearApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ bodyLimit: 2 * 1024 * 1024 }),
+    // En Render la API está detrás de proxies: sin trustProxy todas las peticiones llegan con la IP
+    // del proxy y el límite de peticiones se comparte entre todos los usuarios.
+    // TRUST_PROXY_HOPS = cuántos proxies de confianza hay delante (0 = ninguno, en local).
+    new FastifyAdapter({ bodyLimit: 2 * 1024 * 1024, trustProxy: (Number(process.env.TRUST_PROXY_HOPS) || false) as boolean }),
   );
 
   app.setGlobalPrefix('api');
