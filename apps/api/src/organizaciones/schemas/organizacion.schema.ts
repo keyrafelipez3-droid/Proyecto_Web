@@ -32,6 +32,9 @@ export class Organizacion {
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
   usuarioId?: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
+  documentoId?: Types.ObjectId;
 }
 
 export type OrganizacionDocument = HydratedDocument<Organizacion>;

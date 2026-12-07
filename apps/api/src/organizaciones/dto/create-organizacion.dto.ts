@@ -51,4 +51,9 @@ export class CreateOrganizacionDto {
   @IsOptional()
   @IsMongoId()
   usuarioId?: string;
+
+  @ApiPropertyOptional({ description: 'Respaldo de la verificación: personería, acta o foto (POST /api/archivos)' })
+  @IsOptional()
+  @IsMongoId()
+  documentoId?: string;
 }

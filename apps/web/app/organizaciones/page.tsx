@@ -20,6 +20,18 @@ export default function OrganizacionesPage() {
         { clave: 'responsable.nombre', titulo: 'Responsable' },
         { clave: 'personasAtendidas', titulo: 'Personas', render: (r) => num(r.personasAtendidas) },
         { clave: 'estado', titulo: 'Estado' },
+        {
+          clave: 'documentoId',
+          titulo: 'Respaldo',
+          render: (r) =>
+            r.documentoId?.url ? (
+              <a href={r.documentoId.url} target="_blank" rel="noreferrer">
+                Ver
+              </a>
+            ) : (
+              '—'
+            ),
+        },
       ]}
       campos={[
         { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
@@ -28,6 +40,7 @@ export default function OrganizacionesPage() {
         { clave: 'responsable.nombre', etiqueta: 'Responsable', tipo: 'text' },
         { clave: 'responsable.telefono', etiqueta: 'Teléfono del responsable', tipo: 'text', patron: PATRONES.telefono },
         { clave: 'personasAtendidas', etiqueta: 'Personas atendidas', tipo: 'number', min: 0, entero: true, requerido: true },
+        { clave: 'documentoId', etiqueta: 'Respaldo de la verificación (personería, acta o foto)', tipo: 'archivo', tabla: 'organizaciones', aceptar: '.pdf,.docx,.jpg,.jpeg,.png' },
       ]}
       acciones={(r, ctx) =>
         r.estado === 'pendiente' ? (
