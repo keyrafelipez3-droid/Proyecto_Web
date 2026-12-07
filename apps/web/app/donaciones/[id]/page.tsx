@@ -51,6 +51,19 @@ export default function DetalleDonacionPage({ params }: { params: Promise<{ id: 
             {etiqueta(d.punto)} · {ref(d.ubicacionId)}
             {d.campanaId ? ` · campaña ${d.campanaId.campana?.nombre ?? d.campanaId.nombre}` : ''}
           </p>
+          {d.convenioId ? (
+            <p className="ayuda">
+              Según el convenio versión {d.convenioId.version} ({etiqueta(d.convenioId.estado)})
+              {d.convenioId.archivoId?.url ? (
+                <>
+                  {' · '}
+                  <a href={d.convenioId.archivoId.url} target="_blank" rel="noreferrer">
+                    Ver PDF firmado
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         <span className={`estado estado-${COLOR_ESTADO[d.estado] ?? 'neutro'}`}>{etiqueta(d.estado)}</span>
       </header>
@@ -185,7 +198,7 @@ export default function DetalleDonacionPage({ params }: { params: Promise<{ id: 
 
       {archivos.length > 0 ? (
         <section className="panel">
-          <h2>Fotos y videos</h2>
+          <h2>Evidencias</h2>
           <ul className="lista-simple">
             {archivos.map((a, i) => (
               <li key={a._id}>

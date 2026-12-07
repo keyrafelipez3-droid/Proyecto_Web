@@ -21,6 +21,7 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     { path: 'donanteId', select: 'nombre tipo' },
     { path: 'ubicacionId', select: 'nombre tipo' },
     { path: 'campanaId', select: 'nombre campana' },
+    { path: 'convenioId', select: 'version vigencia estado archivoId', populate: { path: 'archivoId', select: 'url formato' } },
     { path: 'voluntarioId', select: 'nombre' },
     { path: 'rechazos.productoId', select: 'nombre unidad' },
     { path: 'archivos', select: 'url tipo formato' },
