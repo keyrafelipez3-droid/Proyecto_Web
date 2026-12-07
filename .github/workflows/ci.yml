@@ -67,6 +67,11 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: apps/mobile/package-lock.json
+          cache-dependency-path: |
+            apps/mobile/package-lock.json
+            apps/web/package-lock.json
       - run: npm ci
+      # viaje-web/entrada.ts importa la escena 3D de la web (three): sin las dependencias de la web, tsc falla
+      - name: Dependencias de la web para el recorrido 3D
+        run: npm ci --prefix ../web
       - run: npx tsc --noEmit

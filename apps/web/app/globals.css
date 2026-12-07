@@ -2078,3 +2078,310 @@ a.alerta:hover .alerta-flecha {
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* Registro en pasos */
+.registro-lado {
+  gap: 26px;
+}
+.registro-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+.registro-marca small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.registro-lado h1 {
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  max-width: 18ch;
+  margin: 0 0 10px;
+}
+.registro-cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  width: min(520px, 100%);
+}
+.registro-cifras div {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.registro-cifras dt {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.registro-cifras dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.registro-camino {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+.registro-camino li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.registro-camino li div {
+  display: flex;
+  flex-direction: column;
+}
+.registro-camino li span:not(.registro-icono) {
+  opacity: 0.85;
+  font-size: 0.95rem;
+}
+.registro-icono {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--primario);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+.registro-form {
+  width: min(460px, 100%);
+  gap: 18px;
+}
+.registro-form h2:focus {
+  outline: none;
+}
+.registro-progreso {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.registro-paso {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+.registro-paso::before {
+  content: '';
+  height: 5px;
+  border-radius: 99px;
+  background: var(--borde);
+  transition: background 0.3s ease-out;
+}
+.registro-paso.hecho::before,
+.registro-paso.actual::before {
+  background: var(--primario);
+}
+.registro-paso.actual {
+  color: var(--texto, inherit);
+  font-weight: 700;
+}
+.registro-paso-num {
+  display: none;
+}
+.registro-roles {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.registro-rol {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 2px solid var(--borde);
+  border-radius: 16px;
+  cursor: pointer;
+  background: #fff;
+  transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.2s ease-out;
+}
+.registro-rol input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.registro-rol:has(input:focus-visible) {
+  outline: 3px solid var(--primario);
+  outline-offset: 2px;
+}
+.registro-rol.activa {
+  border-color: var(--primario);
+  box-shadow: 0 10px 24px rgba(120, 30, 30, 0.12);
+}
+.registro-rol-icono {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--primario-claro);
+  color: var(--primario);
+}
+.registro-rol-texto {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.registro-rol-texto strong {
+  font-size: 1.1rem;
+}
+.registro-rol-texto span {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+.registro-rol-marca {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--borde);
+  display: grid;
+  place-items: center;
+  color: transparent;
+}
+.registro-rol.activa .registro-rol-marca {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #fff;
+}
+.registro-beneficios {
+  list-style: none;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--fondo);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: aparecer 0.3s ease-out both;
+}
+.registro-beneficios li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.registro-beneficios svg {
+  color: var(--primario);
+  flex-shrink: 0;
+}
+.registro-fuerza {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.registro-fuerza span {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--borde);
+  transition: background 0.25s ease-out;
+}
+.registro-fuerza.nivel-1 span:nth-child(1) { background: #d52b1e; }
+.registro-fuerza.nivel-2 span:nth-child(-n + 2) { background: #f39900; }
+.registro-fuerza.nivel-3 span { background: #007934; }
+.registro-seguro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+.registro-botones {
+  display: flex;
+  gap: 10px;
+}
+.registro-botones .boton {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.registro-listo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  align-items: center;
+}
+.registro-listo p {
+  margin: 0;
+}
+.registro-listo-icono {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primario-claro);
+  color: var(--primario);
+}
+.registro-checks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  text-align: left;
+}
+.registro-checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eaf6ee;
+  color: #0b5d2e;
+  font-weight: 600;
+}
+.registro-checks li.pendiente {
+  background: #fff6e5;
+  color: #8a5300;
+}
+@media (max-width: 900px) {
+  .registro-lado {
+    padding: 32px 22px 40px;
+  }
+  .registro-camino {
+    display: none;
+  }
+  .registro-cifras dd {
+    font-size: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .registro-rol,
+  .registro-paso::before,
+  .registro-fuerza span {
+    transition: none;
+  }
+  .registro-beneficios {
+    animation: none;
+  }
+}
