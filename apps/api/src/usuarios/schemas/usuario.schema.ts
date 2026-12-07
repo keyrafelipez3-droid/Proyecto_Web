@@ -22,6 +22,12 @@ export class Usuario {
 
   @Prop()
   fechaConsentimiento?: Date;
+
+  @Prop()
+  terminosVersion?: string;
+
+  @Prop()
+  fechaTerminos?: Date;
 }
 
 export type UsuarioDocument = HydratedDocument<Usuario>;

@@ -10,6 +10,14 @@ export interface UsuarioSesion {
   nombre: string;
   email: string;
   rol: string;
+  /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
+  terminosPendientes?: boolean;
+}
+
+let avisarTerminosPendientes: (() => void) | null = null;
+/** La app registra aquí qué hacer si la API responde que faltan aceptar los términos. */
+export function alFaltarTerminos(fn: (() => void) | null) {
+  avisarTerminosPendientes = fn;
 }
 
 export interface Pagina<T> {
@@ -33,6 +41,9 @@ export const sesion = {
       [CLAVE_TOKEN, token],
       [CLAVE_USUARIO, JSON.stringify(usuario)],
     ]);
+  },
+  async actualizarUsuario(usuario: UsuarioSesion) {
+    await AsyncStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
   },
   async cerrar() {
     tokenEnMemoria = null;
@@ -62,6 +73,7 @@ export async function api<T = unknown>(ruta: string, opciones: { method?: string
     throw new Error(`No se pudo conectar con la API (${API_URL}). ¿El teléfono y la PC están en el mismo Wi-Fi?`);
   }
   const data = await res.json().catch(() => null);
+  if (res.status === 403 && /términos y condiciones/.test(mensajeDe(data, res.status))) avisarTerminosPendientes?.();
   if (!res.ok) throw new Error(mensajeDe(data, res.status));
   return data as T;
 }

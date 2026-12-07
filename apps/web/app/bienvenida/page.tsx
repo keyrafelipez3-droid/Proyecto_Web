@@ -516,6 +516,7 @@ function Pie() {
           <h3>Tu cuenta</h3>
           <Link href="/registro">Registrarme</Link>
           <Link href="/login">Ingresar al sistema</Link>
+          <Link href="/terminos">Términos y condiciones</Link>
           <Link href="/privacidad">Aviso de privacidad</Link>
         </nav>
       </div>

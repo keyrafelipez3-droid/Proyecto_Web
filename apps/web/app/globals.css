@@ -2044,3 +2044,37 @@ a.alerta:hover .alerta-flecha {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* Términos y condiciones */
+.terminos-aplica {
+  font-size: 0.9em;
+  color: var(--texto-suave, #6b5e55);
+  margin-top: -6px;
+}
+.aceptar-terminos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(760px, 100%);
+}
+.aceptar-terminos h1 {
+  margin: 0;
+}
+.terminos-caja {
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 4px 18px 12px;
+  background: var(--fondo);
+}
+.terminos-caja:focus-visible {
+  outline: 3px solid var(--primario);
+  outline-offset: 2px;
+}
+.terminos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}

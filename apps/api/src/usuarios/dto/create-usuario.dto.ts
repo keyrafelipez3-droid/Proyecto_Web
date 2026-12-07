@@ -41,6 +41,16 @@ export class RegistroDto extends OmitType(CreateUsuarioDto, ['rolId', 'estado'] 
   @ApiProperty({ example: true, description: 'Debe ser true: acepta el aviso de privacidad' })
   @Equals(true, { message: 'Debes aceptar el aviso de privacidad para registrarte' })
   aceptaPrivacidad: boolean;
+
+  @ApiProperty({ example: true, description: 'Debe ser true: acepta los términos y condiciones vigentes' })
+  @Equals(true, { message: 'Debes aceptar los términos y condiciones para registrarte' })
+  aceptaTerminos: boolean;
+}
+
+export class AceptarTerminosDto {
+  @ApiProperty({ example: '2026-12-07', description: 'Versión de los términos que la persona leyó' })
+  @IsString()
+  version: string;
 }
 
 export class CambiarClaveDto {

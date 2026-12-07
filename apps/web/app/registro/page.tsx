@@ -27,14 +27,14 @@ export default function RegistroPage() {
     const regla = claveSegura(v.password);
     if (regla) errs.password = regla;
     if (v.password !== v.repetir) errs.repetir = 'Las contraseñas no coinciden';
-    if (!v.acepta) errs.acepta = 'Debes aceptar el aviso de privacidad';
+    if (!v.acepta) errs.acepta = 'Debes aceptar los términos y condiciones y el aviso de privacidad';
     setErrores(Object.fromEntries(Object.entries(errs).filter(([, m]) => m)));
     if (Object.values(errs).some(Boolean)) return;
     setEnviando(true);
     try {
       const r = await api<{ mensaje: string }>('/auth/registro', {
         method: 'POST',
-        body: { nombre: v.nombre.trim(), email: v.email.trim(), password: v.password, rol: v.rol, aceptaPrivacidad: true },
+        body: { nombre: v.nombre.trim(), email: v.email.trim(), password: v.password, rol: v.rol, aceptaPrivacidad: true, aceptaTerminos: true },
       });
       setListo(r.mensaje);
     } catch (err) {
@@ -102,7 +102,11 @@ export default function RegistroPage() {
             <label className={`campo campo-checkbox consentimiento ${errores.acepta ? 'con-error' : ''}`}>
               <input type="checkbox" checked={v.acepta} onChange={(e) => set('acepta', e.target.checked)} />
               <span>
-                Leí y acepto el{' '}
+                Leí y acepto los{' '}
+                <Link href="/terminos" target="_blank">
+                  términos y condiciones
+                </Link>{' '}
+                y el{' '}
                 <Link href="/privacidad" target="_blank">
                   aviso de privacidad
                 </Link>

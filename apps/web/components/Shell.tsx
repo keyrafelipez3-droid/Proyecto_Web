@@ -7,12 +7,13 @@ import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
 import { LogOut, Menu as IconoMenu, X } from 'lucide-react';
 import { etiqueta } from '@/lib/formato';
+import { AceptarTerminos } from '@/components/AceptarTerminos';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ['/login', '/registro', '/privacidad', '/bienvenida'].includes(ruta);
+  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida'].includes(ruta);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   useEffect(() => setMenuAbierto(false), [ruta]);
@@ -23,6 +24,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (esLogin) return <>{children}</>;
   if (cargando || !usuario) return <div className="cargando-pantalla">Cargando…</div>;
+  if (usuario.terminosPendientes) return <AceptarTerminos />;
 
   return (
     <div className="app">

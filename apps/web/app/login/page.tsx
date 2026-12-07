@@ -108,7 +108,7 @@ export default function LoginPage() {
             ¿Eres donante o una organización? <Link href="/registro">Crea tu cuenta</Link>
           </p>
           <p className="ayuda centrado">
-            <Link href="/privacidad">Aviso de privacidad</Link>
+            <Link href="/terminos">Términos y condiciones</Link> · <Link href="/privacidad">Aviso de privacidad</Link>
           </p>
         </form>
       </div>

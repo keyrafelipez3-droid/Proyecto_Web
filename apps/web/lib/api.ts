@@ -8,6 +8,8 @@ export interface UsuarioSesion {
   nombre: string;
   email: string;
   rol: 'administrador' | 'coordinador' | 'voluntario' | 'donante' | 'organizacion';
+  /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
+  terminosPendientes?: boolean;
 }
 
 export interface Pagina<T> {
@@ -64,6 +66,14 @@ export async function api<T = unknown>(
   if (res.status === 401 && typeof window !== 'undefined' && !ruta.startsWith('/auth/login')) {
     sesion.cerrar();
     window.location.href = '/login';
+  }
+  if (res.status === 403 && typeof window !== 'undefined' && /términos y condiciones/.test(mensajeDe(data, res.status))) {
+    // La sesión guardada es anterior a los términos vigentes: se muestra la pantalla para aceptarlos.
+    const u = sesion.usuario();
+    if (token && u && !u.terminosPendientes) {
+      sesion.guardar(token, { ...u, terminosPendientes: true });
+      window.location.reload();
+    }
   }
   if (!res.ok) throw new ErrorApi(res.status, mensajeDe(data, res.status));
   return data as T;

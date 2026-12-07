@@ -8,6 +8,7 @@ interface Contexto {
   cargando: boolean;
   entrar: (email: string, password: string) => Promise<void>;
   salir: () => void;
+  terminosAceptados: () => void;
 }
 
 const SesionContext = createContext<Contexto | null>(null);
@@ -51,13 +52,23 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [usuario]);
 
+  const terminosAceptados = useCallback(() => {
+    const t = sesion.token();
+    setUsuario((u) => {
+      if (!u || !t) return u;
+      const nuevo = { ...u, terminosPendientes: false };
+      sesion.guardar(t, nuevo);
+      return nuevo;
+    });
+  }, []);
+
   const salir = useCallback(() => {
     sesion.cerrar();
     setUsuario(null);
   }, []);
 
   return (
-    <SesionContext.Provider value={{ usuario, cargando, entrar, salir }}>{children}</SesionContext.Provider>
+    <SesionContext.Provider value={{ usuario, cargando, entrar, salir, terminosAceptados }}>{children}</SesionContext.Provider>
   );
 }
 

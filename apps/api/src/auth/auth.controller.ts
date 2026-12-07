@@ -3,7 +3,8 @@ import { ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagg
 import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { CambiarClaveDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
+import { AceptarTerminosDto, CambiarClaveDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
+import { SinTerminos, VERSION_TERMINOS } from '../common/terminos';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
@@ -45,13 +46,29 @@ export class AuthController {
 
   @Get('perfil')
   @Protegido()
+  @SinTerminos()
   @ApiOperation({ summary: 'Datos del usuario del token' })
   perfil(@UsuarioActual() user: UsuarioToken) {
     return user;
   }
 
+  @Get('terminos')
+  @ApiOperation({ summary: 'Versión vigente de los términos y condiciones (pública)' })
+  terminos() {
+    return { version: VERSION_TERMINOS };
+  }
+
+  @Patch('aceptar-terminos')
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @SinTerminos()
+  @ApiOperation({ summary: 'Aceptar los términos y condiciones vigentes (queda la fecha y la versión)' })
+  aceptarTerminos(@Body() dto: AceptarTerminosDto, @UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.aceptarTerminos(user.sub, dto.version);
+  }
+
   @Patch('cambiar-clave')
   @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @SinTerminos()
   @ApiOperation({ summary: 'Cambiar la propia contraseña (pide la actual)' })
   cambiarClave(@Body() dto: CambiarClaveDto, @UsuarioActual() user: UsuarioToken) {
     return this.usuarios.cambiarClave(user.sub, dto.actual, dto.nueva);

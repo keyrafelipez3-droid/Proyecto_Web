@@ -2,8 +2,11 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { SIN_TERMINOS_KEY, VERSION_TERMINOS } from '../terminos';
 import { JwtService } from '@nestjs/jwt';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
@@ -14,6 +17,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -34,11 +38,18 @@ export class JwtAuthGuard implements CanActivate {
       .aggregate([
         { $match: { _id: new Types.ObjectId(token.sub) } },
         { $lookup: { from: 'roles', localField: 'rolId', foreignField: '_id', as: 'rol' } },
-        { $project: { estado: 1, nombre: 1, email: 1, rol: { $arrayElemAt: ['$rol.nombre', 0] } } },
+        { $project: { estado: 1, nombre: 1, email: 1, terminosVersion: 1, rol: { $arrayElemAt: ['$rol.nombre', 0] } } },
       ])
       .toArray();
     if (!usuario || usuario.estado !== 'activo') {
       throw new UnauthorizedException('Tu cuenta ya no está activa. Habla con el administrador.');
+    }
+    const sinTerminos = this.reflector.getAllAndOverride<boolean>(SIN_TERMINOS_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!sinTerminos && usuario.terminosVersion !== VERSION_TERMINOS) {
+      throw new ForbiddenException('Debes aceptar los términos y condiciones vigentes para continuar');
     }
     req.user = {
       sub: token.sub,

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { sesion, UsuarioSesion } from './src/lib/api';
+import { alFaltarTerminos, sesion, UsuarioSesion } from './src/lib/api';
 import { colores, estilos } from './src/ui';
 import { Ruta, TITULOS } from './src/navegacion';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
+import { TerminosScreen } from './src/screens/auth/TerminosScreen';
 import { InicioScreen } from './src/screens/inicio/InicioScreen';
 import { RecepcionScreen } from './src/screens/donaciones/RecepcionScreen';
 import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScreen';
@@ -72,6 +73,12 @@ function Aplicacion() {
     setPila([{ pantalla: 'inicio' }]);
   };
 
+  useEffect(() => {
+    // Una sesión guardada antes de los términos vigentes: la API responde 403 y se muestra la pantalla para aceptarlos.
+    alFaltarTerminos(() => setUsuario((u) => (u ? { ...u, terminosPendientes: true } : u)));
+    return () => alFaltarTerminos(null);
+  }, []);
+
   if (cargando) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -104,6 +111,15 @@ function Aplicacion() {
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.primario }}>
         <StatusBar style="light" />
         <LoginScreen onEntrar={setUsuario} verViaje={() => setViajePublico(true)} />
+      </View>
+    );
+  }
+
+  if (usuario.terminosPendientes) {
+    return (
+      <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colores.fondo }}>
+        <StatusBar style="dark" />
+        <TerminosScreen usuario={usuario} onAceptar={setUsuario} salir={salir} />
       </View>
     );
   }
