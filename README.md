@@ -11,7 +11,7 @@ banco-alimentos/
     └── mobile/   Expo (recepción de donaciones con foto)
 ```
 
-## Avance (92,5 %)
+## Avance (100 %)
 
 Guía para la presentación, historias de usuario y tablas: [docs/PRESENTACION.md](docs/PRESENTACION.md). Detalle del avance: [docs/AVANCE.md](docs/AVANCE.md).
 
@@ -25,7 +25,7 @@ Guía para la presentación, historias de usuario y tablas: [docs/PRESENTACION.m
 | Solicitudes y entregas | solicitudes (17), entregas (18) | ✔ aprobar/rechazar, entregas que descuentan lotes (primero en vencer), sin entregar más de lo pedido | ✔ con comprobante imprimible | — |
 | Marca | — | — | ✔ logo Jucumari, colores y tipografías oficiales del BAB | ✔ ícono y pantalla de carga |
 
-La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **98 de 98 correctas**.
+La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **98 de 98 correctas**. Además `npm test` corre las pruebas unitarias con Jest y GitHub Actions las ejecuta en cada push (`.github/workflows/ci.yml`).
 
 ## Cómo correrlo
 
