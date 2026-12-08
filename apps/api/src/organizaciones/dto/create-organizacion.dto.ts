@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EsTelefono } from '../../common/validacion';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsMongoId, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsMongoId, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { ESTADOS_ORGANIZACION, TIPOS_ORGANIZACION } from '../schemas/organizacion.schema';
 import { GeoDto } from '../../common/dto/geo.dto';
 
@@ -63,4 +63,26 @@ export class CreateOrganizacionDto {
   @ValidateNested()
   @Type(() => GeoDto)
   geo?: GeoDto;
+
+  @ApiPropertyOptional({ example: '2027-12-31', description: 'Hasta cuándo vale la personería o el acuerdo con el BAB' })
+  @IsOptional()
+  @IsDateString()
+  documentoVence?: string;
+
+  @ApiPropertyOptional({ example: 'María Quispe', description: 'Persona capacitada en manipulación de alimentos' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  capacitadoNombre?: string;
+
+  @ApiPropertyOptional({ example: 'Manipulación de alimentos (SENASAG / municipio)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  capacitadoCurso?: string;
+
+  @ApiPropertyOptional({ example: '2027-06-30' })
+  @IsOptional()
+  @IsDateString()
+  capacitadoVence?: string;
 }

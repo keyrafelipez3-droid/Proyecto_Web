@@ -100,7 +100,7 @@ export default function SolicitudesPage() {
         return {};
       }}
       columnas={[
-        { clave: 'createdAt', titulo: 'Fecha', render: (r) => fecha(r.createdAt) },
+        { clave: 'createdAt', ordenable: true, titulo: 'Fecha', render: (r) => fecha(r.createdAt) },
         { clave: 'solicitante', titulo: 'Solicitante', render: solicitante },
         {
           clave: 'productos',
@@ -117,8 +117,8 @@ export default function SolicitudesPage() {
           titulo: 'Prioridad',
           render: (r) => <span className={`estado estado-${{ urgente: 'peligro', alta: 'atencion', media: 'info', baja: 'neutro' }[r.prioridad as string] ?? 'neutro'}`}>{etiqueta(r.prioridad)}</span>,
         },
-        { clave: 'fechaRequerida', titulo: 'Para', render: (r) => fecha(r.fechaRequerida) },
-        { clave: 'estado', titulo: 'Estado', render: (r) => (
+        { clave: 'fechaRequerida', ordenable: true, titulo: 'Para', render: (r) => fecha(r.fechaRequerida) },
+        { clave: 'estado', ordenable: true, titulo: 'Estado', render: (r) => (
           <>
             <span className={`estado estado-${{ pendiente: 'atencion', aprobada: 'info', parcial: 'info', entregada: 'ok', rechazada: 'peligro', cancelada: 'neutro' }[r.estado as string] ?? 'neutro'}`}>{etiqueta(r.estado)}</span>
             {r.motivoRechazo ? <div className="ayuda">{r.motivoRechazo}</div> : null}

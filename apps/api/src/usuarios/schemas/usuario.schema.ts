@@ -30,9 +30,37 @@ export class Usuario {
   @Prop()
   fechaTerminos?: Date;
 
+  /** Aceptó aparecer en la página pública de quienes ayudan (se puede quitar cuando quiera) */
+  @Prop({ default: false })
+  reconocimientoPublico?: boolean;
+
+  @Prop()
+  fechaReconocimiento?: Date;
+
+  /** Foto de perfil: enlace https (Cloudinary o una imagen pública). Vacío = iniciales. */
+  @Prop({ trim: true, maxlength: 600 })
+  foto?: string;
+
   /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
   @Prop({ type: Geo })
   geo?: Geo;
+
+  /** Recuperar contraseña: se guarda solo el hash SHA-256 del enlace de un solo uso y cuándo vence. */
+  @Prop({ select: false })
+  resetHash?: string;
+
+  @Prop({ select: false })
+  resetVence?: Date;
+
+  /** Verificación en dos pasos (aplicación de autenticación). El secreto nunca sale de la API salvo al activarla. */
+  @Prop({ select: false })
+  totpSecreto?: string;
+
+  @Prop({ select: false })
+  totpPendiente?: string;
+
+  @Prop({ default: false })
+  totpActivo: boolean;
 }
 
 export type UsuarioDocument = HydratedDocument<Usuario>;

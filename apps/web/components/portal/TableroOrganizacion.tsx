@@ -45,11 +45,16 @@ export function TableroOrganizacion() {
             {r ? <Estado valor={r.organizacion.estado} /> : null}
           </p>
         </div>
-        {r?.organizacion.estado === 'verificada' ? (
-          <Link href="/solicitudes" className="boton">
-            Pedir alimentos
+        <div className="fila-acciones">
+          <Link href="/reportes" className="boton secundario">
+            Informe del mes
           </Link>
-        ) : null}
+          {r?.organizacion.estado === 'verificada' ? (
+            <Link href="/solicitudes" className="boton">
+              Pedir alimentos
+            </Link>
+          ) : null}
+        </div>
       </header>
       {r && r.organizacion.estado !== 'verificada' ? (
         <div className="aviso-info">Tu organización todavía no está verificada. Cuando el Banco la verifique podrás pedir alimentos.</div>

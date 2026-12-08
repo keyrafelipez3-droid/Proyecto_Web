@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
-import { api, Pagina } from '../../lib/api';
+import { api, apiTodas, Pagina } from '../../lib/api';
 import { Boton, Chips, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
 
@@ -25,8 +25,8 @@ export function NuevaDonacionScreen({ ir }: { ir: Navegar }) {
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    api<Pagina<Opcion>>('/donantes?activo=true&limit=100').then((r) => setDonantes(r.data)).catch((e) => setError(e.message));
-    api<Pagina<Opcion>>('/ubicaciones?activo=true&limit=100').then((r) => setUbicaciones(r.data)).catch((e) => setError(e.message));
+    apiTodas<Opcion>('/donantes?activo=true').then((r) => setDonantes(r.data)).catch((e) => setError(e.message));
+    apiTodas<Opcion>('/ubicaciones?activo=true').then((r) => setUbicaciones(r.data)).catch((e) => setError(e.message));
   }, []);
 
   const guardar = async () => {

@@ -11,6 +11,8 @@ import { mkdirSync } from 'fs';
 import { AppModule } from './app.module';
 import { CARPETA_UPLOADS } from './archivos/archivos.service';
 import { MAX_VIDEO } from './archivos/archivos.reglas';
+import { MongoExcepcionFilter } from './common/filtros/mongo-excepcion.filter';
+import { contexto } from './common/contexto';
 
 export async function crearApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -23,6 +25,15 @@ export async function crearApp(): Promise<NestFastifyApplication> {
 
   app.setGlobalPrefix('api');
 
+  // La IP de cada petición queda disponible para la bitácora sin pasarla por todas las funciones.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRequest', (req: { ip: string }, _res: unknown, done: () => void) => {
+      contexto.enterWith({ ip: req.ip });
+      done();
+    });
+
   const origenes = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:8081')
     .split(',')
     .map((o) => o.trim())
@@ -34,6 +45,8 @@ export async function crearApp(): Promise<NestFastifyApplication> {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidUnknownValues: false }),
   );
+  // Duplicados (índice único) → 409 y datos inválidos para el esquema → 400, en lugar de un 500.
+  app.useGlobalFilters(new MongoExcepcionFilter());
 
   await app.register(helmet as any, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } });
   await app.register(rateLimit as any, {

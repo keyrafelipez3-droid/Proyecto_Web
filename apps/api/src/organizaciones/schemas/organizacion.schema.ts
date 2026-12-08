@@ -40,7 +40,34 @@ export class Organizacion {
   /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
   @Prop({ type: Geo })
   geo?: Geo;
+
+  /** Hasta cuándo vale el respaldo (personería, acuerdo con el BAB): avisa antes de que venza. */
+  @Prop()
+  documentoVence?: Date;
+
+  /** Persona capacitada en manipulación de alimentos (GFN Est. 4 y bancos de Feeding America: al menos una). */
+  @Prop()
+  capacitadoNombre?: string;
+
+  @Prop()
+  capacitadoCurso?: string;
+
+  @Prop()
+  capacitadoVence?: Date;
+
+  /** Monitoreo (GFN Est. 7): se actualizan con cada visita registrada. */
+  @Prop()
+  ultimaVisita?: Date;
+
+  @Prop()
+  proximaVisita?: Date;
+
+  @Prop()
+  resultadoVisita?: string;
 }
 
 export type OrganizacionDocument = HydratedDocument<Organizacion>;
 export const OrganizacionSchema = SchemaFactory.createForClass(Organizacion);
+// Una cuenta de usuario se vincula a lo más con una organización (relación 1 a 1).
+OrganizacionSchema.index({ usuarioId: 1 }, { unique: true, partialFilterExpression: { usuarioId: { $type: 'objectId' } } });
+OrganizacionSchema.index({ estado: 1 });

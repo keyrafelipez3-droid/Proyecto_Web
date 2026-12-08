@@ -9,6 +9,10 @@ export class Categoria {
   @Prop({ default: false })
   requiereFrio: boolean;
 
+  /** kg de CO2 equivalente que se evitan por cada kg rescatado (si falta, 2,5: FAO 2013). */
+  @Prop({ min: 0 })
+  factorCo2?: number;
+
   @Prop({ default: true })
   activo: boolean;
 }

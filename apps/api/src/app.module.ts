@@ -25,6 +25,15 @@ import { EntregasModule } from './entregas/entregas.module';
 import { InformesModule } from './informes/informes.module';
 import { SaludController } from './common/salud.controller';
 import { PortalModule } from './portal/portal.module';
+import { CertificadosModule } from './certificados/certificados.module';
+import { AvisosModule } from './avisos/avisos.module';
+import { RetirosModule } from './retiros/retiros.module';
+import { ConstanciasModule } from './constancias/constancias.module';
+import { VisitasModule } from './visitas/visitas';
+import { ReportesModule } from './reportes/reportes';
+import { TemperaturasModule } from './temperaturas/temperaturas';
+import { TareasModule } from './tareas/tareas';
+import { MensajesModule } from './mensajes/mensajes.module';
 
 @Module({
   imports: [
@@ -37,6 +46,7 @@ import { PortalModule } from './portal/portal.module';
     }),
     AuthCommonModule,
     BitacoraModule,
+    AvisosModule,
     AuthModule,
     UsuariosModule,
     RolesModule,
@@ -58,6 +68,14 @@ import { PortalModule } from './portal/portal.module';
     EntregasModule,
     InformesModule,
     PortalModule,
+    CertificadosModule,
+    RetirosModule,
+    ConstanciasModule,
+    VisitasModule,
+    ReportesModule,
+    TemperaturasModule,
+    TareasModule,
+    MensajesModule,
   ],
   controllers: [SaludController],
 })

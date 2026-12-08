@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Eye, X } from 'lucide-react';
+import { Download, Eye, X } from 'lucide-react';
+import { descargarContrato } from '@/lib/contratoPdf';
 import { CrudPage } from '@/components/ui/CrudPage';
 import { api } from '@/lib/api';
 import { etiqueta, fechaHora } from '@/lib/formato';
@@ -19,6 +20,7 @@ interface Firma {
   ip?: string;
   dispositivo?: string;
   fecha: string;
+  codigo?: string;
 }
 
 interface Resumen {
@@ -58,6 +60,18 @@ export default function FirmasPage() {
     setError('');
     try {
       setViendo(await api<Firma>(`/auth/firmas/${id}`));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const bajar = async (id: string) => {
+    setCargando(true);
+    setError('');
+    try {
+      await descargarContrato(await api<Firma>(`/auth/firmas/${id}`));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -119,10 +133,16 @@ export default function FirmasPage() {
           { clave: 'dispositivo', titulo: 'Desde', ordenable: false, render: (r) => `${dispositivo(r.dispositivo)}${r.ip ? ` · ${r.ip}` : ''}` },
         ]}
         acciones={(r) => (
-          <button type="button" className="boton-texto con-icono" onClick={() => ver(r._id)} disabled={cargando}>
-            <Eye aria-hidden size={14} /> Ver firma
-          </button>
+          <>
+            <button type="button" className="boton-texto con-icono" onClick={() => ver(r._id)} disabled={cargando}>
+              <Eye aria-hidden size={14} /> Ver firma
+            </button>
+            <button type="button" className="boton-texto con-icono" onClick={() => bajar(r._id)} disabled={cargando}>
+              <Download aria-hidden size={14} /> Contrato PDF
+            </button>
+          </>
         )}
+
       />
       {error ? <div className="error">{error}</div> : null}
       {viendo ? (
@@ -147,10 +167,14 @@ export default function FirmasPage() {
               <div><dt>Fecha y hora</dt><dd>{fechaHora(viendo.fecha)}</dd></div>
               <div><dt>Dirección IP</dt><dd>{viendo.ip ?? '—'}</dd></div>
               <div><dt>Dispositivo</dt><dd title={viendo.dispositivo}>{dispositivo(viendo.dispositivo)}</dd></div>
+              {viendo.codigo ? <div><dt>Código de verificación</dt><dd><code>{viendo.codigo}</code></dd></div> : null}
             </dl>
             <div className="modal-botones">
               <button type="button" className="boton secundario" onClick={() => window.print()}>
-                Imprimir constancia
+                Imprimir
+              </button>
+              <button type="button" className="boton con-icono" onClick={() => descargarContrato(viendo)}>
+                <Download aria-hidden size={16} /> Descargar contrato (PDF)
               </button>
             </div>
           </div>

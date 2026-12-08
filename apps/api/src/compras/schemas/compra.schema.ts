@@ -40,7 +40,18 @@ export class Compra {
 
   @Prop({ default: true })
   activo: boolean;
+
+  /** Cuándo y quién recibió la mercadería en bodega (al recibir se crean los lotes con origen "compra"). */
+  @Prop()
+  fechaRecepcion?: Date;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
+  recibidoPor?: Types.ObjectId;
+
+  @Prop()
+  observacionesRecepcion?: string;
 }
 
 export type CompraDocument = HydratedDocument<Compra>;
 export const CompraSchema = SchemaFactory.createForClass(Compra);
+CompraSchema.index({ proveedorId: 1, fecha: -1 });

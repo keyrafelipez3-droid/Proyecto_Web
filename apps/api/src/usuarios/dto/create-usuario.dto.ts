@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { Equals, IsEmail, IsEnum, IsMongoId, IsOptional, IsString, Length, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { Equals, IsEmail, IsUrl, ValidateIf, IsEnum, IsMongoId, IsOptional, IsString, Length, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { ESTADOS_USUARIO } from '../schemas/usuario.schema';
 import { GeoDto } from '../../common/dto/geo.dto';
 
@@ -88,4 +88,13 @@ export class CambiarClaveDto {
   @IsString()
   @Matches(REGLA_CLAVE, { message: MENSAJE_CLAVE })
   nueva: string;
+}
+
+export class FotoPerfilDto {
+  @ApiProperty({ example: 'https://res.cloudinary.com/demo/image/upload/bab/usuarios/foto.jpg', description: 'Enlace https de la imagen. Vacío quita la foto.' })
+  @IsString()
+  @MaxLength(600, { message: 'El enlace de la foto es demasiado largo (máximo 600 caracteres)' })
+  @ValidateIf((o: FotoPerfilDto) => o.foto !== '')
+  @IsUrl({ protocols: ['https'], require_protocol: true }, { message: 'La foto debe ser un enlace que empiece con https://' })
+  foto: string;
 }

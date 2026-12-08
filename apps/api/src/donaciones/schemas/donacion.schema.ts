@@ -57,9 +57,28 @@ export class Donacion {
   @Prop()
   observaciones?: string;
 
+  /** Agenda de recojo (punto "recojo"): día y hora, dirección, vehículo y quién va. */
+  @Prop()
+  recojoFecha?: string;
+
+  @Prop()
+  recojoHora?: string;
+
+  @Prop()
+  recojoDireccion?: string;
+
+  @Prop()
+  recojoVehiculo?: string;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
+  recojoResponsableId?: Types.ObjectId;
+
   @Prop({ default: true })
   activo: boolean;
 }
 
 export type DonacionDocument = HydratedDocument<Donacion>;
 export const DonacionSchema = SchemaFactory.createForClass(Donacion);
+DonacionSchema.index({ donanteId: 1, fecha: -1 });
+DonacionSchema.index({ estado: 1, fecha: -1 });
+DonacionSchema.index({ convenioId: 1 }, { sparse: true });

@@ -47,6 +47,8 @@ type Opcion = { titulo: string; detalle: string; icono: keyof typeof Ionicons.gl
 const OPCIONES: Opcion[] = [
   { titulo: 'Recibir donación', detalle: 'Pesar, tomar fotos y crear lotes', icono: 'download-outline', destino: { pantalla: 'recepcion' } },
   { titulo: 'Nueva donación', detalle: 'Registrar una que llega sin aviso', icono: 'add-circle-outline', destino: { pantalla: 'nuevaDonacion' } },
+  { titulo: 'Escanear etiqueta', detalle: 'Leer el QR de una caja y ver su lote', icono: 'qr-code-outline', destino: { pantalla: 'escanear' } },
+  { titulo: 'Temperaturas', detalle: 'Anotar el frío de cámaras y congeladores', icono: 'thermometer-outline', destino: { pantalla: 'temperaturas' } },
   { titulo: 'Lotes', detalle: 'Historia, vencimientos y movimientos', icono: 'layers-outline', destino: { pantalla: 'lotes' } },
   { titulo: 'Solicitudes', detalle: 'Aprobar, rechazar y entregar pedidos', icono: 'clipboard-outline', destino: { pantalla: 'solicitudes' } },
   { titulo: 'Entregas', detalle: 'Comprobantes y personas atendidas', icono: 'gift-outline', destino: { pantalla: 'entregas' } },
@@ -57,6 +59,7 @@ const OPCIONES: Opcion[] = [
 function destinoDe(enlace?: string): Ruta {
   if (enlace?.startsWith('/solicitudes')) return { pantalla: 'solicitudes' };
   if (enlace?.startsWith('/lotes')) return { pantalla: 'lotes' };
+  if (enlace?.startsWith('/temperaturas')) return { pantalla: 'temperaturas' };
   return { pantalla: 'inicio' };
 }
 

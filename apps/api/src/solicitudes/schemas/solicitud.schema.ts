@@ -52,3 +52,5 @@ export class Solicitud {
 export type SolicitudDocument = HydratedDocument<Solicitud>;
 export const SolicitudSchema = SchemaFactory.createForClass(Solicitud);
 SolicitudSchema.index({ estado: 1, prioridad: 1 });
+SolicitudSchema.index({ organizacionId: 1, estado: 1 });
+SolicitudSchema.index({ emergenciaId: 1, estado: 1 });

@@ -11,7 +11,7 @@ export default function ProveedoresPage() {
       endpoint="/proveedores"
       singular="proveedor"
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
         { clave: 'nit', titulo: 'NIT' },
         { clave: 'contacto.nombre', titulo: 'Contacto' },
         { clave: 'contacto.telefono', titulo: 'Teléfono' },

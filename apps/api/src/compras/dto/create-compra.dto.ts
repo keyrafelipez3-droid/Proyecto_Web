@@ -4,14 +4,15 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
-  IsEnum,
   IsMongoId,
   IsNumber,
   IsOptional,
+  IsString,
+  Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ESTADOS_COMPRA } from '../schemas/compra.schema';
 
 export class ItemCompraDto {
   @ApiProperty({ description: 'Id del producto' })
@@ -50,8 +51,4 @@ export class CreateCompraDto {
   @IsMongoId()
   facturaId?: string;
 
-  @ApiPropertyOptional({ enum: ESTADOS_COMPRA, default: 'registrada' })
-  @IsOptional()
-  @IsEnum(ESTADOS_COMPRA)
-  estado?: string;
 }

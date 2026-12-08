@@ -3,19 +3,21 @@
 import Link from 'next/link';
 import { CrudPage } from '@/components/ui/CrudPage';
 import { etiqueta, fechaHora, num, ref } from '@/lib/formato';
-import { validarMovimiento } from '@/lib/reglas-movimiento';
 
 export default function MovimientosPage() {
   return (
     <CrudPage
-      titulo="Movimientos"
-      descripcion="Historial de entradas, salidas, traslados, ajustes y mermas. Nunca se editan ni se borran."
+      titulo="Historial de movimientos"
+      descripcion="Registro de auditoría: entradas por recepciones, salidas por entregas y ajustes, traslados o mermas por lote. Los movimientos no se editan ni se borran."
       endpoint="/movimientos"
       singular="movimiento"
+      puedeCrear={false}
+      busqueda={false}
+      ordenamiento={false}
+      encabezado={() => <p className="aviso-info">Para registrar un traslado, merma o ajuste, abre <Link href="/lotes">Lotes</Link> y elige el lote correspondiente. Las salidas por entrega se generan automáticamente desde Entregas.</p>}
       puedeEditar={false}
       puedeDesactivar={false}
       filtro={{ clave: 'tipo', opciones: ['entrada', 'salida', 'traslado', 'ajuste', 'merma'] }}
-      inicial={{ tipo: 'salida' }}
       columnas={[
         { clave: 'fecha', titulo: 'Fecha', render: (r) => fechaHora(r.fecha) },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => <span className={`tipo-mov tipo-${r.tipo}`}>{etiqueta(r.tipo)}</span> },
@@ -25,21 +27,6 @@ export default function MovimientosPage() {
         { clave: 'destino', titulo: 'Destino', render: (r) => ref(r.ubicacionDestinoId) },
         { clave: 'motivo', titulo: 'Motivo' },
         { clave: 'responsableId', titulo: 'Responsable', render: (r) => ref(r.responsableId) },
-      ]}
-      validar={validarMovimiento}
-      campos={[
-        {
-          clave: 'loteId',
-          etiqueta: 'Lote',
-          tipo: 'ref',
-          endpoint: '/lotes?activo=true',
-          mostrar: (l: any) => `${l.codigo} · ${l.productoId?.nombre ?? ''} (disp. ${l.disponible})`,
-          requerido: true,
-        },
-        { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['salida', 'traslado', 'ajuste', 'merma'], requerido: true },
-        { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', ayuda: 'En ajuste puede ser negativa. En traslado se mueve el lote completo.' },
-        { clave: 'ubicacionDestinoId', etiqueta: 'Destino (solo traslado)', tipo: 'ref', endpoint: '/ubicaciones?activo=true' },
-        { clave: 'motivo', etiqueta: 'Motivo (obligatorio en ajuste y merma)', tipo: 'text' },
       ]}
     />
   );

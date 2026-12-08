@@ -35,3 +35,5 @@ export class Donante {
 
 export type DonanteDocument = HydratedDocument<Donante>;
 export const DonanteSchema = SchemaFactory.createForClass(Donante);
+// Una cuenta de usuario se vincula a lo más con un donante (relación 1 a 1).
+DonanteSchema.index({ usuarioId: 1 }, { unique: true, partialFilterExpression: { usuarioId: { $type: 'objectId' } } });

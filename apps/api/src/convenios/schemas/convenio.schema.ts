@@ -54,3 +54,6 @@ export class Convenio {
 
 export type ConvenioDocument = HydratedDocument<Convenio>;
 export const ConvenioSchema = SchemaFactory.createForClass(Convenio);
+ConvenioSchema.index({ donanteId: 1, estado: 1 });
+ConvenioSchema.index({ convenioOrigenId: 1, version: -1 });
+ConvenioSchema.index({ estado: 1, 'vigencia.hasta': 1 });

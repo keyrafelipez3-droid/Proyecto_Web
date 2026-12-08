@@ -7,7 +7,7 @@ export default function ArchivosPage() {
   return (
     <CrudPage
       titulo="Archivos"
-      descripcion="Documentos, planillas, fotos y videos subidos (pdf, docx, xlsx, jpg, png hasta 10 MB; mp4 hasta 100 MB)."
+      descripcion="Biblioteca de evidencias asociadas a donaciones, compras, convenios y entregas. Los archivos se adjuntan desde cada operación; aquí se consultan y administran."
       endpoint="/archivos"
       singular="archivo"
       filtro={{ clave: 'tipo', opciones: ['documento', 'planilla', 'imagen', 'video'] }}

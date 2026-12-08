@@ -72,10 +72,20 @@ function useOpciones(endpoint: string) {
   useEffect(() => {
     if (!cacheRefs.has(endpoint)) {
       const sep = endpoint.includes('?') ? '&' : '?';
+      // La API entrega como máximo 100 por página: se piden todas las páginas para que la lista
+      // no se corte (con más de 100 productos o donantes, los últimos no se podían elegir).
+      const todas = async () => {
+        const filas: Record<string, unknown>[] = [];
+        for (let page = 1; page <= 20; page++) {
+          const r = await api<Pagina<Record<string, unknown>>>(`${endpoint}${sep}limit=100&page=${page}`);
+          filas.push(...r.data);
+          if (filas.length >= r.total || r.data.length === 0) break;
+        }
+        return filas;
+      };
       cacheRefs.set(
         endpoint,
-        api<Pagina<Record<string, unknown>>>(`${endpoint}${sep}limit=100`)
-          .then((r) => r.data)
+        todas()
           .catch(() => {
             cacheRefs.delete(endpoint);
             return [];

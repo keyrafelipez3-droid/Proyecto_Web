@@ -5,7 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
-import { LogOut, Menu as IconoMenu, X } from 'lucide-react';
+import { LogOut, Menu as IconoMenu, Moon, Sun, X } from 'lucide-react';
+import { AvisosProvider, BotonAvisos, useAvisos } from '@/components/avisos/Avisos';
+import { Avatar } from '@/components/Avatar';
+import { Tutorial } from '@/components/Tutorial';
+import { guardarPreferencias, usePreferencias } from '@/lib/preferencias';
 import { etiqueta } from '@/lib/formato';
 import { AceptarTerminos } from '@/components/AceptarTerminos';
 
@@ -13,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida'].includes(ruta);
+  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida', '/reconocimientos', '/olvide', '/restablecer'].includes(ruta);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   useEffect(() => setMenuAbierto(false), [ruta]);
@@ -31,7 +35,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const sinAcceso = Boolean(seccion && !puedeVer(seccion, usuario.rol));
 
   return (
-    <div className="app">
+    <AvisosProvider>
+      <Marco>
+
       <a href="#contenido" className="saltar">
         Saltar al contenido
       </a>
@@ -47,6 +53,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </button>
         <img src="/marca/jucumari-icono.svg" alt="" width={32} height={32} />
         <span>Banco de Alimentos</span>
+        <span className="barra-movil-acciones">
+          <BotonTema />
+          <BotonAvisos />
+          <Link href="/cuenta" title="Mi cuenta">
+            <Avatar nombre={usuario.nombre} foto={usuario.foto} tamano={32} />
+          </Link>
+        </span>
       </header>
       <aside className={`lateral ${menuAbierto ? 'abierto' : ''}`} id="menu-lateral">
         <Link href="/" className="marca">
@@ -56,7 +69,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <small>de Bolivia</small>
           </span>
         </Link>
-        <nav aria-label="Menú principal">
+        <nav aria-label="Menú principal" data-tour="menu">
           {MENU.map((g) => {
             const items = g.items.filter((i) => puedeVer(i, usuario.rol));
             if (items.length === 0) return null;
@@ -79,6 +92,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="usuario">
+          <Avatar nombre={usuario.nombre} foto={usuario.foto} tamano={36} />
           <div>
             <strong>{usuario.nombre}</strong>
             <span>{etiqueta(usuario.rol)}</span>
@@ -96,6 +110,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="contenido" id="contenido" tabIndex={-1}>
+        <BarraSuperior />
         {sinAcceso ? (
           <div className="pagina">
             <h1>Esta sección no es para tu rol</h1>
@@ -110,6 +125,48 @@ export function Shell({ children }: { children: React.ReactNode }) {
           children
         )}
       </main>
+      </Marco>
+      <Tutorial />
+    </AvisosProvider>
+  );
+}
+
+function BotonTema() {
+  const { tema } = usePreferencias();
+  const [oscuro, setOscuro] = useState(false);
+  useEffect(() => setOscuro(document.documentElement.dataset.tema === 'oscuro'), [tema]);
+  return (
+    <button
+      type="button"
+      className="boton-icono boton-tema"
+      onClick={() => guardarPreferencias({ tema: oscuro ? 'claro' : 'oscuro' })}
+      title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      aria-pressed={oscuro}
+    >
+      {oscuro ? <Sun aria-hidden size={18} /> : <Moon aria-hidden size={18} />}
+      <span className="sr-only">Modo oscuro</span>
+    </button>
+  );
+}
+
+/** Contenedor de la app: deja lugar al panel de avisos cuando está fijo a la derecha. */
+function Marco({ children }: { children: React.ReactNode }) {
+  const avisos = useAvisos();
+  return <div className={`app ${avisos?.fijo ? 'con-avisos-fijo' : ''}`}>{children}</div>;
+}
+
+/** Barra de arriba (escritorio): avisos, modo oscuro y la foto que lleva a Mi cuenta. */
+function BarraSuperior() {
+  const { usuario } = useSesion();
+  if (!usuario) return null;
+  return (
+    <div className="barra-superior" data-tour="barra">
+      <BotonTema />
+      <BotonAvisos />
+      <Link href="/cuenta" className="barra-perfil" title="Mi cuenta">
+        <Avatar nombre={usuario.nombre} foto={usuario.foto} tamano={36} />
+        <span className="barra-perfil-nombre">{usuario.nombre.split(' ')[0]}</span>
+      </Link>
     </div>
   );
 }

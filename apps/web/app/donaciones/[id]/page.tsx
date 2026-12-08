@@ -130,6 +130,11 @@ export default function DetalleDonacionPage({ params }: { params: Promise<{ id: 
 
       <section className="panel">
         <h2>Lotes que entraron al inventario</h2>
+        {lotes.length ? (
+          <Link className="boton-texto fuerte" href={`/lotes/etiquetas?ids=${lotes.map((l) => l._id).join(',')}`}>
+            Imprimir etiquetas con QR de estos lotes
+          </Link>
+        ) : null}
         {lotes.length === 0 ? (
           <p className="vacio">{d.estado === 'recibida' ? 'Todo lo recibido fue rechazado.' : 'Todavía no se recibió esta donación.'}</p>
         ) : (
