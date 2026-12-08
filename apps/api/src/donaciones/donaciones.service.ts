@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { AvisosService } from '../avisos/avisos.service';
-import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
+import { BaseCrudService, escaparRegex, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
 import { LotesService } from '../lotes/lotes.service';
@@ -48,6 +48,29 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     private readonly avisos: AvisosService,
   ) {
     super(model, bitacora);
+  }
+
+  /** La búsqueda también encuentra las donaciones por el nombre o NIT/CI del donante. */
+  async listar(query: Parameters<BaseCrudService<Donacion>['listar']>[0]) {
+    const q = typeof query.q === 'string' ? query.q.trim() : '';
+    if (!q || query.donanteId) return super.listar(query);
+    const re = new RegExp(escaparRegex(q), 'i');
+    const donantes = await this.connection
+      .collection('donantes')
+      .find({ $or: [{ nombre: re }, { nitCi: re }, { 'contacto.nombre': re }] })
+      .project({ _id: 1 })
+      .limit(200)
+      .toArray();
+    if (donantes.length === 0) return super.listar(query);
+    const filtro = this.construirFiltro({ ...query, q: undefined }) as Record<string, unknown>;
+    filtro.$or = [{ observaciones: re }, { donanteId: { $in: donantes.map((d) => d._id) } }];
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 20;
+    const [data, total] = await Promise.all([
+      this.model.find(filtro).sort(this.orden(query)).skip((page - 1) * limit).limit(limit).populate(this.populate).lean(),
+      this.model.countDocuments(filtro),
+    ]);
+    return { data: data as Donacion[], total, page, limit };
   }
 
   private validarEstado(estado?: string) {

@@ -33,6 +33,7 @@ import { VisitasModule } from './visitas/visitas';
 import { ReportesModule } from './reportes/reportes';
 import { TemperaturasModule } from './temperaturas/temperaturas';
 import { TareasModule } from './tareas/tareas';
+import { MensajesModule } from './mensajes/mensajes.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { TareasModule } from './tareas/tareas';
     ReportesModule,
     TemperaturasModule,
     TareasModule,
+    MensajesModule,
   ],
   controllers: [SaludController],
 })

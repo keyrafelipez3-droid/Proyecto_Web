@@ -43,7 +43,7 @@ describe('validarTabla', () => {
   });
 
   it('rechaza una tabla que no existe o vacía', () => {
-    expect(() => validarTabla('usuarios')).toThrow(BadRequestException);
+    expect(() => validarTabla('roles')).toThrow(BadRequestException);
     expect(() => validarTabla(undefined)).toThrow(BadRequestException);
   });
 });

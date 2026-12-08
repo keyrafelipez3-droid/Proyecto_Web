@@ -244,6 +244,19 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return { mensaje: 'Verificación en dos pasos quitada: la persona puede volver a activarla' };
   }
 
+  async cambiarFoto(usuarioId: string, foto: string) {
+    const u = await this.model.findByIdAndUpdate(usuarioId, foto ? { $set: { foto } } : { $unset: { foto: 1 } }, { new: true }).lean();
+    if (!u) throw new NotFoundException('Usuario no encontrado');
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, usuarioId);
+    return { foto: u.foto ?? null };
+  }
+
+  async miPerfil(usuarioId: string) {
+    const u = await this.model.findById(usuarioId).select('nombre email foto geo createdAt').lean();
+    if (!u) throw new NotFoundException('Usuario no encontrado');
+    return u;
+  }
+
   buscarParaLogin(email: string) {
     return this.model
       .findOne({ email: email.toLowerCase().trim() })

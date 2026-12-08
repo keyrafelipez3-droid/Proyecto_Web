@@ -4,7 +4,7 @@ import type { FastifyRequest } from 'fastify';
 import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthService } from './auth.service';
 import { CodigoDto, LoginDto, OlvideDto, RestablecerDto } from './dto/login.dto';
-import { AceptarTerminosDto, CambiarClaveDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
+import { AceptarTerminosDto, CambiarClaveDto, FotoPerfilDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
 import { SinTerminos, VERSION_TERMINOS } from '../common/terminos';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { Protegido } from '../common/auth/protegido.decorator';
@@ -108,6 +108,22 @@ export class AuthController {
   @ApiOperation({ summary: 'Administrador: quita la verificación en dos pasos de una persona que perdió su teléfono' })
   quitarDosPasos(@Param('id', ParseObjectIdPipe) id: string, @UsuarioActual() user: UsuarioToken) {
     return this.usuarios.quitarDosPasos(id, user.sub);
+  }
+
+  @Get('yo')
+  @Protegido()
+  @SinTerminos()
+  @ApiOperation({ summary: 'Mis datos guardados (nombre, email, foto de perfil)' })
+  yo(@UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.miPerfil(user.sub);
+  }
+
+  @Patch('foto')
+  @Protegido()
+  @RouteConfig({ rateLimit: { max: 20, timeWindow: '10 minutes' } })
+  @ApiOperation({ summary: 'Poner o quitar mi foto de perfil (enlace https; vacío la quita)' })
+  cambiarFoto(@Body() dto: FotoPerfilDto, @UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.cambiarFoto(user.sub, dto.foto);
   }
 
   @Get('terminos')

@@ -37,6 +37,10 @@ export class Usuario {
   @Prop()
   fechaReconocimiento?: Date;
 
+  /** Foto de perfil: enlace https (Cloudinary o una imagen pública). Vacío = iniciales. */
+  @Prop({ trim: true, maxlength: 600 })
+  foto?: string;
+
   /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
   @Prop({ type: Geo })
   geo?: Geo;

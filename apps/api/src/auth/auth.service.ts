@@ -92,6 +92,7 @@ export class AuthService {
         nombre: payload.nombre,
         email: payload.email,
         rol: payload.rol,
+        foto: usuario.foto ?? null,
         terminosPendientes: usuario.terminosVersion !== VERSION_TERMINOS,
         dosPasos: Boolean(usuario.totpActivo),
       },
