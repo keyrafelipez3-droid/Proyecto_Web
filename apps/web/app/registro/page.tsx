@@ -1,6 +1,7 @@
 'use client';
 
 import { ClaveConOjo } from '@/components/ui/ClaveConOjo';
+import { CampoUbicacion, type Geo } from '@/components/ui/CampoUbicacion';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, ClipboardCheck, HandHeart, HeartHandshake, MailCheck, PackageCheck, ShieldCheck, Truck, UserRound } from 'lucide-react';
@@ -47,6 +48,7 @@ function useImpacto() {
 export default function RegistroPage() {
   const [paso, setPaso] = useState(0);
   const [v, setV] = useState({ nombre: '', email: '', password: '', repetir: '', rol: '' as Rol | '', acepta: false });
+  const [geo, setGeo] = useState<Geo>();
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [listo, setListo] = useState(false);
@@ -93,7 +95,17 @@ export default function RegistroPage() {
     try {
       await api('/auth/registro', {
         method: 'POST',
-        body: { nombre: v.nombre.trim(), email: v.email.trim(), password: v.password, rol: v.rol, aceptaPrivacidad: true, aceptaTerminos: true },
+        body: {
+          nombre: v.nombre.trim(),
+          email: v.email.trim(),
+          password: v.password,
+          rol: v.rol,
+          aceptaPrivacidad: true,
+          aceptaTerminos: true,
+          geo: geo && (geo.departamento || geo.municipio?.trim())
+            ? { ...geo, municipio: geo.municipio?.trim() || undefined }
+            : undefined,
+        },
       });
       setListo(true);
     } catch (err) {
@@ -247,6 +259,7 @@ export default function RegistroPage() {
                     <input type="email" value={v.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" placeholder="nombre@empresa.bo" aria-invalid={Boolean(errores.email)} />
                     {errores.email ? err('email') : <span className="ayuda">Con este correo iniciarás sesión.</span>}
                   </label>
+                  <CampoUbicacion valor={geo} onChange={setGeo} etiqueta="Ubicación en Bolivia" />
                 </>
               ) : null}
 
