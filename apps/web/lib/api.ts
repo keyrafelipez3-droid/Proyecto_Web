@@ -10,6 +10,8 @@ export interface UsuarioSesion {
   rol: 'administrador' | 'coordinador' | 'voluntario' | 'donante' | 'organizacion';
   /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
   terminosPendientes?: boolean;
+  /** Verificación en dos pasos (código de una aplicación como Google Authenticator) activa. */
+  dosPasos?: boolean;
 }
 
 export interface Pagina<T> {

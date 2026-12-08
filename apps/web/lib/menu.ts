@@ -23,6 +23,14 @@ import {
   Warehouse,
   Signature,
   Award,
+  Bell,
+  Thermometer,
+  CalendarClock,
+  ShieldAlert,
+  ClipboardCheck,
+  Receipt,
+  NotebookPen,
+  Timer,
 } from 'lucide-react';
 import type { UsuarioSesion } from './api';
 
@@ -43,6 +51,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
     grupo: 'General',
     items: [
       { href: '/', texto: 'Inicio', icono: House },
+      { href: '/avisos', texto: 'Avisos', icono: Bell },
       { href: '/informes', texto: 'Informes', icono: ChartColumn, roles: BODEGA },
     ],
   },
@@ -54,17 +63,21 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/aportes', texto: 'Aportes', icono: HandCoins, roles: GESTION },
       { href: '/proveedores', texto: 'Proveedores', icono: Truck, roles: GESTION },
       { href: '/compras', texto: 'Compras', icono: ShoppingCart, roles: GESTION },
+      { href: '/constancias', texto: 'Constancias de donación', icono: Receipt, roles: [...GESTION, 'donante'] },
     ],
   },
   {
     grupo: 'Bodega e inventario',
     items: [
       { href: '/donaciones', texto: 'Donaciones', icono: PackageOpen, roles: BODEGA },
+      { href: '/recojos', texto: 'Agenda de recojos', icono: CalendarClock, roles: BODEGA },
       { href: '/lotes', texto: 'Lotes', icono: Boxes, roles: BODEGA },
       { href: '/movimientos', texto: 'Movimientos', icono: ArrowLeftRight, roles: BODEGA },
       { href: '/productos', texto: 'Productos', icono: Wheat, roles: BODEGA },
       { href: '/categorias', texto: 'Categorías', icono: Tags, roles: BODEGA },
       { href: '/ubicaciones', texto: 'Ubicaciones', icono: Warehouse, roles: BODEGA },
+      { href: '/temperaturas', texto: 'Temperaturas (frío)', icono: Thermometer, roles: BODEGA },
+      { href: '/retiros', texto: 'Retiros de producto', icono: ShieldAlert, roles: BODEGA },
     ],
   },
   {
@@ -73,6 +86,8 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/solicitudes', texto: 'Solicitudes', icono: ClipboardList, roles: ['administrador', 'coordinador', 'voluntario', 'organizacion'] },
       { href: '/entregas', texto: 'Entregas', icono: PackageCheck, roles: BODEGA },
       { href: '/organizaciones', texto: 'Organizaciones', icono: Building2, roles: GESTION },
+      { href: '/visitas', texto: 'Visitas de monitoreo', icono: ClipboardCheck, roles: GESTION },
+      { href: '/reportes', texto: 'Reportes mensuales', icono: NotebookPen, roles: [...GESTION, 'organizacion'] },
       { href: '/emergencias', texto: 'Emergencias', icono: Siren, roles: GESTION },
     ],
   },
@@ -84,6 +99,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/bitacora', texto: 'Bitácora', icono: ScrollText, roles: GESTION },
       { href: '/firmas', texto: 'Firmas de términos', icono: Signature, roles: ['administrador'] },
       { href: '/certificados', texto: 'Certificados', icono: Award, roles: ['administrador'] },
+      { href: '/tareas', texto: 'Tareas automáticas', icono: Timer, roles: ['administrador'] },
     ],
   },
   { grupo: 'Mi cuenta', items: [{ href: '/cuenta', texto: 'Mi cuenta y contraseña', icono: UserRound }] },

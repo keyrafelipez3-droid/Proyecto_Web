@@ -5,7 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSesion } from '@/lib/sesion';
 import { MENU, puedeVer } from '@/lib/menu';
-import { LogOut, Menu as IconoMenu, X } from 'lucide-react';
+import { Bell, LogOut, Menu as IconoMenu, X } from 'lucide-react';
+import { api } from '@/lib/api';
 import { etiqueta } from '@/lib/formato';
 import { AceptarTerminos } from '@/components/AceptarTerminos';
 
@@ -13,10 +14,31 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida', '/reconocimientos'].includes(ruta);
+  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida', '/reconocimientos', '/olvide', '/restablecer'].includes(ruta);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
+  const [noLeidos, setNoLeidos] = useState(0);
+
   useEffect(() => setMenuAbierto(false), [ruta]);
+
+  // Avisos sin leer: al cambiar de página y cada 2 minutos
+  useEffect(() => {
+    if (!usuario || usuario.terminosPendientes || esLogin) return;
+    let vivo = true;
+    const ver = () =>
+      api<{ noLeidos: number }>('/avisos/mios?noLeidos=true')
+        .then((r) => vivo && setNoLeidos(r.noLeidos))
+        .catch(() => undefined);
+    ver();
+    const t = setInterval(ver, 120000);
+    const alLeer = () => ver();
+    window.addEventListener('bab-avisos', alLeer);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+      window.removeEventListener('bab-avisos', alLeer);
+    };
+  }, [usuario, ruta, esLogin]);
 
   useEffect(() => {
     if (!cargando && !usuario && !esLogin) router.replace(ruta === '/' ? '/bienvenida' : '/login');
@@ -47,6 +69,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </button>
         <img src="/marca/jucumari-icono.svg" alt="" width={32} height={32} />
         <span>Banco de Alimentos</span>
+        <Link href="/avisos" className="campana-avisos" aria-label={`Avisos: ${noLeidos} sin leer`}>
+          <Bell aria-hidden size={20} />
+          {noLeidos > 0 ? <span className="contador-avisos">{noLeidos > 99 ? '99+' : noLeidos}</span> : null}
+        </Link>
       </header>
       <aside className={`lateral ${menuAbierto ? 'abierto' : ''}`} id="menu-lateral">
         <Link href="/" className="marca">
@@ -83,6 +109,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <strong>{usuario.nombre}</strong>
             <span>{etiqueta(usuario.rol)}</span>
           </div>
+          <Link href="/avisos" className="campana-avisos" aria-label={`Avisos: ${noLeidos} sin leer`}>
+            <Bell aria-hidden size={18} />
+            {noLeidos > 0 ? <span className="contador-avisos">{noLeidos > 99 ? '99+' : noLeidos}</span> : null}
+          </Link>
           <button
             className="boton-texto con-icono"
             onClick={() => {

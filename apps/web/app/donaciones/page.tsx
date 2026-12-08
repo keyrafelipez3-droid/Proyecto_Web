@@ -5,6 +5,7 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import type { Campo } from '@/components/ui/campos';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
+import { BotonConstancia } from '@/components/constancias/BotonConstancia';
 
 const camposRecibir: Campo[] = [
   { clave: 'pesoKg', etiqueta: 'Peso total (kg)', tipo: 'number', min: 0, max: 100000, requerido: true },
@@ -15,7 +16,10 @@ const camposRecibir: Campo[] = [
     subcampos: [
       { clave: 'productoId', etiqueta: 'Producto', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
       { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'number', positivo: true, requerido: true },
-      { clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' },
+      { clave: 'tipoFecha', etiqueta: 'La fecha impresa es', tipo: 'select', opciones: ['vencimiento', 'consumo_preferente'], ayuda: '“Consumir preferentemente antes de”: pasada la fecha se puede entregar si está en buen estado. “Vence”: no.' },
+      { clave: 'vencimiento', etiqueta: 'Fecha impresa', tipo: 'date' },
+      { clave: 'loteFabricante', etiqueta: 'Lote del fabricante (impreso en el envase)', tipo: 'text', maxLargo: 60, placeholder: 'Ej. L2611A', ayuda: 'Permite encontrar el producto si el fabricante o SENASAG piden retirarlo.' },
+      { clave: 'temperaturaRecepcion', etiqueta: 'Temperatura al recibir (°C)', tipo: 'number', min: -60, max: 60, paso: 0.1, ayuda: 'Obligatoria si va a cámara fría (0 a 5 °C) o congelador (-18 °C o menos).' },
       {
         clave: 'ubicacionId',
         etiqueta: 'Guardar en',
@@ -66,6 +70,11 @@ export default function DonacionesPage() {
         { clave: 'campanaId', etiqueta: 'Campaña (si vino de una colecta)', tipo: 'ref', endpoint: '/ubicaciones?tipo=acopio', mostrar: (u: any) => u.campana?.nombre ?? u.nombre },
         { clave: 'fecha', etiqueta: 'Fecha', tipo: 'date', requerido: true },
         { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['anunciada', 'programada'] },
+        { clave: 'recojoFecha', etiqueta: 'Recojo: día', tipo: 'date', maxDiasFuturos: 90, ayuda: 'Solo si el banco va a recoger. Aparece en la Agenda de recojos.' },
+        { clave: 'recojoHora', etiqueta: 'Recojo: hora (HH:MM)', tipo: 'text', patron: { re: /^([01]\d|2[0-3]):[0-5]\d$/, mensaje: 'Escribe la hora como 09:30' }, placeholder: '09:30' },
+        { clave: 'recojoDireccion', etiqueta: 'Recojo: dirección', tipo: 'text', maxLargo: 200 },
+        { clave: 'recojoVehiculo', etiqueta: 'Recojo: vehículo o placa', tipo: 'text', maxLargo: 60 },
+        { clave: 'recojoResponsableId', etiqueta: 'Recojo: quién va', tipo: 'ref', endpoint: '/usuarios/equipo', mostrar: (u: any) => `${u.nombre} (${u.rol ?? u.rolId?.nombre ?? ''})` },
         { clave: 'observaciones', etiqueta: 'Observaciones', tipo: 'textarea' },
       ]}
       puedeEditar={(r) => r.estado === 'anunciada' || r.estado === 'programada'}
@@ -75,6 +84,7 @@ export default function DonacionesPage() {
           <Link className="boton-texto" href={`/donaciones/${r._id}`}>
             Ver
           </Link>
+          {r.activo && r.estado === 'recibida' ? <BotonConstancia tipo="especie" origenId={r._id} avisar={ctx.avisar} /> : null}
           {r.activo && (r.estado === 'anunciada' || r.estado === 'programada') ? (
             <button
               className="boton-texto fuerte"
@@ -99,7 +109,7 @@ export default function DonacionesPage() {
                     if (lotes.length === 0 && rechazos.length === 0) errs.rechazos = 'Agrega al menos un producto aceptado o rechazado';
                     if (lotes.length > 0 && !(Number(v.pesoKg) > 0)) errs.pesoKg = 'Indica el peso total recibido';
                     lotes.forEach((l, i) => {
-                      if (l.vencimiento && l.vencimiento < hoyStr) errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
+                      if (l.vencimiento && l.vencimiento < hoyStr && l.tipoFecha !== 'consumo_preferente') errs[`lotes.${i}.vencimiento`] = 'Ese producto ya está vencido: regístralo como rechazado';
                     });
                     return errs;
                   },

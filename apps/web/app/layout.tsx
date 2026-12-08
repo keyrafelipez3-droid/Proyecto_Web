@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, Atkinson_Hyperlegible_Next } from 'next/font/google';
 import './globals.css';
 import './tema-jucumari.css';
+import './brechas.css';
 import { SesionProvider } from '@/lib/sesion';
 import { Shell } from '@/components/Shell';
 

@@ -6,7 +6,7 @@ import { api, sesion, UsuarioSesion } from './api';
 interface Contexto {
   usuario: UsuarioSesion | null;
   cargando: boolean;
-  entrar: (email: string, password: string) => Promise<void>;
+  entrar: (email: string, password: string, codigo?: string) => Promise<{ requiereCodigo?: boolean; mensaje?: string }>;
   salir: () => void;
   terminosAceptados: () => void;
 }
@@ -22,13 +22,16 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     setCargando(false);
   }, []);
 
-  const entrar = useCallback(async (email: string, password: string) => {
-    const r = await api<{ access_token: string; usuario: UsuarioSesion }>('/auth/login', {
+  const entrar = useCallback(async (email: string, password: string, codigo?: string) => {
+    const r = await api<{ access_token?: string; usuario?: UsuarioSesion; requiereCodigo?: boolean; mensaje?: string }>('/auth/login', {
       method: 'POST',
-      body: { email, password },
+      body: codigo ? { email, password, codigo } : { email, password },
     });
+    // Verificación en dos pasos activa: falta el código de 6 dígitos de la aplicación
+    if (r.requiereCodigo || !r.access_token || !r.usuario) return { requiereCodigo: true, mensaje: r.mensaje };
     sesion.guardar(r.access_token, r.usuario);
     setUsuario(r.usuario);
+    return {};
   }, []);
 
   useEffect(() => {

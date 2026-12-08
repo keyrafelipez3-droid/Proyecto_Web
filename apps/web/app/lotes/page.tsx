@@ -23,13 +23,23 @@ export default function LotesPage() {
         { clave: 'origen', titulo: 'Origen', render: (r) => etiqueta(r.origen?.tipo) },
         { clave: 'cantidad', titulo: 'Inicial', render: (r) => num(r.cantidad) },
         { clave: 'disponible', titulo: 'Disponible', ordenable: true, render: (r) => <strong>{num(r.disponible)} {r.productoId?.unidad}</strong> },
-        { clave: 'vencimiento', titulo: 'Vence', ordenable: true, render: (r) => fecha(r.vencimiento) },
+        {
+          clave: 'vencimiento',
+          titulo: 'Fecha',
+          ordenable: true,
+          render: (r) => (r.vencimiento ? `${r.tipoFecha === 'consumo_preferente' ? 'Pref. ' : ''}${fecha(r.vencimiento)}` : '—'),
+        },
+        { clave: 'loteFabricante', titulo: 'Lote fab.', render: (r) => r.loteFabricante || '—' },
+        { clave: 'retenido', titulo: 'Retenido', render: (r) => (r.retenido ? <span className="estado estado-peligro">Retenido</span> : '—') },
       ]}
       campos={[{ clave: 'vencimiento', etiqueta: 'Vencimiento', tipo: 'date' }]}
       acciones={(r, ctx) => (
         <>
           <Link className="boton-texto" href={`/lotes/${r._id}`}>
             Historia
+          </Link>
+          <Link className="boton-texto" href={`/lotes/etiquetas?ids=${r._id}`}>
+            Etiqueta
           </Link>
           {r.activo !== false ? <button
             className="boton-texto fuerte"

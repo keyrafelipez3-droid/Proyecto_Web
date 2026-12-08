@@ -58,6 +58,8 @@ interface Props {
   ordenamiento?: boolean;
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
+  /** Filtros que siempre se mandan al listar (ej. { organizacionId }) */
+  filtrosFijos?: Record<string, string>;
 }
 
 export function CrudPage(props: Props) {
@@ -99,6 +101,7 @@ export function CrudPage(props: Props) {
     }
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
+    Object.entries(props.filtrosFijos ?? {}).forEach(([k, v]) => v && params.set(k, v));
     try {
       const resultado = await api<Pagina<Registro>>(`${endpoint}?${params}`, { signal });
       if (signal.aborted) return;
@@ -112,7 +115,7 @@ export function CrudPage(props: Props) {
         setError((e as Error).message);
       }
     }
-  }, [endpoint, page, q, filtro, props.filtro, orden]);
+  }, [endpoint, page, q, filtro, props.filtro, orden, JSON.stringify(props.filtrosFijos ?? {})]);
 
   useEffect(() => {
     const controller = new AbortController();

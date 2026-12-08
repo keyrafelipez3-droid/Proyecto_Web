@@ -66,6 +66,15 @@ export default function PrivacidadPage() {
           son el respaldo de la trazabilidad de los alimentos y de la rendición de cuentas del Banco. Si pides la baja, desactivamos tu
           cuenta y dejamos de usar tus datos de contacto.
         </p>
+        <p>
+          El carnet y el teléfono de la persona que firma la recepción de una entrega se borran automáticamente a los 24 meses (queda solo
+          el nombre, para la trazabilidad). Los registros de inicio de sesión guardan la dirección IP para la seguridad del sistema. Las
+          copias de respaldo de la base de datos se guardan cifradas durante 30 días.
+        </p>
+        <p>
+          Puedes activar la verificación en dos pasos en “Mi cuenta” para proteger tu acceso. Si olvidas tu contraseña, el enlace para
+          cambiarla dura 30 minutos y sirve una sola vez.
+        </p>
 
         <h2>Tus derechos</h2>
         <p>

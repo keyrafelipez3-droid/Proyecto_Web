@@ -23,6 +23,12 @@ interface Resumen {
   solicitudesPendientes: number;
   entregas: number;
   personasBeneficiadas: number;
+  kgEntregados?: number;
+  kgMerma?: number;
+  co2EvitadoKg?: number;
+  productosSinPeso?: number;
+  personasAtendidasMes?: number;
+  organizacionesQueInforman?: number;
 }
 
 interface Mes {
@@ -95,7 +101,11 @@ function TableroOperativo() {
   });
   const principales = resumen ? [
     { titulo: 'Kilos recibidos', valor: `${num(resumen.kgRecibidos)} kg`, href: '/donaciones' },
-    { titulo: 'Personas reportadas en entregas', valor: num(resumen.personasBeneficiadas), href: '/entregas' },
+    resumen.personasAtendidasMes
+      ? { titulo: `Personas atendidas por mes (informan ${num(resumen.organizacionesQueInforman)} organizaciones)`, valor: num(resumen.personasAtendidasMes), href: '/reportes' }
+      : { titulo: 'Personas reportadas en entregas', valor: num(resumen.personasBeneficiadas), href: '/entregas' },
+    { titulo: 'Kilos entregados', valor: `${num(resumen.kgEntregados)} kg`, href: '/informes' },
+    { titulo: 'CO2 evitado', valor: `${num(resumen.co2EvitadoKg)} kg`, href: '/informes' },
     { titulo: 'Solicitudes pendientes', valor: num(resumen.solicitudesPendientes), href: '/solicitudes' },
     gestion
       ? { titulo: 'Saldo para compras', valor: bs(resumen.saldo), href: '/aportes' }
@@ -123,6 +133,11 @@ function TableroOperativo() {
       </header>
 
       {error ? <div className="error" role="alert">No se pudo cargar el resumen: {error}</div> : null}
+      {resumen?.productosSinPeso ? (
+        <div className="aviso">
+          {resumen.productosSinPeso} producto(s) por unidad o paquete no tienen peso en kg: sus entregas no suman en los kg ni en el CO2. <Link href="/productos">Complétalo en Productos</Link>.
+        </div>
+      ) : null}
       <AlertasYCampanas />
 
       <section className="panel flujo-panel" aria-labelledby="flujo-titulo">

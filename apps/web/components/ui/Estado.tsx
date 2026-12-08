@@ -16,6 +16,13 @@ const TONO: Record<string, string> = {
   inactivo: 'neutro',
   inactiva: 'neutro',
   cerrada: 'neutro',
+  abierto: 'peligro',
+  cerrado: 'neutro',
+  aprobada: 'ok',
+  observada: 'atencion',
+  suspendida: 'peligro',
+  anulada: 'neutro',
+  retenido: 'peligro',
 };
 
 export function Estado({ valor }: { valor?: string }) {

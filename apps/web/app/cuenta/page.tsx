@@ -9,6 +9,7 @@ import { useSesion } from '@/lib/sesion';
 import { claveSegura } from '@/lib/validacion';
 import { descargarContrato, type FirmaContrato } from '@/lib/contratoPdf';
 import { MiCertificado } from '@/components/MiCertificado';
+import { DosPasos } from '@/components/seguridad/DosPasos';
 
 export default function CuentaPage() {
   const { usuario } = useSesion();
@@ -121,6 +122,7 @@ export default function CuentaPage() {
         </form>
       </div>
       {['donante', 'voluntario', 'coordinador'].includes(usuario?.rol ?? '') ? <MiCertificado /> : null}
+      <DosPasos />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { bs, etiqueta, fecha, num } from '@/lib/formato';
@@ -47,7 +48,10 @@ export function TableroDonante() {
       <header className="pagina-cabecera">
         <div>
           <h1>Gracias, {r?.donante.nombre ?? '…'}</h1>
-          <p className="descripcion">Aquí ves todo lo que donaste al Banco de Alimentos y a cuántas personas llegó.</p>
+          <p className="descripcion">
+            Aquí ves todo lo que donaste al Banco de Alimentos y a cuántas personas llegó. Tus <Link href="/constancias">constancias de donación</Link> con el valor en Bs están
+            listas para tu contabilidad.
+          </p>
         </div>
         <Donar alTerminar={cargar} />
       </header>

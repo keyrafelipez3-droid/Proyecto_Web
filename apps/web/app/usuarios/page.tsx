@@ -24,6 +24,7 @@ export default function UsuariosPage() {
         { clave: 'rolId', titulo: 'Rol', render: (r) => etiqueta(ref(r.rolId)) },
         { clave: 'createdAt', titulo: 'Creado', render: (r) => fecha(r.createdAt) },
         { clave: 'estado', ordenable: true, titulo: 'Estado' },
+        { clave: 'totpActivo', titulo: 'Dos pasos', render: (r) => (r.totpActivo ? 'Sí' : 'No') },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
       ]}
       validar={(v, modo) => {
@@ -40,20 +41,56 @@ export default function UsuariosPage() {
         { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['pendiente', 'activo', 'inactivo'] },
         { clave: 'geo', etiqueta: 'Dónde trabaja (departamento)', tipo: 'ubicacion' },
       ]}
-      acciones={(r, ctx) =>
-        r.estado === 'pendiente' ? (
-          <button
-            className="boton-texto fuerte"
-            onClick={async () => {
-              await api(`/usuarios/${r._id}`, { method: 'PATCH', body: { estado: 'activo' } });
-              ctx.avisar(`${r.nombre} aprobado`);
-              ctx.recargar();
-            }}
-          >
-            Aprobar
-          </button>
-        ) : null
-      }
+      acciones={(r, ctx) => (
+        <>
+          {r.estado === 'pendiente' ? (
+            <button
+              className="boton-texto fuerte"
+              onClick={async () => {
+                await api(`/usuarios/${r._id}`, { method: 'PATCH', body: { estado: 'activo' } });
+                ctx.avisar(`${r.nombre} aprobado`);
+                ctx.recargar();
+              }}
+            >
+              Aprobar
+            </button>
+          ) : null}
+          {r.estado === 'activo' ? (
+            <button
+              className="boton-texto"
+              title="Genera un enlace de un solo uso (30 minutos) para que la persona ponga una contraseña nueva"
+              onClick={async () => {
+                try {
+                  const e = await api<{ enlace: string }>(`/auth/usuarios/${r._id}/enlace-restablecer`, { method: 'POST' });
+                  await navigator.clipboard?.writeText(e.enlace).catch(() => undefined);
+                  window.prompt(`Enlace para ${r.nombre} (ya copiado). Envíalo por WhatsApp o correo; dura 30 minutos:`, e.enlace);
+                } catch (err) {
+                  ctx.avisar((err as Error).message);
+                }
+              }}
+            >
+              Enlace de contraseña
+            </button>
+          ) : null}
+          {r.totpActivo ? (
+            <button
+              className="boton-texto peligro"
+              title="Si perdió el teléfono: la próxima vez entra solo con su contraseña"
+              onClick={async () => {
+                try {
+                  await api(`/auth/usuarios/${r._id}/quitar-dos-pasos`, { method: 'PATCH' });
+                  ctx.avisar(`Se quitó la verificación en dos pasos de ${r.nombre}`);
+                  ctx.recargar();
+                } catch (err) {
+                  ctx.avisar((err as Error).message);
+                }
+              }}
+            >
+              Quitar dos pasos
+            </button>
+          ) : null}
+        </>
+      )}
     />
   );
 }

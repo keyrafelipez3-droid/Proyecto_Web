@@ -5,6 +5,7 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import { api } from '@/lib/api';
 import { bs, etiqueta, fecha, ref } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
+import { BotonConstancia } from '@/components/constancias/BotonConstancia';
 
 function Saldo({ version }: { version: number }) {
   const [s, setS] = useState<{ saldo: number; totalAportes: number; totalCompras: number } | null>(null);
@@ -64,6 +65,7 @@ export default function AportesPage() {
         { clave: 'formaPago', etiqueta: 'Forma de pago', tipo: 'select', opciones: ['efectivo', 'transferencia', 'qr', 'cheque'], requerido: true },
         { clave: 'comprobanteId', etiqueta: 'Comprobante', tipo: 'archivo', tabla: 'aportes', aceptar: '.pdf,.jpg,.jpeg,.png' },
       ]}
+      acciones={(r, ctx) => (r.activo ? <BotonConstancia tipo="dinero" origenId={r._id} avisar={ctx.avisar} /> : null)}
     />
   );
 }

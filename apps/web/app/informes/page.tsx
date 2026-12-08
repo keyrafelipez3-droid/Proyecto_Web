@@ -19,6 +19,7 @@ interface Informe {
   filas: Record<string, unknown>[];
   totales: Record<string, number>;
   saldoInicial?: number;
+  nota?: string;
 }
 
 const TIPOS = [
@@ -26,11 +27,15 @@ const TIPOS = [
   { id: 'entregas', texto: 'Entregas por beneficiario', fechas: true, roles: ['administrador', 'coordinador'] },
   { id: 'kardex', texto: 'Kardex por producto', fechas: true, roles: ['administrador', 'coordinador', 'voluntario'] },
   { id: 'inventario', texto: 'Inventario actual', fechas: false, roles: ['administrador', 'coordinador', 'voluntario'] },
+  { id: 'aprovechamiento', texto: 'Aprovechamiento (kg y CO2)', fechas: true, roles: ['administrador', 'coordinador'] },
+  { id: 'beneficiarios', texto: 'Personas atendidas (informes mensuales)', fechas: true, roles: ['administrador', 'coordinador'] },
 ] as const;
 
 const GRAFICOS: Record<string, { titulo: string; etiqueta: string; valor: string; unidad: string; color: 'rojo' | 'verde' }> = {
   donaciones: { titulo: 'Kg recibidos por donante', etiqueta: 'donante', valor: 'kg', unidad: 'kg', color: 'rojo' },
   entregas: { titulo: 'Personas beneficiadas por beneficiario', etiqueta: 'beneficiario', valor: 'personas', unidad: 'personas', color: 'verde' },
+  aprovechamiento: { titulo: 'Kg entregados por mes', etiqueta: 'mes', valor: 'kgEntregados', unidad: 'kg', color: 'verde' },
+  beneficiarios: { titulo: 'Personas atendidas el último mes informado', etiqueta: 'organizacion', valor: 'personasUltimoMes', unidad: 'personas', color: 'verde' },
 };
 
 const primerDiaMes = () => {
@@ -148,6 +153,11 @@ export default function InformesPage() {
               if (t.id === tipo) return;
               setInforme(null);
               setTipo(t.id);
+              // Los informes mensuales y el aprovechamiento se leen por meses: se muestran los últimos 6
+              if ((t.id === 'beneficiarios' || t.id === 'aprovechamiento') && desde === primerDiaMes()) {
+                const d = new Date();
+                setDesde(new Date(d.getFullYear(), d.getMonth() - 5, 1).toLocaleDateString('en-CA'));
+              }
             }}
           >
             {t.texto}
@@ -206,6 +216,7 @@ export default function InformesPage() {
             </div>
           </div>
           {informe.saldoInicial !== undefined ? <p className="ayuda">Saldo al inicio del periodo: {num(informe.saldoInicial)}</p> : null}
+          {informe.nota ? <p className="ayuda">{informe.nota}</p> : null}
           <div className="tabla-contenedor">
             <table className="tabla compacta">
               <thead>

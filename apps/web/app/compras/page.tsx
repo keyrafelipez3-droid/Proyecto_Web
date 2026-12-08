@@ -4,6 +4,7 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import { bs, fecha, ref } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
 
+
 export default function ComprasPage() {
   return (
     <CrudPage
@@ -35,14 +36,19 @@ export default function ComprasPage() {
                   { clave: 'productoId', etiqueta: 'Producto comprado', tipo: 'ref', endpoint: '/productos?activo=true', requerido: true },
                   { clave: 'cantidad', etiqueta: 'Cantidad recibida', tipo: 'number', positivo: true, requerido: true },
                   { clave: 'ubicacionId', etiqueta: 'Ubicación de almacenamiento', tipo: 'ref', endpoint: '/ubicaciones?activo=true', requerido: true },
-                  { clave: 'vencimiento', etiqueta: 'Vencimiento (si aplica)', tipo: 'date' },
+                  { clave: 'tipoFecha', etiqueta: 'La fecha impresa es', tipo: 'select', opciones: ['vencimiento', 'consumo_preferente'] },
+                  { clave: 'vencimiento', etiqueta: 'Fecha impresa (si aplica)', tipo: 'date' },
+                  { clave: 'loteFabricante', etiqueta: 'Lote del fabricante', tipo: 'text', maxLargo: 60, placeholder: 'Ej. L2611A' },
+                  { clave: 'temperaturaRecepcion', etiqueta: 'Temperatura al recibir (°C)', tipo: 'number', min: -60, max: 60, paso: 0.1, ayuda: 'Obligatoria si va a cámara fría o congelador.' },
                 ],
               },
+              { clave: 'observaciones', etiqueta: 'Observaciones de la recepción', tipo: 'textarea' },
             ],
             valores: {
               items: (r.items ?? []).map((i: any) => ({
                 productoId: String(i.productoId?._id ?? i.productoId ?? ''),
                 cantidad: Number(i.cantidad),
+                tipoFecha: 'vencimiento',
               })),
             },
             validar: (v): Record<string, string> => {
