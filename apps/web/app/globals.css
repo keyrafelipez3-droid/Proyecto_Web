@@ -2563,3 +2563,75 @@ a.alerta:hover .alerta-flecha {
     display: none;
   }
 }
+
+/* Viaje 3D del inicio de sesión */
+.login-3d {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.login-3d-marco {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 30% 20%, #fdf1dc 0%, #f6e3c8 55%, #e9d2b3 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+}
+.login-3d-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.login-3d-lienzo.lista {
+  opacity: 1;
+}
+.login-3d-cargando {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%) 0 0 / 200% 100%;
+  animation: login-3d-brillo 1.4s linear infinite;
+}
+@keyframes login-3d-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+.login-3d-paso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  animation: login-3d-paso 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.login-3d-paso span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--naranja-oso);
+  color: var(--pelaje);
+  font-size: 0.95rem;
+}
+@keyframes login-3d-paso {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-3d-paso,
+  .login-3d-cargando {
+    animation: none;
+  }
+}

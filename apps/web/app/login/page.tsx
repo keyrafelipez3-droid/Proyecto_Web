@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSesion } from '@/lib/sesion';
-import { AnimacionBanco } from '@/components/AnimacionBanco';
+import { Login3D } from '@/components/viaje/Login3D';
 import { esEmail } from '@/lib/validacion';
 
 export default function LoginPage() {
@@ -49,7 +49,7 @@ export default function LoginPage() {
             <p>Trazabilidad de cada donación: desde que llega a la bodega hasta que alimenta a una familia.</p>
           </div>
         </div>
-        <AnimacionBanco />
+        <Login3D />
         <div className="franja-bolivia" aria-hidden>
           <span />
           <span />
