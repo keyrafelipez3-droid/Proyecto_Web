@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, Pagina } from '@/lib/api';
 import { leer, nuevo } from '@/lib/formato';
-import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs, Resumen } from './campos';
+import { aFormulario, Campo, CampoFormulario, DEPTOS, limpiar, limpiarCacheRefs, Resumen } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
@@ -52,6 +52,7 @@ interface Props {
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   filtro?: { clave: string; opciones: string[] };
+  filtroDepartamento?: boolean;
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
 }
@@ -75,6 +76,7 @@ export function CrudPage(props: Props) {
   const [pagina, setPagina] = useState<Pagina<Registro> | null>(null);
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [departamento, setDepartamento] = useState('');
   const [orden, setOrden] = useState<{ campo: string; dir: 'asc' | 'desc' } | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -86,26 +88,35 @@ export function CrudPage(props: Props) {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
-  const cargar = useCallback(async () => {
-    setError('');
-    const params = new URLSearchParams({ page: String(page), limit: '15' });
-    if (orden) {
-      params.set('orden', orden.campo);
-      params.set('dir', orden.dir);
-    }
-    if (q) params.set('q', q);
-    if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
-    try {
-      setPagina(await api<Pagina<Registro>>(`${endpoint}?${params}`));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [endpoint, page, q, filtro, props.filtro, orden]);
+  const filtros = new URLSearchParams();
+  if (orden) {
+    filtros.set('orden', orden.campo);
+    filtros.set('dir', orden.dir);
+  }
+  if (q) filtros.set('q', q);
+  if (filtro && props.filtro) filtros.set(props.filtro.clave, filtro);
+  if (departamento && props.filtroDepartamento) filtros.set('departamento', departamento);
+  const consulta = filtros.toString();
 
   useEffect(() => {
-    const t = setTimeout(cargar, 250);
-    return () => clearTimeout(t);
-  }, [cargar, version]);
+    let vigente = true;
+    const t = setTimeout(async () => {
+      setError('');
+      const params = new URLSearchParams(consulta);
+      params.set('page', String(page));
+      params.set('limit', '15');
+      try {
+        const datos = await api<Pagina<Registro>>(`${endpoint}?${params}`);
+        if (vigente) setPagina(datos);
+      } catch (e) {
+        if (vigente) setError((e as Error).message);
+      }
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+  }, [consulta, endpoint, page, version]);
 
   const recargar = () => setVersion((v) => v + 1);
   const avisar = (texto: string) => {
@@ -258,6 +269,21 @@ export function CrudPage(props: Props) {
             ))}
           </select>
         ) : null}
+        {props.filtroDepartamento ? (
+          <select
+            aria-label="Filtrar por departamento"
+            value={departamento}
+            onChange={(e) => {
+              setDepartamento(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Todos los departamentos</option>
+            {Object.entries(DEPTOS).map(([codigo, nombre]) => (
+              <option key={codigo} value={codigo}>{nombre}</option>
+            ))}
+          </select>
+        ) : null}
         <span className="contador">{pagina ? `${pagina.total} registro(s)` : ''}</span>
       </div>
 
@@ -296,7 +322,9 @@ export function CrudPage(props: Props) {
             {pagina?.data.length === 0 ? (
               <tr>
                 <td colSpan={columnas.length + 1} className="vacio">
-                  Todavía no hay registros. {puedeCrear && campos.length ? `Usa “${nuevo(singular)}” para empezar.` : ''}
+                  {q || filtro || departamento
+                    ? 'No hay registros que coincidan con los filtros.'
+                    : `Todavía no hay registros.${puedeCrear && campos.length ? ` Usa “${nuevo(singular)}” para empezar.` : ''}`}
                 </td>
               </tr>
             ) : null}

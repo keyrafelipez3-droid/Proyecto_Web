@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UsuariosService } from './usuarios.service';
 import { CreateUsuarioDto, UpdateUsuarioDto } from './dto/create-usuario.dto';
-import { ListarQueryDto } from '../common/dto/listar-query.dto';
+import { ListarGeoQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -17,7 +17,7 @@ export class UsuariosController {
   @Get()
   @ApiOperation({ summary: 'Listar usuarios (busca por nombre o email)' })
   @ApiQuery({ name: 'rolId', required: false })
-  listar(@Query() query: ListarQueryDto, @Query('rolId') rolId?: string) {
+  listar(@Query() query: ListarGeoQueryDto, @Query('rolId') rolId?: string) {
     return this.service.listar({ ...query, rolId });
   }
 

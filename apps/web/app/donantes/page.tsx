@@ -11,6 +11,7 @@ export default function DonantesPage() {
       titulo="Donantes"
       descripcion="Empresas, instituciones y personas que donan alimentos o dinero."
       endpoint="/donantes"
+      filtroDepartamento
       singular="donante"
       filtro={{ clave: 'tipo', opciones: ['empresa', 'institucion', 'persona'] }}
       columnas={[

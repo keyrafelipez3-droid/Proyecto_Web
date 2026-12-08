@@ -3,7 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { DonantesService } from './donantes.service';
 import { CreateDonanteDto } from './dto/create-donante.dto';
 import { UpdateDonanteDto } from './dto/update-donante.dto';
-import { ListarQueryDto } from '../common/dto/listar-query.dto';
+import { ListarGeoQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -17,7 +17,7 @@ export class DonantesController {
   @Get()
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar donantes (?q=texto&page=1&limit=20)' })
-  listar(@Query() query: ListarQueryDto) {
+  listar(@Query() query: ListarGeoQueryDto) {
     return this.service.listar({ ...query });
   }
 

@@ -11,6 +11,7 @@ export default function UbicacionesPage() {
       titulo="Ubicaciones"
       descripcion="Bodegas, zonas dentro de bodega y centros de acopio de campañas."
       endpoint="/ubicaciones"
+      filtroDepartamento
       singular="ubicación"
       filtro={{ clave: 'tipo', opciones: ['bodega', 'zona', 'acopio'] }}
       inicial={{ conservacion: 'ambiente' }}

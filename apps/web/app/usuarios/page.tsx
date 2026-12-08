@@ -15,6 +15,7 @@ export default function UsuariosPage() {
       titulo="Usuarios"
       descripcion="Cuentas del sistema. Las contraseñas se guardan cifradas con bcrypt."
       endpoint="/usuarios"
+      filtroDepartamento
       singular="usuario"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'activo', 'inactivo'] }}
       inicial={{ estado: 'activo' }}

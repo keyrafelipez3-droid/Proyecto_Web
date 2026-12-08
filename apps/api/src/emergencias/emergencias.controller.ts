@@ -3,7 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { EmergenciasService } from './emergencias.service';
 import { CreateEmergenciaDto } from './dto/create-emergencia.dto';
 import { UpdateEmergenciaDto } from './dto/update-emergencia.dto';
-import { ListarQueryDto } from '../common/dto/listar-query.dto';
+import { ListarGeoQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -18,7 +18,7 @@ export class EmergenciasController {
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar emergencias (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'zona', required: false })
-  listar(@Query() query: ListarQueryDto,
+  listar(@Query() query: ListarGeoQueryDto,
     @Query('zona') zona?: string) {
     return this.service.listar({ ...query, zona });
   }

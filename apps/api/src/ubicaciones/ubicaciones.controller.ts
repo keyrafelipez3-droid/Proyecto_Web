@@ -3,7 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UbicacionesService } from './ubicaciones.service';
 import { CreateUbicacionDto } from './dto/create-ubicacion.dto';
 import { UpdateUbicacionDto } from './dto/update-ubicacion.dto';
-import { ListarQueryDto } from '../common/dto/listar-query.dto';
+import { ListarGeoQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -18,7 +18,7 @@ export class UbicacionesController {
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar ubicaciones (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'conservacion', required: false })
-  listar(@Query() query: ListarQueryDto,
+  listar(@Query() query: ListarGeoQueryDto,
     @Query('conservacion') conservacion?: string) {
     return this.service.listar({ ...query, conservacion });
   }

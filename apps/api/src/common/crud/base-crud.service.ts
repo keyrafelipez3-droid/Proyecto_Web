@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
 import { BitacoraService } from '../../bitacora/bitacora.service';
-import { ListarQueryDto, Pagina } from '../dto/listar-query.dto';
+import { ListarGeoQueryDto, ListarQueryDto, Pagina } from '../dto/listar-query.dto';
 
 export function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -19,7 +19,7 @@ export abstract class BaseCrudService<T> {
     protected readonly bitacora: BitacoraService,
   ) {}
 
-  protected construirFiltro(query: ListarQueryDto & Record<string, unknown>): FilterQuery<T> {
+  protected construirFiltro(query: ListarGeoQueryDto & Record<string, unknown>): FilterQuery<T> {
     const filtro: Record<string, unknown> = {};
     if (query.q && this.camposBusqueda.length) {
       const re = new RegExp(escaparRegex(query.q.trim()), 'i');
@@ -30,6 +30,9 @@ export abstract class BaseCrudService<T> {
     }
     if (query.estado && this.model.schema.path('estado')) filtro.estado = query.estado;
     if (query.tipo && this.model.schema.path('tipo')) filtro.tipo = query.tipo;
+    if (query.departamento && this.model.schema.path('geo.departamento')) {
+      filtro['geo.departamento'] = query.departamento;
+    }
     for (const campo of this.filtrosPermitidos) {
       const valor = query[campo];
       if (typeof valor === 'string' && valor !== '') {
@@ -47,7 +50,7 @@ export abstract class BaseCrudService<T> {
     return campo === 'createdAt' ? { createdAt: dir } : { [campo]: dir, createdAt: -1 };
   }
 
-  async listar(query: ListarQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
+  async listar(query: ListarGeoQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
     const filtro = this.construirFiltro(query);

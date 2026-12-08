@@ -3,7 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { OrganizacionesService } from './organizaciones.service';
 import { CreateOrganizacionDto } from './dto/create-organizacion.dto';
 import { UpdateOrganizacionDto } from './dto/update-organizacion.dto';
-import { ListarQueryDto } from '../common/dto/listar-query.dto';
+import { ListarGeoQueryDto } from '../common/dto/listar-query.dto';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
@@ -18,7 +18,7 @@ export class OrganizacionesController {
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Listar organizaciones (?q=texto&page=1&limit=20)' })
   @ApiQuery({ name: 'zona', required: false })
-  listar(@Query() query: ListarQueryDto,
+  listar(@Query() query: ListarGeoQueryDto,
     @Query('zona') zona?: string) {
     return this.service.listar({ ...query, zona });
   }

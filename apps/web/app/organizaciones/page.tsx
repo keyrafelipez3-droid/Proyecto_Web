@@ -12,6 +12,7 @@ export default function OrganizacionesPage() {
       titulo="Organizaciones"
       descripcion="Hogares, asilos, comedores y centros de acogida. Solo las verificadas pueden pedir alimentos."
       endpoint="/organizaciones"
+      filtroDepartamento
       singular="organización"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'verificada', 'inactiva'] }}
       columnas={[
