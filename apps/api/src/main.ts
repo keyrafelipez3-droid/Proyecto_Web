@@ -27,7 +27,9 @@ export async function crearApp(): Promise<NestFastifyApplication> {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  app.enableCors({ origin: origenes, credentials: true });
+  // @fastify/cors solo permite GET, HEAD y POST si no se le dice otra cosa: sin esto el navegador
+  // bloquea editar (PATCH) y desactivar (DELETE) desde la web publicada.
+  app.enableCors({ origin: origenes, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] });
 
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidUnknownValues: false }),
