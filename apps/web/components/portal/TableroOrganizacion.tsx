@@ -66,7 +66,7 @@ export function TableroOrganizacion() {
           </div>
           <div className="tarjeta">
             <span className="tarjeta-valor">{num(r.personasBeneficiadas)}</span>
-            <span className="tarjeta-titulo">Personas beneficiadas</span>
+            <span className="tarjeta-titulo">Personas alcanzadas (suma de entregas)</span>
           </div>
           <div className="tarjeta">
             <span className="tarjeta-valor">{r.ultimaEntrega ? fecha(r.ultimaEntrega) : '—'}</span>

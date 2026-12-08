@@ -91,7 +91,22 @@ export class PortalService {
         { $match: { donanteId: d._id, activo: true } },
         { $sort: { fecha: -1 } },
         { $lookup: { from: 'ubicaciones', localField: 'ubicacionId', foreignField: '_id', as: 'u' } },
-        { $lookup: { from: 'lotes', let: { id: '$_id' }, pipeline: [{ $match: { $expr: { $eq: ['$origen.id', '$$id'] } } }, { $lookup: { from: 'productos', localField: 'productoId', foreignField: '_id', as: 'p' } }, { $project: { _id: 0, codigo: 1, cantidad: 1, producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] } } }], as: 'lotes' } },
+        // Un producto puede quedar en varios lotes (por ejemplo, con distinto vencimiento): al donante se le
+        // muestra una sola línea por producto con la cantidad sumada.
+        {
+          $lookup: {
+            from: 'lotes',
+            let: { id: '$_id' },
+            pipeline: [
+              { $match: { $expr: { $and: [{ $eq: ['$origen.id', '$$id'] }, { $eq: ['$origen.tipo', 'donacion'] }] } } },
+              { $group: { _id: '$productoId', cantidad: { $sum: '$cantidad' }, lotes: { $sum: 1 } } },
+              { $lookup: { from: 'productos', localField: '_id', foreignField: '_id', as: 'p' } },
+              { $project: { _id: 0, cantidad: 1, lotes: 1, producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] } } },
+              { $sort: { producto: 1 } },
+            ],
+            as: 'lotes',
+          },
+        },
         {
           $project: {
             fecha: 1,

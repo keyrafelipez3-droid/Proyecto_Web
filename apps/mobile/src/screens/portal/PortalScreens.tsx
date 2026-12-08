@@ -103,7 +103,7 @@ export function InicioOrganizacion({ salir, ir }: { salir: () => void; ir: Naveg
       {r ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Tarjeta valor={r.entregas} titulo="entregas recibidas" />
-          <Tarjeta valor={r.personasBeneficiadas} titulo="personas beneficiadas" />
+          <Tarjeta valor={r.personasBeneficiadas} titulo="personas alcanzadas (suma de entregas)" />
         </View>
       ) : null}
       <Text style={estilos.subtitulo}>Mis solicitudes</Text>

@@ -73,7 +73,7 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
   const cifras = r
     ? [
         { v: Number(r.kgRecibidos) || 0, t: 'kg recibidos', i: 'scale-outline' as const },
-        { v: Number(r.personasBeneficiadas) || 0, t: 'personas atendidas', i: 'people-outline' as const },
+        { v: Number(r.personasBeneficiadas) || 0, t: 'personas alcanzadas en entregas', i: 'people-outline' as const },
         { v: Number(r.solicitudesPendientes) || 0, t: 'pedidos por atender', i: 'clipboard-outline' as const },
         { v: Number(r.lotesActivos) || 0, t: 'lotes con stock', i: 'layers-outline' as const },
       ]
@@ -139,7 +139,10 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
       ))}
 
       <Text style={estilos.subtitulo}>¿Qué quieres hacer?</Text>
-      {OPCIONES.map((o) => (
+      {OPCIONES.map((o) =>
+        // El voluntariado no aprueba ni rechaza: solo entrega lo que la coordinación aprobó.
+        usuario.rol === 'voluntario' && o.titulo === 'Solicitudes' ? { ...o, detalle: 'Ver pedidos aprobados y entregarlos' } : o,
+      ).map((o) => (
         <Pressable
           key={o.titulo}
           accessibilityRole="button"

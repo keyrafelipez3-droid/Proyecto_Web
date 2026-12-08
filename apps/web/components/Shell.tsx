@@ -25,6 +25,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (esLogin) return <>{children}</>;
   if (cargando || !usuario) return <div className="cargando-pantalla">Cargando…</div>;
   if (usuario.terminosPendientes) return <AceptarTerminos />;
+  const seccion = MENU.flatMap((g) => g.items)
+    .filter((i) => i.href !== '/' && (ruta === i.href || ruta.startsWith(`${i.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const sinAcceso = Boolean(seccion && !puedeVer(seccion, usuario.rol));
 
   return (
     <div className="app">
@@ -92,7 +96,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="contenido" id="contenido" tabIndex={-1}>
-        {children}
+        {sinAcceso ? (
+          <div className="pagina">
+            <h1>Esta sección no es para tu rol</h1>
+            <p className="descripcion">
+              Como {etiqueta(usuario.rol).toLowerCase()} no tienes acceso a {seccion?.texto}. Si lo necesitas, pídelo a la coordinación del Banco.
+            </p>
+            <Link href="/" className="boton">
+              Volver al inicio
+            </Link>
+          </div>
+        ) : (
+          children
+        )}
       </main>
     </div>
   );
