@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, API_URL, Pagina, sesion } from '@/lib/api';
 import { etiqueta, fecha, fechaHora, num } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
-import { GraficoDona } from '@/components/graficos/GraficoDona';
+import { GraficoDistribucion } from '@/components/graficos/GraficoDistribucion';
 
 interface Columna {
   clave: string;
@@ -177,7 +177,7 @@ export default function InformesPage() {
       {error ? <div className="error">{error}</div> : null}
 
       {informe && grafico && informe.filas.some((f) => Number(f[grafico.valor] ?? 0) > 0) ? (
-        <GraficoDona
+        <GraficoDistribucion
           titulo={grafico.titulo}
           unidad={grafico.unidad}
           datos={informe.filas.map((f) => ({ etiqueta: String(f[grafico.etiqueta] ?? '—'), valor: Number(f[grafico.valor] ?? 0) }))}

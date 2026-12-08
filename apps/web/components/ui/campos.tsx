@@ -3,6 +3,21 @@
 import { useEffect, useState } from 'react';
 import { api, Pagina, subirArchivo } from '@/lib/api';
 import { etiqueta, leer } from '@/lib/formato';
+import dynamic from 'next/dynamic';
+import type { Geo } from './CampoUbicacion';
+
+/* El mapa pesa: se carga solo en los formularios que lo usan */
+const CampoUbicacion = dynamic(() => import('./CampoUbicacion').then((m) => m.CampoUbicacion), {
+  ssr: false,
+  loading: () => <div className="campo esqueleto" style={{ height: 120 }} />,
+});
+
+const DEPTOS: Record<string, string> = { LP: 'La Paz', CB: 'Cochabamba', SC: 'Santa Cruz', OR: 'Oruro', PT: 'Potosí', CH: 'Chuquisaca', TJ: 'Tarija', BE: 'Beni', PA: 'Pando' };
+export const textoGeo = (g: unknown) => {
+  const v = g as Geo | undefined;
+  if (!v?.departamento) return '—';
+  return [v.municipio, DEPTOS[v.departamento] ?? v.departamento].filter(Boolean).join(', ') + (typeof v.lat === 'number' ? ' · punto en el mapa' : '');
+};
 
 export type Campo =
   | {
@@ -42,7 +57,8 @@ export type Campo =
     }
   | { clave: string; etiqueta: string; tipo: 'archivo'; tabla: string; aceptar?: string; ayuda?: string }
   | { clave: string; etiqueta: string; tipo: 'archivos'; tabla: string; aceptar?: string; ayuda?: string }
-  | { clave: string; etiqueta: string; tipo: 'lista'; subcampos: Campo[]; ayuda?: string; minimo?: number };
+  | { clave: string; etiqueta: string; tipo: 'lista'; subcampos: Campo[]; ayuda?: string; minimo?: number }
+  | { clave: string; etiqueta: string; tipo: 'ubicacion'; ayuda?: string };
 
 type Valores = Record<string, unknown>;
 
@@ -152,6 +168,9 @@ export function CampoFormulario({
 }) {
   const valor = leer(valores, campo.clave);
   const error = errores[`${prefijo}${campo.clave}`];
+  if (campo.tipo === 'ubicacion') {
+    return <CampoUbicacion etiqueta={campo.etiqueta} ayuda={campo.ayuda} valor={valor as Geo | undefined} onChange={(v) => cambiar(campo.clave, v)} />;
+  }
   let control: React.ReactNode;
   switch (campo.tipo) {
     case 'textarea':
@@ -321,6 +340,8 @@ function valorLegible(c: Campo, v: unknown): string {
       return new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocaleDateString('es-BO');
     case 'select':
       return etiqueta(v);
+    case 'ubicacion':
+      return textoGeo(v);
     case 'lista':
       return (v as Valores[])
         .map((fila) => c.subcampos.map((sc) => valorLegible(sc, leer(fila, sc.clave))).filter((x) => x !== '—').join(' · '))

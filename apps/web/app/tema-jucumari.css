@@ -820,3 +820,246 @@ input[type='radio'] {
     transform: none;
   }
 }
+
+/* =====================================================================
+   Neumorfismo Jucumari
+   Superficies del mismo color que el fondo, que se levantan (sombra clara
+   arriba a la izquierda y cálida abajo a la derecha) o se hunden (campos,
+   pistas de gráficos, botón presionado). Los colores del oso se mantienen
+   para lo que importa: acciones, datos y estados.
+   ===================================================================== */
+:root {
+  --neu-fondo: #efe8e0;
+  --neu-luz: #fffdfa;
+  --neu-sombra: #d4c7b8;
+  --neu-elevado: 9px 9px 22px var(--neu-sombra), -9px -9px 22px var(--neu-luz);
+  --neu-elevado-chico: 4px 4px 10px var(--neu-sombra), -4px -4px 10px var(--neu-luz);
+  --neu-hundido: inset 5px 5px 11px var(--neu-sombra), inset -5px -5px 11px var(--neu-luz);
+  --neu-hundido-suave: inset 3px 3px 6px #d9cdbf, inset -3px -3px 6px var(--neu-luz);
+  --neu-borde: 1px solid rgba(255, 255, 255, 0.55);
+  --fondo: var(--neu-fondo);
+  --superficie: var(--neu-fondo);
+  --radio: 22px;
+  --radio-control: 14px;
+}
+body {
+  background: var(--neu-fondo);
+}
+
+/* Superficies levantadas */
+.panel,
+.tabla-contenedor,
+.tarjeta,
+.campana,
+.semaforo,
+.publica-contenido,
+.login-form,
+.comprobante {
+  background: var(--neu-fondo);
+  border: var(--neu-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--neu-elevado);
+}
+.tarjeta,
+.tarjeta:nth-child(3n + 2),
+.tarjeta:nth-child(3n + 3) {
+  border-top: var(--neu-borde);
+}
+a.tarjeta {
+  transition: box-shadow 0.25s ease;
+}
+a.tarjeta:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: var(--neu-elevado-chico);
+}
+.tarjeta.destacada {
+  background: linear-gradient(145deg, #3b2a1f, var(--pelaje));
+  box-shadow: 9px 9px 22px var(--neu-sombra), -9px -9px 22px var(--neu-luz), inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+}
+.tarjeta-icono,
+.tarjeta:nth-child(3n + 2) .tarjeta-icono,
+.tarjeta:nth-child(3n + 3) .tarjeta-icono,
+.icono-pagina {
+  background: var(--neu-fondo);
+  border-radius: 14px;
+  box-shadow: var(--neu-elevado-chico);
+}
+
+/* Una tabla dentro de un panel queda hundida, como una bandeja */
+.panel .tabla-contenedor {
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: var(--neu-hundido-suave);
+}
+.tabla th {
+  background: transparent;
+}
+.tabla tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Campos hundidos */
+input,
+select,
+textarea {
+  background: var(--neu-fondo);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  box-shadow: var(--neu-hundido-suave);
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: rgba(46, 31, 22, 0.18);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--pelaje);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  box-shadow: none;
+}
+
+/* Botones: se levantan y al presionarlos se hunden */
+.boton {
+  border-radius: var(--radio-control);
+  background: linear-gradient(145deg, #cf2a2f, var(--corazon-oscuro));
+  box-shadow: 5px 5px 12px rgba(150, 30, 30, 0.32), -5px -5px 12px var(--neu-luz), inset 1px 1px 0 rgba(255, 255, 255, 0.25);
+  transition: box-shadow 0.18s ease, transform 0.12s ease, background 0.2s ease;
+}
+.boton:hover {
+  background: linear-gradient(145deg, #c42429, #951519);
+}
+.boton:active:not(:disabled) {
+  box-shadow: inset 4px 4px 9px rgba(90, 10, 10, 0.45), inset -3px -3px 8px rgba(255, 120, 120, 0.25);
+}
+.boton.secundario {
+  background: var(--neu-fondo);
+  color: var(--pelaje);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--neu-elevado-chico);
+}
+.boton.secundario:hover {
+  background: var(--neu-fondo);
+  color: var(--corazon-oscuro);
+}
+.boton.secundario:active:not(:disabled) {
+  box-shadow: var(--neu-hundido-suave);
+}
+.boton.peligro {
+  background: linear-gradient(145deg, #b51e23, #8a1418);
+}
+.boton:disabled {
+  box-shadow: none;
+}
+
+/* Pestañas como interruptor: la activa sobresale */
+.pestanas {
+  border-bottom: 0;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--neu-fondo);
+  box-shadow: var(--neu-hundido);
+  width: fit-content;
+  max-width: 100%;
+}
+.pestana {
+  border-radius: 13px;
+  border-bottom: 0;
+  font-weight: 600;
+  transition: box-shadow 0.2s ease, color 0.15s ease;
+}
+.pestana.activa {
+  color: var(--corazon);
+  border-bottom: 0;
+  background: var(--neu-fondo);
+  box-shadow: var(--neu-elevado-chico);
+}
+
+/* Cifras: botones grandes de tablero que se hunden al pasar */
+.cifras-mes > div,
+.cifras-mes > div:nth-child(2) {
+  background: var(--neu-fondo);
+  border: var(--neu-borde);
+  box-shadow: var(--neu-elevado-chico);
+  transition: box-shadow 0.25s ease;
+}
+.cifras-mes > div:hover {
+  transform: none;
+  box-shadow: var(--neu-hundido-suave);
+}
+.cifras-mes > div:nth-child(1) dd {
+  color: var(--corazon);
+}
+.cifras-mes > div:nth-child(2) dd {
+  color: var(--hoja);
+}
+.cifras-mes > div:nth-child(3) dd {
+  color: #c26f00;
+}
+.cifras-otras {
+  border-top: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  box-shadow: var(--neu-hundido-suave);
+}
+
+/* Semáforo: la pista se hunde */
+.semaforo-franjas {
+  box-shadow: var(--neu-hundido-suave);
+  border-radius: 999px;
+}
+
+/* Menú lateral: cuero del oso con el ítem activo como botón encendido */
+.lateral {
+  background: linear-gradient(180deg, #33231a, var(--pelaje) 40%, #271a12);
+  box-shadow: 6px 0 22px rgba(46, 31, 22, 0.25);
+}
+.menu-item {
+  transition: background 0.15s ease, box-shadow 0.2s ease;
+}
+.menu-item:hover {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.35), inset -1px -1px 3px rgba(255, 255, 255, 0.06);
+}
+.menu-item.activo {
+  background: linear-gradient(145deg, #ffb02e, var(--naranja-oso));
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.4), -1px -1px 4px rgba(255, 255, 255, 0.08), inset 1px 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.modal {
+  background: var(--neu-fondo);
+  border: var(--neu-borde);
+  border-radius: 24px;
+  box-shadow: 0 30px 70px rgba(46, 31, 22, 0.3), inset 1px 1px 0 rgba(255, 255, 255, 0.6);
+}
+.resumen {
+  background: var(--neu-fondo);
+  border-radius: 16px;
+  box-shadow: var(--neu-hundido-suave);
+}
+.estado {
+  box-shadow: 2px 2px 5px var(--neu-sombra), -2px -2px 5px var(--neu-luz);
+}
+
+/* El tooltip del gráfico de área usa el halo del fondo nuevo */
+.g-promedio-texto {
+  stroke: var(--neu-fondo);
+}
+.g-tarjeta {
+  border-radius: 24px;
+}
+
+@media print {
+  .panel,
+  .tabla-contenedor,
+  .tarjeta,
+  .semaforo {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background: #fff;
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { CrudPage } from '@/components/ui/CrudPage';
+import { textoGeo } from '@/components/ui/campos';
 import { etiqueta, fecha, ref } from '@/lib/formato';
 import { api } from '@/lib/api';
 import { PATRONES } from '@/lib/validacion';
@@ -23,6 +24,7 @@ export default function UsuariosPage() {
         { clave: 'rolId', titulo: 'Rol', render: (r) => etiqueta(ref(r.rolId)) },
         { clave: 'createdAt', titulo: 'Creado', render: (r) => fecha(r.createdAt) },
         { clave: 'estado', titulo: 'Estado' },
+        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
       ]}
       validar={(v, modo) => {
         const errs: Record<string, string> = {};
@@ -36,6 +38,7 @@ export default function UsuariosPage() {
         { clave: 'password', etiqueta: 'Contraseña', tipo: 'password', ayuda: 'Mínimo 8 caracteres con letras y números. Al editar, déjala vacía para no cambiarla.' },
         { clave: 'rolId', etiqueta: 'Rol', tipo: 'ref', endpoint: '/roles', mostrar: (r: any) => etiqueta(r.nombre), requerido: true },
         { clave: 'estado', etiqueta: 'Estado', tipo: 'select', opciones: ['pendiente', 'activo', 'inactivo'] },
+        { clave: 'geo', etiqueta: 'Dónde trabaja (departamento)', tipo: 'ubicacion' },
       ]}
       acciones={(r, ctx) =>
         r.estado === 'pendiente' ? (

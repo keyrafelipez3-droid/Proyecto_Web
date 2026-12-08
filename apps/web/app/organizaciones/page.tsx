@@ -1,6 +1,7 @@
 'use client';
 
 import { CrudPage } from '@/components/ui/CrudPage';
+import { textoGeo } from '@/components/ui/campos';
 import { etiqueta, num } from '@/lib/formato';
 import { api } from '@/lib/api';
 import { PATRONES } from '@/lib/validacion';
@@ -17,6 +18,7 @@ export default function OrganizacionesPage() {
         { clave: 'nombre', titulo: 'Nombre' },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
+        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
         { clave: 'responsable.nombre', titulo: 'Responsable' },
         { clave: 'personasAtendidas', titulo: 'Personas', render: (r) => num(r.personasAtendidas) },
         { clave: 'estado', titulo: 'Estado' },
@@ -37,6 +39,7 @@ export default function OrganizacionesPage() {
         { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, patron: PATRONES.nombre },
         { clave: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: ['hogar', 'asilo', 'comedor', 'acogida', 'otro'], requerido: true },
         { clave: 'zona', etiqueta: 'Zona', tipo: 'text' },
+        { clave: 'geo', etiqueta: 'Ubicación en Bolivia', tipo: 'ubicacion' },
         { clave: 'responsable.nombre', etiqueta: 'Responsable', tipo: 'text' },
         { clave: 'responsable.telefono', etiqueta: 'Teléfono del responsable', tipo: 'text', patron: PATRONES.telefono },
         { clave: 'personasAtendidas', etiqueta: 'Personas atendidas', tipo: 'number', min: 0, entero: true, requerido: true },
