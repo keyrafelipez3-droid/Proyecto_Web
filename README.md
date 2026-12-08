@@ -115,11 +115,12 @@ Son solo para desarrollo: cámbialos o desactívalos antes de usar datos reales.
 | `GET /api/convenios/:id/historial` · `GET /api/convenios/por-vencer` | Versiones y convenios que vencen pronto |
 | `GET /api/aportes/saldo` | Suma de aportes − suma de compras |
 | `POST /api/compras` | Calcula subtotales y total; rechaza si el saldo no alcanza |
+| `POST /api/compras/:id/recibir` | Recibe cada producto comprado en uno o varios lotes, verifica cantidades, actualiza stock y bloquea una segunda recepción |
 | `POST /api/donaciones/:id/recibir` | Marca recibida, guarda rechazos y fotos, y crea los lotes (una transacción) |
-| `POST /api/lotes` | Crea el lote y su movimiento de entrada |
+| `POST /api/lotes` | Crea un lote con origen de donación; los lotes de compras se crean obligatoriamente desde `POST /api/compras/:id/recibir` |
 | `GET /api/lotes/:id/verificacion` | ¿El disponible cuadra con la suma de movimientos? |
 | `GET /api/lotes/stock` · `GET /api/lotes/por-vencer` | Stock por producto y lotes que vencen pronto |
-| `POST /api/movimientos` | Salida, traslado, ajuste o merma; nunca deja el lote en negativo |
+| `POST /api/movimientos` | Solo traslado, ajuste o merma. Las entradas se generan en recepciones y las salidas únicamente en entregas |
 | `POST /api/solicitudes` · `PATCH /api/solicitudes/:id/aprobar` · `PATCH /api/solicitudes/:id/rechazar` | Pedidos de organizaciones verificadas o emergencias activas |
 | `POST /api/entregas` | Entrega una solicitud aprobada: elige lotes por vencimiento, crea salidas y genera el comprobante E-AAAAMMDD-NNN |
 | `GET /api/informes/resumen` | Números del tablero |

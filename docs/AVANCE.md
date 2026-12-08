@@ -76,7 +76,7 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 ## Parte 9 — Aplicación móvil
 
 - Login que guarda la sesión, tablero corto, **recepción de donaciones con fotos de la cámara**, registro de donaciones que llegan sin aviso y consulta de stock.
-- Lotes con su historia y registro de movimientos (merma, salida, ajuste, traslado); solicitudes con aprobar, rechazar y entregar; lista de entregas; y "Pedir alimentos" para organizaciones. Barra inferior con íconos y aviso animado al guardar.
+- Lotes con su historia y registro de movimientos internos (merma, ajuste, traslado; las salidas las crean las entregas); solicitudes con aprobar, rechazar y entregar; lista de entregas; y "Pedir alimentos" para organizaciones. Barra inferior con íconos y aviso animado al guardar.
 - Compila sin errores (`expo export`) y `expo-doctor` pasa los 20 controles. Probada en el teléfono de Keyra el 2/12.
 - Evidencias desde el teléfono: fotos, videos de hasta 60 s y documentos PDF, Word o Excel en la recepción; foto o PDF del acta firmada en la entrega.
 
