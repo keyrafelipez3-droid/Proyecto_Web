@@ -37,6 +37,7 @@ import { MensajesScreen } from './src/screens/cuenta/MensajesScreen';
 import { ConversacionScreen } from './src/screens/cuenta/ConversacionScreen';
 import { NuevaConversacionScreen } from './src/screens/cuenta/NuevaConversacionScreen';
 import { CuentaScreen } from './src/screens/cuenta/CuentaScreen';
+import { CertificadoScreen } from './src/screens/cuenta/CertificadoScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -224,6 +225,9 @@ function Aplicacion() {
       break;
     case 'cuenta':
       pantalla = <CuentaScreen usuario={usuario} alCambiar={setUsuario} avisar={avisar} ir={ir} salir={salir} />;
+      break;
+    case 'certificado':
+      pantalla = <CertificadoScreen avisar={avisar} />;
       break;
   }
 

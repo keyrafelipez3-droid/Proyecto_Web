@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { api, sesion, subirFoto, UsuarioSesion, WEB_URL } from '../../lib/api';
-import { usarCarga } from '../../lib/usarCarga';
-import { fecha } from '../../lib/formato';
 import { Boton, Campo, colores, Error, estilos } from '../../ui';
 import { Avatar } from '../../componentes/Avatar';
 import type { Navegar } from '../../navegacion';
@@ -19,21 +17,6 @@ const ROL: Record<string, string> = {
 
 /** Misma regla de la API (letras y números, 8 o más) */
 const REGLA_CLAVE = /^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*\d).{8,72}$/;
-
-interface Certificado {
-  codigo: string;
-  emitido: string;
-  nombre: string;
-}
-interface VistaCertificado {
-  tipo: 'donante' | 'voluntario';
-  nombre: string;
-  datos: { kg: number; donaciones: number; aportes: number; entregas: number; organizaciones: number; personas: number; registros: number };
-  desde?: string | null;
-  puedeEmitir: boolean;
-  reconocimientoPublico: boolean;
-  ultimo?: Certificado | null;
-}
 
 function Seccion({ titulo, icono, children }: { titulo: string; icono: keyof typeof Ionicons.glyphMap; children: React.ReactNode }) {
   return (
@@ -158,97 +141,6 @@ function CambiarClave({ avisar }: { avisar: (t: string, d?: string) => void }) {
   );
 }
 
-function MiCertificado({ avisar }: { avisar: (t: string, d?: string) => void }) {
-  const vista = usarCarga<VistaCertificado>('/certificados/mio');
-  const [emitiendo, setEmitiendo] = useState(false);
-  const [error, setError] = useState('');
-  const v = vista.datos;
-  const enlace = (codigo: string) => `${WEB_URL}/reconocimientos?codigo=${encodeURIComponent(codigo)}#verificar`;
-
-  const emitir = async () => {
-    setEmitiendo(true);
-    setError('');
-    try {
-      await api<Certificado>('/certificados/mio', { method: 'POST' });
-      await vista.cargar();
-      avisar('Certificado emitido', 'Ya puedes compartir su código.');
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setEmitiendo(false);
-    }
-  };
-
-  const publico = async (valor: boolean) => {
-    try {
-      await api('/certificados/reconocimiento', { method: 'PATCH', body: { publico: valor } });
-      await vista.cargar();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-
-  if (vista.error) return <Error texto={vista.error} />;
-  if (!v) return <Text style={estilos.suave}>Cargando…</Text>;
-  const d = v.datos;
-  const cifras =
-    v.tipo === 'donante'
-      ? [`${d.donaciones} donaciones recibidas`, `${Math.round(d.kg)} kg de alimentos`, `${d.entregas} entregas con tus alimentos`]
-      : [`${d.entregas} entregas realizadas`, `${d.organizaciones} organizaciones atendidas`, `${d.registros} registros en el sistema`];
-
-  return (
-    <>
-      <Text style={estilos.texto}>Certificado de reconocimiento a nombre de {v.nombre}{v.desde ? `, ayudando desde el ${fecha(v.desde)}` : ''}.</Text>
-      {cifras.map((c) => (
-        <View key={c} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Ionicons name="checkmark-circle" size={18} color={colores.verde} />
-          <Text style={estilos.texto}>{c}</Text>
-        </View>
-      ))}
-      {v.ultimo ? (
-        <View style={{ backgroundColor: colores.verdeClaro, borderRadius: 10, padding: 12, gap: 6 }}>
-          <Text style={estilos.suave}>Último emitido el {fecha(v.ultimo.emitido)}</Text>
-          <Text selectable style={{ fontSize: 18, fontWeight: '800', color: colores.texto, letterSpacing: 1 }}>
-            {v.ultimo.codigo}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Boton secundario texto="Ver verificación" onPress={() => Linking.openURL(enlace(v.ultimo!.codigo))} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Boton
-                secundario
-                texto="Compartir"
-                onPress={() =>
-                  Share.share({ message: `Mi certificado de reconocimiento del Banco de Alimentos de Bolivia (código ${v.ultimo!.codigo}): ${enlace(v.ultimo!.codigo)}` })
-                }
-              />
-            </View>
-          </View>
-          <Text style={estilos.suave}>El PDF con código QR se descarga desde Mi cuenta en la página web.</Text>
-        </View>
-      ) : null}
-      {v.puedeEmitir ? (
-        <Boton texto={v.ultimo ? 'Emitir uno actualizado' : 'Emitir mi certificado'} onPress={emitir} cargando={emitiendo} />
-      ) : (
-        <Text style={estilos.suave}>
-          {v.tipo === 'donante' ? 'Se habilita cuando el Banco recibe tu primera donación.' : 'Se habilita con tu primera entrega o registro en el sistema.'}
-        </Text>
-      )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={[estilos.texto, { flex: 1 }]}>Aparecer en la página pública «Quienes ayudan» (sin montos)</Text>
-        <Switch
-          value={v.reconocimientoPublico}
-          onValueChange={publico}
-          trackColor={{ true: colores.verde, false: colores.borde }}
-          accessibilityLabel="Aparecer en la página pública de quienes ayudan"
-        />
-      </View>
-      <Error texto={error} />
-    </>
-  );
-}
-
 export function CuentaScreen({
   usuario,
   alCambiar,
@@ -274,11 +166,7 @@ export function CuentaScreen({
           <Boton secundario texto="Mensajes" onPress={() => ir({ pantalla: 'mensajes' })} />
         </View>
       </View>
-      {conCertificado ? (
-        <Seccion titulo="Mi certificado" icono="ribbon-outline">
-          <MiCertificado avisar={avisar} />
-        </Seccion>
-      ) : null}
+      {conCertificado ? <Boton texto="Mi certificado de reconocimiento (PDF)" onPress={() => ir({ pantalla: 'certificado' })} /> : null}
       {usuario.rol !== 'administrador' ? (
         <Seccion titulo="Cambiar contraseña" icono="key-outline">
           <CambiarClave avisar={avisar} />

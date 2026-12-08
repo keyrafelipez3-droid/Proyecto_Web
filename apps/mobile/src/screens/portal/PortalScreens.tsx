@@ -50,6 +50,7 @@ export function InicioDonante({ usuario, salir, ir }: { usuario: UsuarioSesion; 
       <Text style={estilos.suave}>Esto es lo que donaste y a dónde llegó.</Text>
       <Error texto={resumen.error} />
       <Boton texto="Donar" onPress={() => ir({ pantalla: 'donar' })} />
+      <Boton secundario texto="Mi certificado de reconocimiento (PDF)" onPress={() => ir({ pantalla: 'certificado' })} />
       {r ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Tarjeta valor={r.impacto.entregas} titulo="entregas con tus alimentos" />

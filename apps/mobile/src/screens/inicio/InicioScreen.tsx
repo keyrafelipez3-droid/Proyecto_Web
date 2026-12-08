@@ -142,7 +142,12 @@ export function InicioScreen({ usuario, ir, salir }: { usuario: UsuarioSesion; i
       ))}
 
       <Text style={estilos.subtitulo}>¿Qué quieres hacer?</Text>
-      {OPCIONES.map((o) =>
+      {[
+        ...OPCIONES,
+        ...(usuario.rol === 'administrador'
+          ? []
+          : [{ titulo: 'Mi certificado', detalle: 'Reconocimiento en PDF por tu voluntariado', icono: 'ribbon-outline', destino: { pantalla: 'certificado' } } as Opcion]),
+      ].map((o) =>
         // El voluntariado no aprueba ni rechaza: solo entrega lo que la coordinación aprobó.
         usuario.rol === 'voluntario' && o.titulo === 'Solicitudes' ? { ...o, detalle: 'Ver pedidos aprobados y entregarlos' } : o,
       ).map((o) => (

@@ -21,7 +21,8 @@ export type Ruta =
   | { pantalla: 'mensajes' }
   | { pantalla: 'conversacion'; conversacionId: string }
   | { pantalla: 'nuevaConversacion' }
-  | { pantalla: 'cuenta' };
+  | { pantalla: 'cuenta' }
+  | { pantalla: 'certificado' };
 
 export type Navegar = (r: Ruta) => void;
 
@@ -49,4 +50,5 @@ export const TITULOS: Record<Ruta['pantalla'], string> = {
   conversacion: 'Conversación',
   nuevaConversacion: 'Escribir al Banco',
   cuenta: 'Mi cuenta',
+  certificado: 'Mi certificado',
 };
