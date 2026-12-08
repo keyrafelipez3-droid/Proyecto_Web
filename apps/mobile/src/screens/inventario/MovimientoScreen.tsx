@@ -23,7 +23,7 @@ export function MovimientoScreen({
   ir: Navegar;
   avisar: (titulo: string, detalle?: string) => void;
 }) {
-  const ubicaciones = usarCarga<Pagina<{ _id: string; nombre: string }>>('/ubicaciones?activo=true&limit=100');
+  const ubicaciones = usarCarga<Pagina<{ _id: string; nombre: string }>>('/ubicaciones?activo=true', true);
   const [tipo, setTipo] = useState('merma');
   const [cantidad, setCantidad] = useState('');
   const [motivo, setMotivo] = useState('');

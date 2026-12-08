@@ -78,6 +78,23 @@ export async function api<T = unknown>(ruta: string, opciones: { method?: string
   return data as T;
 }
 
+/**
+ * Para listas de opciones (productos, donantes, ubicaciones): la API entrega como máximo 100 por
+ * página, así que se piden todas las páginas. Con más de 100, los últimos no se podían elegir.
+ */
+export async function apiTodas<T>(ruta: string): Promise<Pagina<T>> {
+  const sep = ruta.includes('?') ? '&' : '?';
+  const data: T[] = [];
+  let total = 0;
+  for (let page = 1; page <= 20; page++) {
+    const r = await api<Pagina<T>>(`${ruta}${sep}limit=100&page=${page}`);
+    data.push(...r.data);
+    total = r.total;
+    if (data.length >= r.total || r.data.length === 0) break;
+  }
+  return { data, total, page: 1, limit: data.length };
+}
+
 export const EXTENSIONES: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',

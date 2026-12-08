@@ -20,7 +20,7 @@ const PRIORIDADES = [
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 export function NuevaSolicitudScreen({ ir, avisar }: { ir: Navegar; avisar: (titulo: string, detalle?: string) => void }) {
-  const productos = usarCarga<Pagina<Producto>>('/productos?activo=true&limit=100');
+  const productos = usarCarga<Pagina<Producto>>('/productos?activo=true', true);
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [prioridad, setPrioridad] = useState('media');
   const [fechaRequerida, setFechaRequerida] = useState('');

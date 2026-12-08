@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { api, Pagina } from '../../lib/api';
+import { api, apiTodas, Pagina } from '../../lib/api';
 import { Evidencia, Evidencias } from '../../componentes/Evidencias';
 import { Boton, Campo, Chips, colores, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
@@ -50,10 +50,10 @@ export function RecibirScreen({
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    api<Pagina<Producto>>('/productos?activo=true&limit=100')
+    apiTodas<Producto>('/productos?activo=true')
       .then((r) => setProductos(r.data))
       .catch((e) => setError(e.message));
-    api<Pagina<Ubicacion>>('/ubicaciones?activo=true&limit=100')
+    apiTodas<Ubicacion>('/ubicaciones?activo=true')
       .then((r) => setFrias(r.data.filter((u) => u.conservacion !== 'ambiente')))
       .catch(() => undefined);
   }, []);
