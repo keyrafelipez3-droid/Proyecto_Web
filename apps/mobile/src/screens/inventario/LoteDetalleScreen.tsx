@@ -67,6 +67,9 @@ export function LoteDetalleScreen({ loteId, rol, ir }: { loteId: string; rol: st
               <Insignia texto={v.texto} color={v.color} />
               <Insignia texto={l.ubicacionId?.nombre ?? 'Sin ubicación'} color="#2563a8" />
               <Insignia texto={h.cuadra ? 'Stock verificado' : 'Stock no cuadra'} color={h.cuadra ? colores.verde : colores.peligro} />
+              {l.retenido ? <Insignia texto="Retenido por un retiro: no entregar" color={colores.peligro} /> : null}
+              {l.tipoFecha === 'consumo_preferente' ? <Insignia texto="Consumo preferente" color={colores.naranja} /> : null}
+              {l.loteFabricante ? <Insignia texto={`Lote fabricante ${l.loteFabricante}`} color={colores.suave} /> : null}
             </View>
           </View>
 

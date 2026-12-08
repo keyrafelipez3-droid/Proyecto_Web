@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
-import { api, Pagina } from '../../lib/api';
+import { api, GuardadoSinConexion, Pagina } from '../../lib/api';
 import { usarCarga } from '../../lib/usarCarga';
 import { Boton, Campo, Chips, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
@@ -45,10 +45,16 @@ export function MovimientoScreen({
           tipo === 'traslado'
             ? { loteId, tipo, ubicacionDestinoId: destino, ...(motivo.trim() ? { motivo: motivo.trim() } : {}) }
             : { loteId, tipo, cantidad: n, ...(motivo.trim() ? { motivo: motivo.trim() } : {}) },
+        sinConexion: `${TIPOS.find((t) => t._id === tipo)?.nombre} en el lote ${codigo}`,
       });
       avisar('Movimiento registrado', `${TIPOS.find((t) => t._id === tipo)?.nombre} en el lote ${codigo}`);
       ir({ pantalla: 'lote', loteId });
     } catch (e) {
+      if (e instanceof GuardadoSinConexion) {
+        avisar('Guardado sin señal', e.message);
+        ir({ pantalla: 'lote', loteId });
+        return;
+      }
       setError((e as Error).message);
     } finally {
       setGuardando(false);

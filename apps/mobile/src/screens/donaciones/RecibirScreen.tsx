@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { api, apiTodas, Pagina } from '../../lib/api';
+import { api, apiTodas, GuardadoSinConexion, Pagina } from '../../lib/api';
 import { Evidencia, Evidencias } from '../../componentes/Evidencias';
 import { Boton, Campo, Chips, colores, Error, estilos } from '../../ui';
 import type { Navegar } from '../../navegacion';
@@ -21,7 +21,15 @@ interface FilaLote {
   cantidad: string;
   vencimiento: string;
   ubicacionId?: string;
+  /** "Consumir preferentemente antes de": pasada la fecha se puede entregar si está en buen estado. */
+  preferente?: boolean;
+  loteFabricante?: string;
+  temperatura?: string;
 }
+const TIPOS_FECHA = [
+  { _id: 'vence', nombre: 'Vence el' },
+  { _id: 'preferente', nombre: 'Consumir pref. antes de' },
+];
 interface FilaRechazo {
   productoId?: string;
   cantidad: string;
@@ -69,7 +77,11 @@ export function RecibirScreen({
       return;
     }
     const hoyStr = new Date().toLocaleDateString('en-CA');
-    if (lotesValidos.some((l) => l.vencimiento && l.vencimiento < hoyStr)) {
+    if (lotesValidos.some((l) => requiereFrio(l.productoId) && (!l.temperatura || Number.isNaN(Number(l.temperatura.replace(',', '.')))))) {
+      setError('Mide con el termómetro y escribe la temperatura de los productos fríos');
+      return;
+    }
+    if (lotesValidos.some((l) => l.vencimiento && l.vencimiento < hoyStr && !l.preferente)) {
       setError('Hay un producto vencido: regístralo como rechazado');
       return;
     }
@@ -104,11 +116,15 @@ export function RecibirScreen({
             productoId: l.productoId,
             cantidad: Number(l.cantidad),
             vencimiento: l.vencimiento || undefined,
+            tipoFecha: l.preferente ? 'consumo_preferente' : 'vencimiento',
+            loteFabricante: l.loteFabricante?.trim() || undefined,
+            temperaturaRecepcion: requiereFrio(l.productoId) && l.temperatura ? Number(l.temperatura.replace(',', '.')) : undefined,
             ubicacionId: requiereFrio(l.productoId) ? l.ubicacionId : undefined,
           })),
           rechazos: rechazosValidos.map((x) => ({ productoId: x.productoId, cantidad: Number(x.cantidad), motivo: x.motivo.trim() })),
           archivos: fotos.filter((f) => f.id).map((f) => f.id),
         },
+        sinConexion: `Recepción de la donación de ${donante}`,
       });
       avisar(
         'Donación recibida',
@@ -116,6 +132,11 @@ export function RecibirScreen({
       );
       ir({ pantalla: 'recepcion' });
     } catch (e) {
+      if (e instanceof GuardadoSinConexion) {
+        avisar('Recepción guardada sin señal', 'Se enviará sola cuando vuelva la conexión. Los lotes se crean en ese momento.');
+        ir({ pantalla: 'recepcion' });
+        return;
+      }
       setError((e as Error).message);
     } finally {
       setGuardando(false);
@@ -147,12 +168,34 @@ export function RecibirScreen({
               onChangeText={(t) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, cantidad: t } : x)))}
             />
             <Campo
-              etiqueta="Vence (AAAA-MM-DD)"
+              etiqueta="Fecha (AAAA-MM-DD)"
               value={l.vencimiento}
               placeholder="2027-06-30"
               onChangeText={(t) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, vencimiento: t } : x)))}
             />
           </View>
+          <Chips
+            opciones={TIPOS_FECHA}
+            valor={l.preferente ? 'preferente' : 'vence'}
+            onChange={(id) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, preferente: id === 'preferente' } : x)))}
+            mostrar={(t) => t.nombre}
+          />
+          <Campo
+            etiqueta="Lote del fabricante (opcional)"
+            value={l.loteFabricante ?? ''}
+            placeholder="Impreso en el envase, ej. L2611A"
+            autoCapitalize="characters"
+            onChangeText={(t) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, loteFabricante: t } : x)))}
+          />
+          {requiereFrio(l.productoId) ? (
+            <Campo
+              etiqueta="Temperatura al recibir (°C)"
+              value={l.temperatura ?? ''}
+              placeholder="0 a 5 °C refrigerado, -18 °C congelado"
+              keyboardType="numbers-and-punctuation"
+              onChangeText={(t) => setLotes((ls) => ls.map((x, j) => (j === i ? { ...x, temperatura: t } : x)))}
+            />
+          ) : null}
           {requiereFrio(l.productoId) ? (
             <View style={{ gap: 6 }}>
               <Text style={estilos.etiqueta}>Requiere frío: ¿dónde se guarda?</Text>
