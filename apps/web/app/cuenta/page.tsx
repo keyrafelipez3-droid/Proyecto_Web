@@ -10,6 +10,8 @@ import { claveSegura } from '@/lib/validacion';
 import { descargarContrato, type FirmaContrato } from '@/lib/contratoPdf';
 import { MiCertificado } from '@/components/MiCertificado';
 import { DosPasos } from '@/components/seguridad/DosPasos';
+import { FotoPerfil } from '@/components/FotoPerfil';
+import { guardarPreferencias, usePreferencias } from '@/lib/preferencias';
 
 export default function CuentaPage() {
   const { usuario } = useSesion();
@@ -76,6 +78,10 @@ export default function CuentaPage() {
           <p className="descripcion">Tus datos de acceso al sistema.</p>
         </div>
       </header>
+      <div className="dos-columnas cuenta-arriba">
+        <FotoPerfil />
+        <Preferencias />
+      </div>
       <div className="dos-columnas">
         <section className="panel">
           <h2>Datos</h2>
@@ -124,5 +130,40 @@ export default function CuentaPage() {
       {['donante', 'voluntario', 'coordinador'].includes(usuario?.rol ?? '') ? <MiCertificado /> : null}
       <DosPasos />
     </div>
+  );
+}
+
+function Preferencias() {
+  const p = usePreferencias();
+  return (
+    <section className="panel" aria-labelledby="titulo-preferencias">
+      <h2 id="titulo-preferencias">Preferencias</h2>
+      <fieldset className="opciones-tema">
+        <legend className="campo-etiqueta">Apariencia</legend>
+        {(
+          [
+            ['claro', 'Claro'],
+            ['oscuro', 'Oscuro'],
+            ['sistema', 'Igual que mi equipo'],
+          ] as const
+        ).map(([v, t]) => (
+          <label key={v} className={`opcion-tema ${p.tema === v ? 'elegido' : ''}`}>
+            <input type="radio" name="tema" checked={p.tema === v} onChange={() => guardarPreferencias({ tema: v })} />
+            {t}
+          </label>
+        ))}
+      </fieldset>
+      <label className="interruptor">
+        <input type="checkbox" checked={p.sonido} onChange={(e) => guardarPreferencias({ sonido: e.target.checked })} />
+        Sonido cuando llega un aviso nuevo
+      </label>
+      <label className="interruptor">
+        <input type="checkbox" checked={p.panelFijo} onChange={(e) => guardarPreferencias({ panelFijo: e.target.checked })} />
+        Dejar el panel de avisos fijo a la derecha (pantallas anchas)
+      </label>
+      <button type="button" className="boton secundario" onClick={() => window.dispatchEvent(new Event('bab:tutorial'))}>
+        Ver el tutorial otra vez
+      </button>
+    </section>
   );
 }

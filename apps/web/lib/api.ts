@@ -8,6 +8,8 @@ export interface UsuarioSesion {
   nombre: string;
   email: string;
   rol: 'administrador' | 'coordinador' | 'voluntario' | 'donante' | 'organizacion';
+  /** Enlace de la foto de perfil (o null para mostrar las iniciales) */
+  foto?: string | null;
   /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
   terminosPendientes?: boolean;
   /** Verificación en dos pasos (código de una aplicación como Google Authenticator) activa. */

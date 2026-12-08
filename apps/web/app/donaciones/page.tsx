@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
+import { FichaDonante } from '@/components/FichaDonante';
 import { CrudPage } from '@/components/ui/CrudPage';
 import type { Campo } from '@/components/ui/campos';
 import { etiqueta, fecha, num, ref } from '@/lib/formato';
@@ -44,22 +46,39 @@ const camposRecibir: Campo[] = [
 ];
 
 export default function DonacionesPage() {
+  const [ficha, setFicha] = useState<string | null>(null);
+  const [vuelta, setVuelta] = useState(0);
   return (
+    <>
     <CrudPage
+      key={vuelta}
       titulo="Donaciones"
-      descripcion="Ingreso de alimentos: del anuncio a la recepción, pesaje, revisión y creación automática de lotes. No incluye aportes de dinero ni entregas a beneficiarios."
+      descripcion="Ingreso de alimentos: del anuncio a la recepción, pesaje, revisión y creación automática de lotes. Toca el nombre del donante para ver sus datos y filtra por donante arriba. No incluye aportes de dinero ni entregas."
       endpoint="/donaciones"
       singular="donación"
       filtro={{ clave: 'estado', opciones: ['anunciada', 'programada', 'recibida', 'rechazada'] }}
+      filtrosRef={[{ clave: 'donanteId', etiqueta: 'Donante', endpoint: '/donantes?activo=true' }]}
       inicial={{ fecha: hoy(), punto: 'bodega', estado: 'anunciada' }}
       columnas={[
         { clave: 'fecha', ordenable: true, titulo: 'Fecha', render: (r) => fecha(r.fecha) },
-        { clave: 'donanteId', titulo: 'Donante', render: (r) => ref(r.donanteId) },
+        {
+          clave: 'donanteId',
+          titulo: 'Donante',
+          texto: (r) => ref(r.donanteId),
+          render: (r) =>
+            r.donanteId?._id ? (
+              <button type="button" className="enlace-boton" onClick={() => setFicha(r.donanteId._id)} title="Ver los datos del donante">
+                {ref(r.donanteId)}
+              </button>
+            ) : (
+              ref(r.donanteId)
+            ),
+        },
         { clave: 'punto', titulo: 'Punto', render: (r) => etiqueta(r.punto) },
         { clave: 'ubicacionId', titulo: 'Ubicación', render: (r) => ref(r.ubicacionId) },
         { clave: 'pesoKg', ordenable: true, titulo: 'Peso', render: (r) => `${num(r.pesoKg)} kg` },
         { clave: 'rechazos', titulo: 'Rechazos', render: (r) => r.rechazos?.length || '—' },
-        { clave: 'archivos', titulo: 'Fotos', render: (r) => r.archivos?.length ? r.archivos.map((a: any, i: number) => <a key={a._id} href={a.url} target="_blank" rel="noreferrer">{i ? ', ' : ''}{i + 1}</a>) : '—' },
+        { clave: 'archivos', titulo: 'Fotos', exportar: false, render: (r) => r.archivos?.length ? r.archivos.map((a: any, i: number) => <a key={a._id} href={a.url} target="_blank" rel="noreferrer">{i ? ', ' : ''}{i + 1}</a>) : '—' },
         { clave: 'estado', ordenable: true, titulo: 'Estado' },
       ]}
       campos={[
@@ -122,5 +141,17 @@ export default function DonacionesPage() {
         </>
       )}
     />
+    {ficha ? (
+      <FichaDonante
+        id={ficha}
+        cerrar={() => setFicha(null)}
+        filtrar={(id) => {
+          window.history.replaceState(null, '', `/donaciones?donanteId=${id}`);
+          setFicha(null);
+          setVuelta((v) => v + 1);
+        }}
+      />
+    ) : null}
+    </>
   );
 }

@@ -9,6 +9,8 @@ interface Contexto {
   entrar: (email: string, password: string, codigo?: string) => Promise<{ requiereCodigo?: boolean; mensaje?: string }>;
   salir: () => void;
   terminosAceptados: () => void;
+  /** Cambia datos de la sesión guardada (por ejemplo la foto) sin volver a entrar */
+  actualizar: (cambios: Partial<UsuarioSesion>) => void;
 }
 
 const SesionContext = createContext<Contexto | null>(null);
@@ -65,13 +67,34 @@ export function SesionProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const actualizar = useCallback((cambios: Partial<UsuarioSesion>) => {
+    const t = sesion.token();
+    setUsuario((u) => {
+      if (!u || !t) return u;
+      const nuevo = { ...u, ...cambios };
+      sesion.guardar(t, nuevo);
+      return nuevo;
+    });
+  }, []);
+
+  // Trae la foto guardada en el servidor (por si se cambió desde otro dispositivo)
+  useEffect(() => {
+    if (!usuario?._id || usuario.terminosPendientes) return;
+    api<{ foto?: string }>('/auth/yo')
+      .then((r) => {
+        if ((r.foto ?? null) !== (usuario.foto ?? null)) actualizar({ foto: r.foto ?? null });
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usuario?._id]);
+
   const salir = useCallback(() => {
     sesion.cerrar();
     setUsuario(null);
   }, []);
 
   return (
-    <SesionContext.Provider value={{ usuario, cargando, entrar, salir, terminosAceptados }}>{children}</SesionContext.Provider>
+    <SesionContext.Provider value={{ usuario, cargando, entrar, salir, terminosAceptados, actualizar }}>{children}</SesionContext.Provider>
   );
 }
 

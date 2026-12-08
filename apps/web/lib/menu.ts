@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileSignature,
   HandCoins,
+  MessagesSquare,
   HeartHandshake,
   House,
   PackageCheck,
@@ -51,6 +52,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
     grupo: 'General',
     items: [
       { href: '/', texto: 'Inicio', icono: House },
+      { href: '/mensajes', texto: 'Mensajes', icono: MessagesSquare },
       { href: '/avisos', texto: 'Avisos', icono: Bell },
       { href: '/informes', texto: 'Informes', icono: ChartColumn, roles: BODEGA },
     ],

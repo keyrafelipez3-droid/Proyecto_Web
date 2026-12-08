@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Pagina } from '@/lib/api';
-import { leer, nuevo } from '@/lib/formato';
+import { etiqueta, leer, nuevo } from '@/lib/formato';
+import { crearExcel, descargar } from '@/lib/excel';
+import { textoDeNodo } from '@/lib/textoNodo';
 import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs, Resumen } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
 import { iconoDeRuta } from '@/lib/menu';
-import { Ban, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, FileSpreadsheet, Pencil, Plus, Search, X } from 'lucide-react';
 
 export type Registro = Record<string, any>;
 
@@ -17,6 +19,18 @@ export interface Columna {
   titulo: string;
   ordenable?: boolean;
   render?: (r: Registro) => React.ReactNode;
+  /** Valor para Excel cuando la celda dibuja algo que no es texto */
+  texto?: (r: Registro) => string | number;
+  /** false: no va al Excel (por ejemplo, enlaces a fotos) */
+  exportar?: boolean;
+}
+
+/** Filtro por otro registro (por ejemplo, donaciones de un donante). Se puede abrir con ?clave=id en la dirección. */
+export interface FiltroRef {
+  clave: string;
+  etiqueta: string;
+  endpoint: string;
+  mostrar?: (r: Registro) => string;
 }
 
 interface Formulario {
@@ -56,6 +70,7 @@ interface Props {
   busqueda?: boolean;
   /** Solo las columnas marcadas ordenable=true muestran el control. */
   ordenamiento?: boolean;
+  filtrosRef?: FiltroRef[];
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
   /** Filtros que siempre se mandan al listar (ej. { organizacionId }) */
@@ -81,6 +96,9 @@ export function CrudPage(props: Props) {
   const [pagina, setPagina] = useState<Pagina<Registro> | null>(null);
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const [opcionesRef, setOpcionesRef] = useState<Record<string, Registro[]>>({});
+  const [exportando, setExportando] = useState(false);
   const [orden, setOrden] = useState<{ campo: string; dir: 'asc' | 'desc' } | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -92,9 +110,25 @@ export function CrudPage(props: Props) {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
-  const cargar = useCallback(async (signal: AbortSignal) => {
-    setError('');
-    const params = new URLSearchParams({ page: String(page), limit: '15' });
+  const filtrosRef = props.filtrosRef;
+  const claveFiltrosRef = filtrosRef?.map((f) => f.clave).join(',') ?? '';
+
+  // Filtro inicial desde la dirección (por ejemplo /donaciones?donanteId=…) y opciones de cada filtro
+  useEffect(() => {
+    if (!filtrosRef?.length) return;
+    const url = new URLSearchParams(window.location.search);
+    const inicial = Object.fromEntries(filtrosRef.map((f) => [f.clave, url.get(f.clave) ?? '']).filter(([, v]) => v));
+    if (Object.keys(inicial).length) setRefs(inicial);
+    filtrosRef.forEach((f) =>
+      api<Pagina<Registro>>(`${f.endpoint}${f.endpoint.includes('?') ? '&' : '?'}limit=100&orden=nombre&dir=asc`)
+        .then((r) => setOpcionesRef((o) => ({ ...o, [f.clave]: r.data })))
+        .catch(() => undefined),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveFiltrosRef]);
+
+  const parametros = useCallback(() => {
+    const params = new URLSearchParams();
     if (orden) {
       params.set('orden', orden.campo);
       params.set('dir', orden.dir);
@@ -102,6 +136,16 @@ export function CrudPage(props: Props) {
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
     Object.entries(props.filtrosFijos ?? {}).forEach(([k, v]) => v && params.set(k, v));
+    Object.entries(refs).forEach(([k, v]) => v && params.set(k, v));
+    return params;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, filtro, props.filtro, orden, refs, JSON.stringify(props.filtrosFijos ?? {})]);
+
+  const cargar = useCallback(async (signal: AbortSignal) => {
+    setError('');
+    const params = parametros();
+    params.set('page', String(page));
+    params.set('limit', '15');
     try {
       const resultado = await api<Pagina<Registro>>(`${endpoint}?${params}`, { signal });
       if (signal.aborted) return;
@@ -115,7 +159,7 @@ export function CrudPage(props: Props) {
         setError((e as Error).message);
       }
     }
-  }, [endpoint, page, q, filtro, props.filtro, orden, JSON.stringify(props.filtrosFijos ?? {})]);
+  }, [endpoint, page, parametros]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,6 +172,46 @@ export function CrudPage(props: Props) {
   const avisar = (texto: string) => {
     setAviso(texto);
     setTimeout(() => setAviso(''), 4000);
+  };
+
+  /** Descarga en Excel todas las filas que coinciden con la búsqueda y los filtros (hasta 5000). */
+  const exportar = async () => {
+    setExportando(true);
+    setError('');
+    try {
+      const filas: Registro[] = [];
+      for (let p = 1; p <= 50; p++) {
+        const params = parametros();
+        params.set('page', String(p));
+        params.set('limit', '100');
+        const r = await api<Pagina<Registro>>(`${endpoint}?${params}`);
+        filas.push(...r.data);
+        if (filas.length >= r.total || r.data.length === 0) break;
+      }
+      const cols = columnas.filter((c) => c.exportar !== false);
+      const valor = (c: Columna, r: Registro): string | number => {
+        if (c.texto) return c.texto(r);
+        if (!c.render) {
+          const v = leer(r, c.clave);
+          if (c.clave === 'estado' || c.clave === 'tipo') return etiqueta(v);
+          return typeof v === 'number' ? v : v === undefined || v === null ? '' : String(v);
+        }
+        const t = textoDeNodo(c.render(r)).trim();
+        return t === '—' ? '' : t;
+      };
+      const blob = crearExcel(
+        titulo,
+        cols.map((c) => c.titulo),
+        filas.map((r) => cols.map((c) => valor(c, r))),
+        `${titulo} · Banco de Alimentos de Bolivia`,
+      );
+      descargar(blob, `${titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-')}-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+      avisar(`Se descargaron ${filas.length} fila(s) en Excel`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setExportando(false);
+    }
   };
 
   const abrir: AccionesCtx['abrir'] = (f) => {
@@ -276,14 +360,63 @@ export function CrudPage(props: Props) {
             ))}
           </select>
         ) : null}
+        {filtrosRef?.map((f) => (
+          <label key={f.clave} className="filtro-ref">
+            <span className="sr-only">{f.etiqueta}</span>
+            <select
+              value={refs[f.clave] ?? ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                setRefs((x) => ({ ...x, [f.clave]: v }));
+                setPage(1);
+                const url = new URL(window.location.href);
+                if (v) url.searchParams.set(f.clave, v);
+                else url.searchParams.delete(f.clave);
+                window.history.replaceState(null, '', url);
+              }}
+            >
+              <option value="">{f.etiqueta}: todos</option>
+              {(opcionesRef[f.clave] ?? []).map((o) => (
+                <option key={o._id} value={o._id}>
+                  {f.mostrar ? f.mostrar(o) : o.nombre}
+                </option>
+              ))}
+              {refs[f.clave] && !(opcionesRef[f.clave] ?? []).some((o) => o._id === refs[f.clave]) ? (
+                <option value={refs[f.clave]}>{f.etiqueta} elegido</option>
+              ) : null}
+            </select>
+            {refs[f.clave] ? (
+              <button
+                type="button"
+                className="boton-icono"
+                title="Quitar filtro"
+                onClick={() => {
+                  setRefs((x) => ({ ...x, [f.clave]: '' }));
+                  setPage(1);
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete(f.clave);
+                  window.history.replaceState(null, '', url);
+                }}
+              >
+                <X aria-hidden size={14} />
+                <span className="sr-only">Quitar filtro de {f.etiqueta}</span>
+              </button>
+            ) : null}
+          </label>
+        ))}
         <span className="contador">{pagina ? `${pagina.total} registro(s)` : ''}</span>
+        <button type="button" className="boton secundario con-icono boton-excel" onClick={exportar} disabled={exportando || !pagina?.total} title="Descargar en Excel lo que muestra la tabla">
+          <FileSpreadsheet aria-hidden size={16} />
+          {exportando ? 'Preparando…' : 'Excel'}
+        </button>
       </div>
 
       {aviso ? <div className="aviso">{aviso}</div> : null}
       {error ? <div className="error">{error}</div> : null}
 
+      <div className="tabla-envoltura">
       <div className="tabla-contenedor">
-        <table className="tabla tabla-crud">
+        <table className={`tabla tabla-crud ${mostrarAcciones ? 'con-acciones' : ''}`}>
           <thead>
             <tr>
               {columnas.map((c) => (
@@ -369,6 +502,7 @@ export function CrudPage(props: Props) {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
 
       {pagina && pagina.total > pagina.limit ? (
