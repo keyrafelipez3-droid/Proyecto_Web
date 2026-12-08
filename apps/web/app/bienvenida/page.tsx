@@ -13,7 +13,23 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { ArrowRight, Building2, HandHeart, HeartHandshake, PackageCheck, Scale, Truck, Users, Weight } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Check,
+  HandHeart,
+  HeartHandshake,
+  MapPin,
+  MessageCircle,
+  PackageCheck,
+  RefreshCw,
+  Scale,
+  Truck,
+  Users,
+  Weight,
+  X,
+} from 'lucide-react';
+import { MapaBolivia, type DatosMapa } from '@/components/graficos/MapaBolivia';
 import { API_URL } from '@/lib/api';
 import { IlustracionAndina } from '@/components/IlustracionAndina';
 import { puede3D, Viaje } from '@/components/viaje/Viaje';
@@ -41,10 +57,52 @@ interface Impacto {
   personasBeneficiadas: number;
   entregas: number;
   organizaciones: number;
+  donantes?: number;
+  /* Cantidades por departamento (sin nombres ni puntos). Puede faltar si la API es anterior. */
+  departamentos?: Record<string, { organizaciones: number; donantes: number; acopio: number }>;
   actualizado: string;
 }
 
+const WHATSAPP = '59164896535';
+const enlaceWhatsApp = (texto: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+
+/* Una sola consulta de impacto para toda la página. El servidor gratuito se duerme: reintenta. */
+function useImpacto() {
+  const [datos, setDatos] = useState<Impacto | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'fallo'>('cargando');
+  const [intento, setIntento] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    const control = new AbortController();
+    const pedir = async (quedan: number): Promise<void> => {
+      try {
+        const r = await fetch(`${API_URL}/informes/impacto`, { signal: control.signal });
+        if (!r.ok) throw new Error(String(r.status));
+        const d = (await r.json()) as Impacto;
+        if (vivo) {
+          setDatos(d);
+          setEstado('listo');
+        }
+      } catch {
+        if (!vivo) return;
+        if (quedan > 0) {
+          await new Promise((ok) => setTimeout(ok, 8000));
+          if (vivo) return pedir(quedan - 1);
+        } else setEstado('fallo');
+      }
+    };
+    setEstado('cargando');
+    pedir(5);
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [intento]);
+  return { datos, estado, reintentar: () => setIntento((n) => n + 1) };
+}
+
 export default function Bienvenida() {
+  const impacto = useImpacto();
   return (
     <div className="bv">
       <a href="#portada" className="saltar">
@@ -53,9 +111,12 @@ export default function Bienvenida() {
       <Barra />
       <main>
         <Portada />
-        <Cifras />
+        <Cifras impacto={impacto} />
         <Recorrido />
+        <QueRecibimos />
+        <DondeEstamos datos={impacto.datos} />
         <Calculadora />
+        <Preguntas />
         <Cierre />
       </main>
       <Pie />
@@ -186,19 +247,9 @@ function Portada() {
 }
 
 /* ---------- Cifras reales, con conteo al entrar en pantalla ---------- */
-function Cifras() {
+function Cifras({ impacto }: { impacto: ReturnType<typeof useImpacto> }) {
   const reducir = useReducedMotion();
-  const [datos, setDatos] = useState<Impacto | null>(null);
-  const [fallo, setFallo] = useState(false);
-
-  useEffect(() => {
-    fetch(`${API_URL}/informes/impacto`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setDatos)
-      .catch(() => setFallo(true));
-  }, []);
-
-  if (fallo) return null;
+  const { datos, estado, reintentar } = impacto;
 
   const cifras = datos
     ? [
@@ -223,7 +274,26 @@ function Cifras() {
           Cifras tomadas en este momento del sistema del Banco
           {datos ? `, al ${new Date(datos.actualizado).toLocaleDateString('es-BO', { timeZone: 'America/La_Paz' })}` : ''}.
         </p>
-        <dl className="bv-cifras-grid">
+        {estado === 'cargando' && !datos ? (
+          <div className="bv-cifras-grid" aria-busy="true" aria-label="Cargando cifras">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="bv-cifra bv-cifra-cargando" aria-hidden="true">
+                <span />
+                <span />
+              </div>
+            ))}
+            <p className="bv-nota bv-cifras-espera">Despertando el servidor del Banco, puede tardar hasta un minuto…</p>
+          </div>
+        ) : null}
+        {estado === 'fallo' && !datos ? (
+          <div className="bv-cifras-fallo">
+            <p>No pudimos traer las cifras en este momento.</p>
+            <button type="button" className="bv-boton" onClick={reintentar}>
+              <RefreshCw aria-hidden size={18} /> Volver a intentar
+            </button>
+          </div>
+        ) : null}
+        <dl className="bv-cifras-grid" hidden={!datos}>
           {cifras.map((c, i) => (
             <motion.div
               key={c.texto}
@@ -439,6 +509,170 @@ function NumeroSuave({ valor }: { valor: number }) {
   return <strong className="bv-numero">{(reducir ? valor : mostrado).toLocaleString('es-BO')}</strong>;
 }
 
+/* ---------- Qué alimentos recibimos ---------- */
+const SI_RECIBIMOS = [
+  'Arroz, fideo, harina, azúcar, aceite, legumbres y enlatados en su envase cerrado',
+  'Frutas, verduras y tubérculos frescos, aunque no tengan la forma o el tamaño para la venta',
+  'Lácteos, carnes y huevos, siempre que lleguen con la cadena de frío',
+  'Pan y productos de panadería del día',
+  'Excedentes de producción o cosecha, y productos con la etiqueta dañada pero el envase sano',
+];
+const NO_RECIBIMOS = [
+  'Alimentos con la fecha de vencimiento pasada',
+  'Envases abiertos, rotos, hinchados u oxidados',
+  'Comida preparada que no se guardó en frío o en caliente',
+  'Productos sin etiqueta que diga qué son y cuándo vencen',
+  'Bebidas alcohólicas, medicamentos y suplementos',
+];
+
+function QueRecibimos() {
+  const reducir = useReducedMotion();
+  const aparecer = (i: number) => ({
+    initial: reducir ? false : { opacity: 0, y: 18 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.3 },
+    transition: { duration: 0.6, ease: salida, delay: i * 0.08 },
+  });
+  return (
+    <section className="bv-recibimos" id="que-recibimos" aria-labelledby="recibimos-titulo">
+      <div className="bv-ancho">
+        <h2 id="recibimos-titulo" className="bv-h2">
+          Qué alimentos recibimos
+        </h2>
+        <p className="bv-contexto">
+          Todo lo que entra se revisa al llegar. Si algo no está apto, se aparta y no se entrega a nadie.
+        </p>
+        <div className="bv-recibimos-grid">
+          <motion.article className="bv-lista-caso si" {...aparecer(0)}>
+            <h3>
+              <span className="bv-lista-icono" aria-hidden="true">
+                <Check size={20} />
+              </span>
+              Sí recibimos
+            </h3>
+            <ul>
+              {SI_RECIBIMOS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </motion.article>
+          <motion.article className="bv-lista-caso no" {...aparecer(1)}>
+            <h3>
+              <span className="bv-lista-icono" aria-hidden="true">
+                <X size={20} />
+              </span>
+              No podemos recibir
+            </h3>
+            <ul>
+              {NO_RECIBIMOS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </motion.article>
+        </div>
+        <p className="bv-nota">
+          ¿Tienes una duda sobre un producto?{' '}
+          <a href={enlaceWhatsApp('Hola, quiero saber si pueden recibir este alimento: ')} target="_blank" rel="noopener noreferrer">
+            Pregúntanos por WhatsApp
+          </a>
+          .
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Dónde estamos: solo cantidades por departamento ---------- */
+function DondeEstamos({ datos }: { datos: Impacto | null }) {
+  if (!datos?.departamentos) return null;
+  const mapa: DatosMapa = {
+    departamentos: Object.fromEntries(
+      Object.entries(datos.departamentos).map(([dep, n]) => [
+        dep,
+        { organizaciones: n.organizaciones, donantes: n.donantes, acopio: n.acopio, emergencias: 0, equipo: 0, personasAtendidas: 0 },
+      ]),
+    ),
+    puntos: [],
+    sinUbicar: 0,
+  };
+  return (
+    <section className="bv-donde" id="donde" aria-labelledby="donde-titulo">
+      <div className="bv-ancho">
+        <h2 id="donde-titulo" className="bv-h2">
+          Una red que crece en todo el país
+        </h2>
+        <p className="bv-contexto">
+          Organizaciones, donantes y bodegas registrados en cada departamento. No mostramos direcciones de comedores ni de
+          albergues, para cuidar a las personas que atienden.
+        </p>
+        <MapaBolivia datos={mapa} publico />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Preguntas frecuentes ---------- */
+const PREGUNTAS = [
+  {
+    p: '¿Quién puede recibir alimentos?',
+    r: 'Organizaciones sin fines de lucro que alimentan a personas en situación vulnerable: comedores, hogares, albergues y centros comunitarios. Se registran en la página y el equipo del Banco verifica sus datos antes de aprobarlas.',
+  },
+  {
+    p: '¿Puedo donar si soy una persona y no una empresa?',
+    r: 'Sí. Crea tu cuenta como donante. Puedes anunciar tu donación desde la página o el celular, y llevarla a un punto de acopio.',
+  },
+  {
+    p: '¿Cómo sé adónde llegó lo que doné?',
+    r: 'Cada donación se guarda en lotes, y cada entrega queda firmada por la organización que la recibe. En tu cuenta ves tus productos, sus lotes y a qué organizaciones llegaron.',
+  },
+  {
+    p: '¿Qué pasa con los alimentos que están por vencer?',
+    r: 'Salen primero. El sistema ordena el inventario por fecha de vencimiento y avisa al equipo de lo que vence pronto, para entregarlo a tiempo.',
+  },
+  {
+    p: '¿Cómo me hago voluntario?',
+    r: 'Escríbenos por WhatsApp. El equipo del Banco te cuenta los turnos disponibles y te crea tu cuenta de voluntario.',
+  },
+  {
+    p: '¿Qué hacen con mis datos?',
+    r: 'Los usamos solo para gestionar donaciones y entregas. No los vendemos ni los publicamos. Todo está explicado en el aviso de privacidad y en los términos y condiciones.',
+  },
+];
+
+function Preguntas() {
+  return (
+    <section className="bv-preguntas" id="preguntas" aria-labelledby="preguntas-titulo">
+      <div className="bv-ancho bv-preguntas-grid">
+        <div>
+          <h2 id="preguntas-titulo" className="bv-h2">
+            Preguntas frecuentes
+          </h2>
+          <p className="bv-contexto">¿No encuentras tu respuesta? Escríbenos y te respondemos.</p>
+          <a className="bv-boton" href={enlaceWhatsApp('Hola, tengo una pregunta sobre el Banco de Alimentos.')} target="_blank" rel="noopener noreferrer">
+            <MessageCircle aria-hidden size={18} /> Escribir por WhatsApp
+          </a>
+        </div>
+        <div className="bv-acordeon">
+          {PREGUNTAS.map((q) => (
+            <details key={q.p}>
+              <summary>{q.p}</summary>
+              <p>
+                {q.r}
+                {q.p.startsWith('¿Qué hacen') ? (
+                  <>
+                    {' '}
+                    <Link href="/privacidad">Ver aviso de privacidad</Link>.
+                  </>
+                ) : null}
+              </p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- Cierre ---------- */
 function Cierre() {
   return (
@@ -464,13 +698,23 @@ function Cierre() {
             <p>Si alimentas a personas en situación vulnerable, regístrate. Verificamos tu organización y podrás pedir alimentos.</p>
             <BotonMagnetico href="/registro">Registrar mi organización</BotonMagnetico>
           </article>
+          <article className="bv-cierre-caso">
+            <span className="bv-cierre-icono" aria-hidden="true">
+              <Users size={24} />
+            </span>
+            <h3>Voluntarios</h3>
+            <p>¿Tienes unas horas a la semana? Ayuda a recibir, clasificar y entregar alimentos en tu ciudad.</p>
+            <BotonMagnetico href={enlaceWhatsApp('Hola, quiero ser voluntario del Banco de Alimentos.')} externo>
+              Quiero ser voluntario
+            </BotonMagnetico>
+          </article>
         </div>
       </div>
     </section>
   );
 }
 
-function BotonMagnetico({ href, children }: { href: string; children: React.ReactNode }) {
+function BotonMagnetico({ href, children, externo = false }: { href: string; children: React.ReactNode; externo?: boolean }) {
   const reducir = useReducedMotion();
   const x = useSpring(0, { stiffness: 200, damping: 15 });
   const y = useSpring(0, { stiffness: 200, damping: 15 });
@@ -488,9 +732,15 @@ function BotonMagnetico({ href, children }: { href: string; children: React.Reac
 
   return (
     <motion.span style={{ x, y, display: 'inline-block' }}>
-      <Link href={href} className="bv-boton claro" onPointerMove={mover} onPointerLeave={soltar}>
-        {children} <ArrowRight aria-hidden size={18} />
-      </Link>
+      {externo ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="bv-boton claro" onPointerMove={mover} onPointerLeave={soltar}>
+          {children} <ArrowRight aria-hidden size={18} />
+        </a>
+      ) : (
+        <Link href={href} className="bv-boton claro" onPointerMove={mover} onPointerLeave={soltar}>
+          {children} <ArrowRight aria-hidden size={18} />
+        </Link>
+      )}
     </motion.span>
   );
 }
@@ -503,14 +753,17 @@ function Pie() {
           <img src="/marca/jucumari-icono.svg" alt="" width={44} height={44} />
           <p>
             <strong>Banco de Alimentos de Bolivia</strong>
-            El primer banco de alimentos del país, nacido en 2017 en Cochabamba.
+            El primer banco de alimentos del país, nacido en 2017 en Cochabamba. Recibimos alimento apto que no se va a vender y lo
+            llevamos, con trazabilidad, a quienes más lo necesitan.
           </p>
         </div>
         <nav aria-label="Secciones de la página" className="bv-pie-columna">
           <h3>La página</h3>
           <a href="#como-funciona">Cómo funciona</a>
           <a href="#impacto">Impacto</a>
+          <a href="#que-recibimos">Qué recibimos</a>
           <a href="#calcula">Calcula tu aporte</a>
+          <a href="#preguntas">Preguntas frecuentes</a>
         </nav>
         <nav aria-label="Cuenta" className="bv-pie-columna">
           <h3>Tu cuenta</h3>
@@ -519,6 +772,16 @@ function Pie() {
           <Link href="/terminos">Términos y condiciones</Link>
           <Link href="/privacidad">Aviso de privacidad</Link>
         </nav>
+        <div className="bv-pie-columna">
+          <h3>Contacto</h3>
+          <a href={enlaceWhatsApp('Hola, quiero comunicarme con el Banco de Alimentos.')} target="_blank" rel="noopener noreferrer">
+            WhatsApp +591 64896535
+          </a>
+          <span className="bv-pie-dato">
+            <MapPin aria-hidden size={16} /> Cochabamba, Bolivia
+          </span>
+          <span className="bv-pie-dato">Atendemos donantes y organizaciones de todo el país.</span>
+        </div>
       </div>
       <div className="bv-ancho bv-pie-final">
         <span>© {new Date().getFullYear()} Banco de Alimentos de Bolivia</span>

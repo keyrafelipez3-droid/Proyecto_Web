@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import type { FastifyRequest } from 'fastify';
 import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -61,9 +62,36 @@ export class AuthController {
   @Patch('aceptar-terminos')
   @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
   @SinTerminos()
-  @ApiOperation({ summary: 'Aceptar los términos y condiciones vigentes (queda la fecha y la versión)' })
-  aceptarTerminos(@Body() dto: AceptarTerminosDto, @UsuarioActual() user: UsuarioToken) {
-    return this.usuarios.aceptarTerminos(user.sub, dto.version);
+  @RouteConfig({ rateLimit: { max: 10, timeWindow: '10 minutes' } })
+  @ApiOperation({ summary: 'Firmar y aceptar los términos vigentes (queda la firma, el nombre, la fecha, la IP y el dispositivo)' })
+  aceptarTerminos(@Body() dto: AceptarTerminosDto, @UsuarioActual() user: UsuarioToken, @Req() req: FastifyRequest) {
+    const agente = req.headers['user-agent'];
+    return this.usuarios.aceptarTerminos(user.sub, dto, { ip: req.ip, dispositivo: Array.isArray(agente) ? agente[0] : agente });
+  }
+
+  @Get('firmas')
+  @Protegido('administrador')
+  @ApiOperation({ summary: 'Quiénes firmaron los términos: nombre, documento, rol, versión, fecha, IP y dispositivo' })
+  @ApiQuery({ name: 'q', required: false, description: 'Busca por nombre, email o carnet' })
+  @ApiQuery({ name: 'version', required: false })
+  @ApiQuery({ name: 'rol', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  firmas(
+    @Query('q') buscar?: string,
+    @Query('version') version?: string,
+    @Query('rol') rol?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.usuarios.listarFirmas({ buscar, version, rol, page: Number(page), limit: Number(limit) });
+  }
+
+  @Get('firmas/:id')
+  @Protegido('administrador')
+  @ApiOperation({ summary: 'Una firma con su imagen' })
+  firma(@Param('id') id: string) {
+    return this.usuarios.verFirma(id);
   }
 
   @Patch('cambiar-clave')

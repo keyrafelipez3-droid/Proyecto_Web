@@ -47,18 +47,23 @@ const total = (c: ConteoDepartamento) => c.organizaciones + c.donantes + c.acopi
 const RAMPA = ['#f3ece3', '#fbe1bd', '#f7b867', '#ea7b32', '#c9302a'];
 
 /* Mapa de Bolivia por departamento con los lugares marcados. Solo Bolivia, sin mapa base externo. */
-export function MapaBolivia({ datos }: { datos: DatosMapa }) {
+/* Capas que se pueden mostrar en la página pública: sin equipo ni emergencias */
+const CAPAS_PUBLICAS: Capa[] = ['todo', 'organizacion', 'donante', 'acopio'];
+
+export function MapaBolivia({ datos, publico = false }: { datos: DatosMapa; publico?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
   const visto = useVisto(caja);
   const [capa, setCapa] = useState<Capa>('todo');
   const [activo, setActivo] = useState<string | null>(null);
   const [puntoActivo, setPuntoActivo] = useState<number | null>(null);
   const info = CAPAS.find((c) => c.id === capa)!;
+  const capas = publico ? CAPAS.filter((c) => CAPAS_PUBLICAS.includes(c.id)) : CAPAS;
 
   const valor = (id: string) => {
     const c = datos.departamentos[id];
     if (!c) return 0;
-    return info.clave ? c[info.clave] : total(c);
+    if (info.clave) return c[info.clave] ?? 0;
+    return publico ? (c.organizaciones ?? 0) + (c.donantes ?? 0) + (c.acopio ?? 0) : total(c);
   };
   const max = Math.max(1, ...DEPARTAMENTOS.map((d) => valor(d.id)));
   const color = (v: number) => (v === 0 ? RAMPA[0] : RAMPA[Math.min(4, 1 + Math.floor((v / max) * 3.999))]);
@@ -74,11 +79,15 @@ export function MapaBolivia({ datos }: { datos: DatosMapa }) {
   return (
     <Tarjeta
       titulo="Dónde estamos en Bolivia"
-      ayuda="El color de cada departamento muestra cuántos registros hay. Los puntos son lugares marcados en el mapa."
+      ayuda={
+        publico
+          ? 'El color de cada departamento muestra cuántas organizaciones, donantes y bodegas hay registrados.'
+          : 'El color de cada departamento muestra cuántos registros hay. Los puntos son lugares marcados en el mapa.'
+      }
       className="g-mapa-tarjeta"
       accion={
         <div className="g-selector" role="radiogroup" aria-label="Qué mostrar en el mapa">
-          {CAPAS.map((c) => (
+          {capas.map((c) => (
             <button key={c.id} type="button" role="radio" aria-checked={capa === c.id} className={capa === c.id ? 'activo' : undefined} onClick={() => setCapa(c.id)}>
               {c.id !== 'todo' ? <span className="g-leyenda-punto" style={{ background: c.color }} aria-hidden /> : null}
               {c.texto}
@@ -96,8 +105,8 @@ export function MapaBolivia({ datos }: { datos: DatosMapa }) {
                 <th>Organizaciones</th>
                 <th>Donantes</th>
                 <th>Acopio y bodegas</th>
-                <th>Emergencias activas</th>
-                <th>Equipo</th>
+                {publico ? null : <th>Emergencias activas</th>}
+                {publico ? null : <th>Equipo</th>}
               </tr>
             </thead>
             <tbody>
@@ -109,8 +118,8 @@ export function MapaBolivia({ datos }: { datos: DatosMapa }) {
                     <td>{c?.organizaciones ?? 0}</td>
                     <td>{c?.donantes ?? 0}</td>
                     <td>{c?.acopio ?? 0}</td>
-                    <td>{c?.emergencias ?? 0}</td>
-                    <td>{c?.equipo ?? 0}</td>
+                    {publico ? null : <td>{c?.emergencias ?? 0}</td>}
+                    {publico ? null : <td>{c?.equipo ?? 0}</td>}
                   </tr>
                 );
               })}
@@ -200,11 +209,11 @@ export function MapaBolivia({ datos }: { datos: DatosMapa }) {
                 <p className="g-ayuda">Capital: {enfoque.capital}</p>
                 <dl>
                   <div><dt>Organizaciones</dt><dd>{num(conteo.organizaciones)}</dd></div>
-                  <div><dt>Personas atendidas</dt><dd>{num(conteo.personasAtendidas)}</dd></div>
+                  {publico ? null : <div><dt>Personas atendidas</dt><dd>{num(conteo.personasAtendidas)}</dd></div>}
                   <div><dt>Donantes</dt><dd>{num(conteo.donantes)}</dd></div>
                   <div><dt>Acopio y bodegas</dt><dd>{num(conteo.acopio)}</dd></div>
-                  <div><dt>Emergencias activas</dt><dd>{num(conteo.emergencias)}</dd></div>
-                  <div><dt>Equipo</dt><dd>{num(conteo.equipo)}</dd></div>
+                  {publico ? null : <div><dt>Emergencias activas</dt><dd>{num(conteo.emergencias)}</dd></div>}
+                  {publico ? null : <div><dt>Equipo</dt><dd>{num(conteo.equipo)}</dd></div>}
                 </dl>
               </div>
             ) : (
@@ -233,7 +242,7 @@ export function MapaBolivia({ datos }: { datos: DatosMapa }) {
               ))}
               <span>más</span>
             </div>
-            {datos.sinUbicar > 0 ? (
+            {!publico && datos.sinUbicar > 0 ? (
               <p className="g-mapa-aviso">
                 {num(datos.sinUbicar)} registro(s) todavía no tienen departamento. Complétalo en su ficha con «Ubicación en Bolivia».
               </p>

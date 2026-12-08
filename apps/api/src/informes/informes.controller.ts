@@ -108,14 +108,19 @@ export class InformesController {
         .toArray();
       return Math.round(Number(r?.t ?? 0));
     };
-    const [kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes] = await Promise.all([
+    const [kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, mapa] = await Promise.all([
       sumar('donaciones', 'pesoKg', { activo: true, estado: 'recibida' }),
       sumar('entregas', 'personas', { activo: true }),
       c('entregas').countDocuments({ activo: true }),
       c('organizaciones').countDocuments({ estado: 'verificada' }),
       c('donantes').countDocuments({ activo: true }),
+      this.informes.mapa(),
     ]);
-    return { kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, actualizado: new Date().toISOString() };
+    // Solo cantidades por departamento: sin nombres, puntos exactos, equipo ni emergencias
+    const departamentos = Object.fromEntries(
+      Object.entries(mapa.departamentos).map(([dep, n]) => [dep, { organizaciones: n.organizaciones, donantes: n.donantes, acopio: n.acopio }]),
+    );
+    return { kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, departamentos, actualizado: new Date().toISOString() };
   }
 
   @Get('resumen')

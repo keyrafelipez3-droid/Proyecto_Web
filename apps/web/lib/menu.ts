@@ -21,6 +21,7 @@ import {
   Users,
   Wheat,
   Warehouse,
+  Signature,
 } from 'lucide-react';
 import type { UsuarioSesion } from './api';
 
@@ -80,6 +81,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/usuarios', texto: 'Usuarios', icono: Users, roles: ['administrador'] },
       { href: '/archivos', texto: 'Archivos', icono: Paperclip, roles: GESTION },
       { href: '/bitacora', texto: 'Bitácora', icono: ScrollText, roles: GESTION },
+      { href: '/firmas', texto: 'Firmas de términos', icono: Signature, roles: ['administrador'] },
     ],
   },
   { grupo: 'Mi cuenta', items: [{ href: '/cuenta', texto: 'Mi cuenta y contraseña', icono: UserRound }] },

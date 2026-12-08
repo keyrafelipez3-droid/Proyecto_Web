@@ -43,12 +43,15 @@ async function subir(token: string, nombre: string, mime: string, bytes: Buffer,
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 
-const VERSION_TERMINOS = '2026-12-07';
+const VERSION_TERMINOS = '2026-12-08';
+// Firma de prueba: una imagen PNG de 1×1
+const FIRMA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
+const firmar = (version: string) => ({ version, nombreFirma: 'Persona de Prueba', documento: '1234567 CB', firma: FIRMA });
 
 // Inicia sesión y acepta los términos vigentes (el sistema no deja trabajar sin aceptarlos).
 const login = async (email: string, password: string) => {
   const token = (await llamar('POST', '/auth/login', undefined, { email, password })).data.access_token as string;
-  await llamar('PATCH', '/auth/aceptar-terminos', token, { version: VERSION_TERMINOS });
+  await llamar('PATCH', '/auth/aceptar-terminos', token, firmar(VERSION_TERMINOS));
   return token;
 };
 
@@ -64,14 +67,23 @@ async function main() {
   const admin = r.data.access_token;
   check('El login avisa que faltan aceptar los términos', r.data.usuario?.terminosPendientes === true, r.data.usuario);
   check('Sin aceptar los términos no se puede trabajar → 403', (await llamar('GET', '/usuarios', admin)).status === 403);
-  const terminosViejos = await llamar('PATCH', '/auth/aceptar-terminos', admin, { version: '2020-01-01' });
+  const terminosViejos = await llamar('PATCH', '/auth/aceptar-terminos', admin, firmar('2020-01-01'));
   check('Aceptar una versión vieja de los términos: rechazado', terminosViejos.status === 400, terminosViejos.data);
-  const acepta = await llamar('PATCH', '/auth/aceptar-terminos', admin, { version: VERSION_TERMINOS });
-  check('Aceptar los términos vigentes', acepta.status === 200, acepta.data);
+  const sinFirma = await llamar('PATCH', '/auth/aceptar-terminos', admin, { version: VERSION_TERMINOS, nombreFirma: 'Persona de Prueba' });
+  check('Aceptar los términos sin dibujar la firma: rechazado', sinFirma.status === 400, sinFirma.data);
+  const firmaFalsa = await llamar('PATCH', '/auth/aceptar-terminos', admin, { ...firmar(VERSION_TERMINOS), firma: 'data:image/png;base64,QUJDRA==' });
+  check('Una firma que no es PNG: rechazada', firmaFalsa.status === 400, firmaFalsa.data);
+  const acepta = await llamar('PATCH', '/auth/aceptar-terminos', admin, firmar(VERSION_TERMINOS));
+  check('Firmar y aceptar los términos vigentes', acepta.status === 200, acepta.data);
+  const firmas = await llamar('GET', '/auth/firmas?q=Prueba', admin);
+  check('El administrador ve quién firmó', firmas.status === 200 && firmas.data.total >= 1 && !('firma' in firmas.data.data[0]), firmas.data);
+  const unaFirma = await llamar('GET', `/auth/firmas/${firmas.data.data?.[0]?._id}`, admin);
+  check('El administrador ve la imagen de una firma', unaFirma.status === 200 && String(unaFirma.data.firma).startsWith('data:image/png'), unaFirma.status);
   check('Login con clave mala → 401', (await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'x' })).status === 401);
   check('Ruta protegida sin token → 401', (await llamar('GET', '/usuarios')).status === 401);
   const voluntario = await login('voluntario@bab.bo', 'Volun123!');
   check('Ruta de administrador con rol voluntario → 403', (await llamar('GET', '/usuarios', voluntario)).status === 403);
+  check('Las firmas solo las ve el administrador → 403', (await llamar('GET', '/auth/firmas', voluntario)).status === 403);
   const roles = await llamar('GET', '/roles', admin);
   check('Existen los 5 roles', roles.data.total === 5, roles.data);
   const usuarios = await llamar('GET', '/usuarios?limit=50', admin);
