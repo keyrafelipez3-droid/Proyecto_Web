@@ -264,6 +264,36 @@ async function main() {
   check('Un voluntario no puede ver compras (403)', (await llamar('GET', '/compras', voluntario)).status === 403);
   const portalDon = await llamar('GET', '/mi/donante/resumen', donanteUser);
   check('Portal del donante: ve sus propias donaciones e impacto', portalDon.status === 200 && portalDon.data.donante.nombre === 'Diego Donante', portalDon.data);
+
+  console.log('\nCertificados');
+  const elegibles = await llamar('GET', '/certificados/beneficiarios', admin);
+  const perfilVol = await llamar('GET', '/auth/perfil', voluntario);
+  const volElegible = elegibles.data.find((b: any) => b.tipo === 'voluntariado' && b.id === perfilVol.data.sub);
+  check('Solo el administrador consulta beneficiarios elegibles', elegibles.status === 200 && Array.isArray(elegibles.data) && !!volElegible, elegibles.data);
+  const certVol = await llamar('POST', '/certificados', admin, { tipo: 'voluntariado', beneficiarioId: perfilVol.data.sub });
+  check('Emitir certificado de voluntariado con participaciones recibidas', certVol.status === 201 && certVol.data.cantidadParticipaciones > 0, certVol.data);
+  check('Un voluntario no puede emitir certificados', (await llamar('POST', '/certificados', voluntario, { tipo: 'voluntariado', beneficiarioId: perfilVol.data.sub })).status === 403);
+  const propiosVol = await llamar('GET', '/certificados', voluntario);
+  check('El voluntario consulta su certificado', propiosVol.status === 200 && propiosVol.data.some((c: any) => c._id === certVol.data._id), propiosVol.data);
+  check('Otro usuario no consulta el certificado del voluntario', (await llamar('GET', `/certificados/${certVol.data._id}`, donanteUser)).status === 403);
+  const pdfVol = await fetch(`${API}/certificados/${certVol.data._id}/pdf`, { headers: { Authorization: `Bearer ${voluntario}` } });
+  const pdfVolBytes = Buffer.from(await pdfVol.arrayBuffer());
+  check('Descarga PDF protegida con tipo y contenido correctos', pdfVol.status === 200 && !!pdfVol.headers.get('content-type')?.includes('application/pdf') && pdfVolBytes.subarray(0, 5).toString() === '%PDF-', { status: pdfVol.status, type: pdfVol.headers.get('content-type'), size: pdfVolBytes.length });
+
+  const donantesAdmin = await llamar('GET', '/donantes?q=Diego%20Donante&limit=50', admin);
+  const donanteVinculado = donantesAdmin.data.data.find((d: any) => d.nombre === 'Diego Donante' && d.usuarioId);
+  const aporteCert = donanteVinculado && await llamar('POST', '/aportes', admin, { donanteId: donanteVinculado._id, monto: 25, fecha: hoy, formaPago: 'transferencia' });
+  const certDon = donanteVinculado && aporteCert?.status === 201
+    ? await llamar('POST', '/certificados', admin, { tipo: 'donacion', beneficiarioId: donanteVinculado._id })
+    : { status: 0, data: aporteCert?.data ?? donantesAdmin.data };
+  check('Emitir certificado de donación con aporte activo para cuenta vinculada', certDon.status === 201 && certDon.data.montoBs >= 25, certDon.data);
+  const propiosDon = await llamar('GET', '/certificados', donanteUser);
+  check('El donante consulta su certificado', propiosDon.status === 200 && propiosDon.data.some((c: any) => c._id === certDon.data._id), propiosDon.data);
+  check('El historial incluye certificados vigentes', (await llamar('GET', '/certificados', admin)).data.some((c: any) => c._id === certVol.data._id && c.activo));
+  const anulado = await llamar('PATCH', `/certificados/${certVol.data._id}/anular`, admin);
+  check('El administrador anula el certificado y el voluntario deja de verlo', anulado.status === 200 && anulado.data.activo === false && !(await llamar('GET', '/certificados', voluntario)).data.some((c: any) => c._id === certVol.data._id), anulado.data);
+  check('No se descarga un certificado anulado', (await fetch(`${API}/certificados/${certVol.data._id}/pdf`, { headers: { Authorization: `Bearer ${admin}` } })).status === 400);
+
   const portalOrg = await llamar('GET', '/mi/organizacion/resumen', orgUser);
   check('Portal de la organización: ve sus entregas y personas beneficiadas', portalOrg.status === 200 && portalOrg.data.personasBeneficiadas === 90, portalOrg.data);
   const entOrg = await llamar('GET', '/mi/organizacion/entregas', orgUser);

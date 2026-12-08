@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Award,
   ArrowLeftRight,
   Boxes,
   Building2,
@@ -83,6 +84,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
     ],
   },
   { grupo: 'Mi cuenta', items: [{ href: '/cuenta', texto: 'Mi cuenta y contraseña', icono: UserRound }] },
+  { grupo: 'Certificados', items: [{ href: '/certificados', texto: 'Certificados', icono: Award, roles: ['administrador', 'voluntario', 'donante'] }] },
 ];
 
 export const puedeVer = (item: ItemMenu, rol?: Rol) =>
