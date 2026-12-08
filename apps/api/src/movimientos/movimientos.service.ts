@@ -22,6 +22,9 @@ export class MovimientosService {
 
   async crear(dto: CreateMovimientoDto, usuarioId: string) {
     const tipo = dto.tipo as TipoMovimiento;
+    if (tipo === 'entrada' || tipo === 'salida') {
+      throw new BadRequestException('Las entradas se generan al recibir alimentos y las salidas al registrar entregas');
+    }
     return enTransaccion(this.connection, async (session) => {
       const lote = await this.lotes.findById(dto.loteId).session(session ?? null);
       if (!lote) throw new NotFoundException(`No existe el lote ${dto.loteId}`);
@@ -30,7 +33,7 @@ export class MovimientosService {
       let cantidad = Number(dto.cantidad ?? 0);
       const extra: Record<string, unknown> = {};
 
-      if (tipo === 'salida' || tipo === 'merma') {
+      if (tipo === 'merma') {
         if (cantidad <= 0) throw new BadRequestException('La cantidad debe ser mayor a 0');
         if (cantidad > lote.disponible) {
           throw new BadRequestException(

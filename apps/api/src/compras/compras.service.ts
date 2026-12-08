@@ -1,12 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { AportesService } from '../aportes/aportes.service';
+import { LotesService } from '../lotes/lotes.service';
+import { enTransaccion } from '../common/transaccion';
 import { Compra } from './schemas/compra.schema';
 import { CreateCompraDto, ItemCompraDto } from './dto/create-compra.dto';
 import { UpdateCompraDto } from './dto/update-compra.dto';
+import { RecibirCompraDto } from './dto/recibir-compra.dto';
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
 
@@ -31,6 +34,8 @@ export class ComprasService extends BaseCrudService<Compra> {
     @InjectModel(Compra.name) model: Model<Compra>,
     bitacora: BitacoraService,
     private readonly aportes: AportesService,
+    private readonly lotes: LotesService,
+    @InjectConnection() private readonly connection: Connection,
   ) {
     super(model, bitacora);
   }
@@ -49,7 +54,8 @@ export class ComprasService extends BaseCrudService<Compra> {
         `El saldo no alcanza para esta compra (total Bs ${total.toFixed(2)}, saldo Bs ${saldo.toFixed(2)})`,
       );
     }
-    return super.crear({ ...dto, items, total }, usuarioId);
+    // El estado 'recibida' se asigna exclusivamente cuando se crean todos los lotes de la compra.
+    return super.crear({ ...dto, items, total, estado: 'registrada' }, usuarioId);
   }
 
   /** Si la compra ya generó lotes, cambiar sus productos o anularla rompe la trazabilidad lote → compra. */
@@ -61,25 +67,77 @@ export class ComprasService extends BaseCrudService<Compra> {
     );
   }
 
-  async desactivar(id: string, usuarioId?: string): Promise<Compra> {
-    await this.impedirSiTieneLotes(id, 'desactivar');
-    return super.desactivar(id, usuarioId);
-  }
-
   async editar(id: string, dto: UpdateCompraDto, usuarioId?: string): Promise<Compra> {
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new NotFoundException(`No existe la compra ${id}`);
+    if (actual.estado === 'recibida' || !actual.activo) {
+      throw new BadRequestException('La compra ya fue recibida o anulada y no se puede editar');
+    }
     const cambios: Record<string, unknown> = { ...dto };
     if (dto.items) {
       await this.impedirSiTieneLotes(id, 'cambiar sus productos');
-      const actual = await this.model.findById(id).lean();
-      if (!actual) throw new NotFoundException(`No existe la compra ${id}`);
       const { items, total } = this.calcular(dto.items);
       const { saldo } = await this.aportes.saldo();
-      if (actual.activo && total - actual.total > saldo) {
+      if (total - actual.total > saldo) {
         throw new BadRequestException('El saldo no alcanza para esta compra');
       }
       cambios.items = items;
       cambios.total = total;
     }
     return super.editar(id, cambios, usuarioId);
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Compra> {
+    const actual = await this.model.findById(id).lean();
+    if (!actual) throw new NotFoundException(`No existe la compra ${id}`);
+    if (actual.estado === 'recibida') {
+      throw new BadRequestException('La compra ya generó lotes y no se puede anular. Corrige existencias con ajustes de inventario');
+    }
+    await this.impedirSiTieneLotes(id, 'desactivar');
+    return super.desactivar(id, usuarioId);
+  }
+
+  async recibir(id: string, dto: RecibirCompraDto, usuarioId: string) {
+    return enTransaccion(this.connection, async (session) => {
+      const compra = await this.model.findById(id).session(session ?? null);
+      if (!compra || compra.activo === false) throw new NotFoundException(`La compra ${id} no existe o fue anulada`);
+      if (compra.estado !== 'registrada') throw new BadRequestException('Esta compra ya se recibió: no se puede ingresar dos veces al inventario');
+
+      const cantidades = new Map<string, number>();
+      for (const item of compra.items) {
+        const clave = String(item.productoId);
+        cantidades.set(clave, (cantidades.get(clave) ?? 0) + item.cantidad);
+      }
+      const recibidos = new Map<string, number>();
+      for (const item of dto.items) {
+        if (!cantidades.has(item.productoId)) throw new BadRequestException('La recepción contiene un producto que no figura en la compra');
+        recibidos.set(item.productoId, (recibidos.get(item.productoId) ?? 0) + item.cantidad);
+      }
+      for (const [productoId, cantidadComprada] of cantidades) {
+        if (Math.abs(cantidadComprada - (recibidos.get(productoId) ?? 0)) > 0.0001) {
+          throw new BadRequestException('La cantidad recibida de cada producto debe igualar la cantidad comprada; puedes repartirla en varios lotes');
+        }
+      }
+
+      // Validar ubicaciones, cadena de frío y vencimientos ANTES de escribir cualquier lote.
+      // En desarrollo puede no haber transacciones; así evitamos recepciones parciales por errores de datos.
+      for (const item of dto.items) {
+        await this.lotes.validarAlmacenamiento(item.productoId, item.ubicacionId, item.vencimiento, session);
+      }
+      const lotes: Awaited<ReturnType<LotesService['crear']>>[] = [];
+      for (const item of dto.items) {
+        lotes.push(await this.lotes.crear({
+          origen: { tipo: 'compra', id },
+          productoId: item.productoId,
+          cantidad: item.cantidad,
+          ubicacionId: item.ubicacionId,
+          vencimiento: item.vencimiento,
+        }, usuarioId, session, true));
+      }
+      compra.estado = 'recibida';
+      await compra.save({ session });
+      await this.bitacora.registrar(usuarioId, 'editar', this.tabla, new Types.ObjectId(id), session);
+      return { compra: compra.toObject(), lotes };
+    });
   }
 }

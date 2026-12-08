@@ -69,7 +69,7 @@ export class LotesService extends BaseCrudService<Lote> {
     }
   }
 
-  async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession): Promise<Lote> {
+  async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession, recepcionCompraValidada = false): Promise<Lote> {
     const trabajo = async (s: ClientSession | undefined) => {
       await this.validarAlmacenamiento(dto.productoId, dto.ubicacionId, dto.vencimiento, s);
       const [lote] = await this.model.create(
@@ -99,10 +99,13 @@ export class LotesService extends BaseCrudService<Lote> {
       await this.bitacora.registrar(usuarioId, 'crear', this.tabla, lote._id, s);
       return lote.toObject();
     };
+    if (dto.origen.tipo === 'compra' && !recepcionCompraValidada) {
+      throw new BadRequestException('Los lotes comprados se registran al recibir la compra desde Compras, no manualmente desde Lotes');
+    }
     if (session) return trabajo(session);
-    // Por POST /lotes (fuera de la recepción) el origen tiene que existir: si no, el lote rompe la
-    // trazabilidad lote → donación/compra → donante/proveedor.
-    await this.validarOrigen(dto.origen.tipo, dto.origen.id);
+    // En instalaciones de desarrollo sin replica set, la recepción puede operar sin sesión.
+    // Solo el servicio de Compras puede indicar que ya validó cada cantidad y el origen.
+    if (!recepcionCompraValidada) await this.validarOrigen(dto.origen.tipo, dto.origen.id);
     return enTransaccion(this.connection, trabajo);
   }
 

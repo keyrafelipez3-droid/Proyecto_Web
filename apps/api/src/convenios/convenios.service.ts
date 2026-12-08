@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Convenio } from './schemas/convenio.schema';
 import { CreateConvenioDto } from './dto/create-convenio.dto';
 import { UpdateConvenioDto } from './dto/update-convenio.dto';
 import { inicioDeHoy } from '../common/fechas';
+import { enTransaccion } from '../common/transaccion';
 
 @Injectable()
 export class ConveniosService extends BaseCrudService<Convenio> {
@@ -25,7 +26,8 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     { campo: 'archivoId', coleccion: 'archivos', etiqueta: 'El documento del convenio', exigirActivo: false },
   ];
 
-  constructor(@InjectModel(Convenio.name) model: Model<Convenio>, bitacora: BitacoraService) {
+  constructor(@InjectModel(Convenio.name) model: Model<Convenio>, bitacora: BitacoraService,
+    @InjectConnection() private readonly connection: Connection) {
     super(model, bitacora);
   }
 
@@ -58,39 +60,42 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     return { ...creado, convenioOrigenId: creado._id };
   }
 
-  async editar(id: string, dto: UpdateConvenioDto, usuarioId?: string): Promise<Convenio> {
-    this.validarVigencia(dto.vigencia);
-    const actual = await this.model.findById(id).lean();
-    if (!actual) throw new BadRequestException(`No existe el convenio ${id}`);
-    if (actual.estado === 'reemplazado') {
-      throw new BadRequestException('Este convenio ya fue reemplazado por una versión nueva: edita la versión vigente');
-    }
-    return super.editar(id, dto, usuarioId);
+  async editar(_id: string, _dto: UpdateConvenioDto, _usuarioId?: string): Promise<Convenio> {
+    // Evita que el botón genérico Editar se salte el historial obligatorio del convenio.
+    throw new BadRequestException('Los convenios se modifican creando una nueva versión desde la opción Nueva versión');
   }
 
   async nuevaVersion(id: string, cambios: UpdateConvenioDto, usuarioId?: string): Promise<Convenio> {
-    const anterior = await this.model.findById(id).lean();
-    if (!anterior) throw new BadRequestException(`No existe el convenio ${id}`);
-    if (anterior.estado !== 'vigente') {
-      throw new BadRequestException('Solo se puede crear una nueva versión de un convenio vigente');
-    }
-    this.validarVigencia(cambios.vigencia);
-    const { _id, createdAt, updatedAt, ...base } = anterior as typeof anterior & {
-      _id: Types.ObjectId;
-      createdAt?: Date;
-      updatedAt?: Date;
-    };
-    const nueva = await this.model.create({
-      ...base,
-      ...cambios,
-      version: anterior.version + 1,
-      convenioOrigenId: anterior.convenioOrigenId ?? _id,
-      estado: 'vigente',
+    return enTransaccion(this.connection, async (session) => {
+      const anterior = await this.model.findById(id).session(session ?? null);
+      if (!anterior) throw new BadRequestException(`No existe el convenio ${id}`);
+      if (anterior.estado !== 'vigente') {
+        throw new BadRequestException('Solo se puede crear una nueva versión de un convenio vigente');
+      }
+      if (cambios.donanteId && String(cambios.donanteId) !== String(anterior.donanteId)) {
+        throw new BadRequestException('No se puede cambiar de donante en una nueva versión del mismo convenio');
+      }
+      this.validarVigencia(cambios.vigencia);
+      const { _id, createdAt, updatedAt, ...base } = anterior.toObject() as typeof anterior & {
+        _id: Types.ObjectId;
+        createdAt?: Date;
+        updatedAt?: Date;
+      };
+      const [nueva] = await this.model.create([{
+        ...base,
+        ...cambios,
+        version: anterior.version + 1,
+        convenioOrigenId: anterior.convenioOrigenId ?? _id,
+        estado: 'vigente',
+      }], { session });
+      const resultado = await this.model.updateOne({ _id, estado: 'vigente' }, { estado: 'reemplazado' }, { session });
+      if (resultado.modifiedCount !== 1) {
+        throw new BadRequestException('El convenio cambió mientras creabas la versión: vuelve a cargar el listado');
+      }
+      await this.bitacora.registrar(usuarioId, 'editar', this.tabla, _id, session);
+      await this.bitacora.registrar(usuarioId, 'crear', this.tabla, nueva._id, session);
+      return nueva.toObject();
     });
-    await this.model.updateOne({ _id }, { estado: 'reemplazado' });
-    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, _id);
-    await this.bitacora.registrar(usuarioId, 'crear', this.tabla, nueva._id);
-    return nueva.toObject();
   }
 
   async historial(id: string) {

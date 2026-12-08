@@ -139,6 +139,8 @@ async function main() {
     archivoId: subidoPdf.data._id,
   });
   check('Convenio con su PDF', conv.status === 201 && conv.data.archivoId, conv.data);
+  check('No se puede saltar el historial editando un convenio en el lugar',
+    (await llamar('PATCH', `/convenios/${conv.data._id}`, admin, { frecuencia: 'semanal' })).status === 400);
   const v2 = await llamar('POST', `/convenios/${conv.data._id}/nueva-version`, admin, { frecuencia: 'quincenal' });
   const v1 = await llamar('GET', `/convenios/${conv.data._id}`, admin);
   check('Segunda versión (version 2) y la primera queda reemplazado', v2.data.version === 2 && v1.data.estado === 'reemplazado', { v2: v2.data, v1: v1.data?.estado });
@@ -205,7 +207,9 @@ async function main() {
   const sinMotivo = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'merma', cantidad: 1 });
   check('Merma sin motivo se rechaza', sinMotivo.status === 400, sinMotivo.data);
   const negativo = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'salida', cantidad: 999 });
-  check('Una salida mayor al disponible se rechaza (nunca negativo)', negativo.status === 400, negativo.data);
+  check('No se permite salida manual: solo mediante entrega registrada', negativo.status === 400, negativo.data);
+  const mermaExcesiva = await llamar('POST', '/movimientos', voluntario, { loteId: loteArroz._id, tipo: 'merma', cantidad: 999, motivo: 'Error de conteo' });
+  check('Una merma mayor al disponible se rechaza (nunca negativo)', mermaExcesiva.status === 400, mermaExcesiva.data);
   await llamar('POST', '/movimientos', admin, { loteId: loteArroz._id, tipo: 'ajuste', cantidad: -2, motivo: 'Conteo físico' });
   for (const l of [...rec1.data.lotes, ...lotesDon2]) {
     const v = (await llamar('GET', `/lotes/${l._id}/verificacion`, admin)).data;
@@ -398,6 +402,33 @@ async function main() {
   check('Demasiados intentos de login seguidos: 429 (bloqueo por un minuto)', bloqueado);
   const cab = await fetch(`${API}/salud`);
   check('Cabeceras de seguridad (helmet) presentes', cab.headers.get('x-content-type-options') === 'nosniff');
+
+  console.log('\nRecepción de compras: una compra entra al inventario una sola vez');
+  const loteCompraManual = await llamar('POST', '/lotes', admin, {
+    origen: { tipo: 'compra', id: compra.data._id }, productoId: arroz._id,
+    ubicacionId: central._id, cantidad: 20,
+  });
+  check('Los lotes de compra no se crean por fuera de Compras', loteCompraManual.status === 400, loteCompraManual.data);
+  const compraRecibirParcial = await llamar('POST', `/compras/${compra.data._id}/recibir`, admin, {
+    items: [{ productoId: arroz._id, cantidad: 19, ubicacionId: central._id }],
+  });
+  check('La recepción no acepta menos cantidad que la comprada', compraRecibirParcial.status === 400);
+  const compraRecibirAjena = await llamar('POST', `/compras/${compra.data._id}/recibir`, admin, {
+    items: [{ productoId: leche._id, cantidad: 20, ubicacionId: camara._id }],
+  });
+  check('La recepción no permite introducir otros productos', compraRecibirAjena.status === 400);
+  const antesDeCompra = (await llamar('GET', '/lotes/stock', admin)).data.find((x: any) => x.nombre === 'Arroz')?.disponible ?? 0;
+  const compraRecibida = await llamar('POST', `/compras/${compra.data._id}/recibir`, admin, {
+    items: [{ productoId: arroz._id, cantidad: 20, ubicacionId: central._id, vencimiento: '2027-06-30' }],
+  });
+  check('Recibir la compra crea un lote y cambia estado a recibida', compraRecibida.status === 201 && compraRecibida.data.lotes.length === 1 && compraRecibida.data.compra.estado === 'recibida', compraRecibida.data);
+  const despuesDeCompra = (await llamar('GET', '/lotes/stock', admin)).data.find((x: any) => x.nombre === 'Arroz')?.disponible ?? 0;
+  check('La compra incrementa el stock en la cantidad adquirida', despuesDeCompra === antesDeCompra + 20);
+  check('No se registra por segunda vez la misma compra', (await llamar('POST', `/compras/${compra.data._id}/recibir`, admin, {
+    items: [{ productoId: arroz._id, cantidad: 20, ubicacionId: central._id }],
+  })).status === 400);
+  check('Una compra recibida no se puede modificar', (await llamar('PATCH', `/compras/${compra.data._id}`, admin, { fecha: hoy })).status === 400);
+  check('Una compra recibida no se puede anular', (await llamar('PATCH', `/compras/${compra.data._id}/desactivar`, admin)).status === 400);
 
   console.log(`\n${ok} correctas, ${fallos} fallidas`);
   process.exit(fallos ? 1 : 0);
