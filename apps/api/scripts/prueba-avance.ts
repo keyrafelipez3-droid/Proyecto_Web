@@ -43,8 +43,14 @@ async function subir(token: string, nombre: string, mime: string, bytes: Buffer,
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 
-const login = async (email: string, password: string) =>
-  (await llamar('POST', '/auth/login', undefined, { email, password })).data.access_token as string;
+const VERSION_TERMINOS = '2026-12-07';
+
+// Inicia sesión y acepta los términos vigentes (el sistema no deja trabajar sin aceptarlos).
+const login = async (email: string, password: string) => {
+  const token = (await llamar('POST', '/auth/login', undefined, { email, password })).data.access_token as string;
+  await llamar('PATCH', '/auth/aceptar-terminos', token, { version: VERSION_TERMINOS });
+  return token;
+};
 
 async function main() {
   console.log(`Probando ${API}\n`);
@@ -56,6 +62,12 @@ async function main() {
   const r = await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'Admin123!' });
   check('Login devuelve un token', r.status === 200 && typeof r.data.access_token === 'string', r.data);
   const admin = r.data.access_token;
+  check('El login avisa que faltan aceptar los términos', r.data.usuario?.terminosPendientes === true, r.data.usuario);
+  check('Sin aceptar los términos no se puede trabajar → 403', (await llamar('GET', '/usuarios', admin)).status === 403);
+  const terminosViejos = await llamar('PATCH', '/auth/aceptar-terminos', admin, { version: '2020-01-01' });
+  check('Aceptar una versión vieja de los términos: rechazado', terminosViejos.status === 400, terminosViejos.data);
+  const acepta = await llamar('PATCH', '/auth/aceptar-terminos', admin, { version: VERSION_TERMINOS });
+  check('Aceptar los términos vigentes', acepta.status === 200, acepta.data);
   check('Login con clave mala → 401', (await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'x' })).status === 401);
   check('Ruta protegida sin token → 401', (await llamar('GET', '/usuarios')).status === 401);
   const voluntario = await login('voluntario@bab.bo', 'Volun123!');
@@ -87,6 +99,11 @@ async function main() {
   check('Crear y desactivar dejan filas en la bitácora', acciones.includes('crear') && acciones.includes('desactivar'), acciones);
   const emer = await llamar('POST', '/emergencias', admin, { tipo: 'incendio', zona: 'Tunari', fecha: hoy, afectados: 80 });
   check('Crear emergencia', emer.status === 201, emer.data);
+  const enDias = (n: number) => new Date(Date.now() - 4 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+  const emerFutura = await llamar('POST', '/emergencias', admin, { tipo: 'sequia', zona: 'Tiquipaya', fecha: enDias(2), afectados: 44 });
+  check('Una emergencia puede registrarse hasta 2 días después de hoy', emerFutura.status === 201, emerFutura.data);
+  const emerLejana = await llamar('POST', '/emergencias', admin, { tipo: 'sequia', zona: 'Tiquipaya', fecha: enDias(5), afectados: 44 });
+  check('Una emergencia con fecha a más de 2 días se rechaza (400)', emerLejana.status === 400, emerLejana.data);
 
   console.log('\nDonantes y dinero');
   const tipos = ['empresa', 'institucion', 'persona'];
@@ -264,6 +281,15 @@ async function main() {
   check('Un voluntario no puede ver compras (403)', (await llamar('GET', '/compras', voluntario)).status === 403);
   const portalDon = await llamar('GET', '/mi/donante/resumen', donanteUser);
   check('Portal del donante: ve sus propias donaciones e impacto', portalDon.status === 200 && portalDon.data.donante.nombre === 'Diego Donante', portalDon.data);
+  const puntos = await llamar('GET', '/mi/donante/puntos', donanteUser);
+  check('El donante ve las bodegas y puntos de acopio donde puede entregar', puntos.status === 200 && puntos.data.some((x: any) => x._id === String(central._id)), puntos.data);
+  const hoyBo = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  const anuncio = await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, pesoKg: 12, observaciones: '6 bolsas de arroz' });
+  check('El donante anuncia una donación con un botón y queda anunciada a su nombre', anuncio.status === 201 && anuncio.data.estado === 'anunciada', anuncio.data);
+  const anuncioViejo = await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: '2020-01-01', observaciones: 'arroz' });
+  check('El donante no puede anunciar una donación con fecha pasada (400)', anuncioViejo.status === 400, anuncioViejo.data);
+  check('El donante debe decir qué va a donar (400)', (await llamar('POST', '/mi/donante/donaciones', donanteUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, observaciones: '' })).status === 400);
+  check('Una organización no puede anunciar donaciones (403)', (await llamar('POST', '/mi/donante/donaciones', orgUser, { punto: 'bodega', ubicacionId: central._id, fecha: hoyBo, observaciones: 'x' })).status === 403);
   const portalOrg = await llamar('GET', '/mi/organizacion/resumen', orgUser);
   check('Portal de la organización: ve sus entregas y personas beneficiadas', portalOrg.status === 200 && portalOrg.data.personasBeneficiadas === 90, portalOrg.data);
   const entOrg = await llamar('GET', '/mi/organizacion/entregas', orgUser);
@@ -290,9 +316,11 @@ async function main() {
   console.log('\nCuentas y privacidad');
   const sinConsent = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante' });
   check('Registro sin aceptar el aviso de privacidad: rechazado', sinConsent.status === 400, sinConsent.data);
-  const claveDebil = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: '123456', rol: 'donante', aceptaPrivacidad: true });
+  const sinTerminos = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante', aceptaPrivacidad: true });
+  check('Registro sin aceptar los términos y condiciones: rechazado', sinTerminos.status === 400, sinTerminos.data);
+  const claveDebil = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: '123456', rol: 'donante', aceptaPrivacidad: true, aceptaTerminos: true });
   check('Contraseña débil (solo números): rechazada', claveDebil.status === 400, claveDebil.data);
-  const reg = await llamar('POST', '/auth/registro', undefined, { nombre: 'Panadería Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante', aceptaPrivacidad: true });
+  const reg = await llamar('POST', '/auth/registro', undefined, { nombre: 'Panadería Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante', aceptaPrivacidad: true, aceptaTerminos: true });
   check('Registro con consentimiento: queda pendiente', reg.status === 201 && reg.data.usuario.estado === 'pendiente', reg.data);
   const adminId = (await llamar('GET', '/auth/perfil', admin)).data.sub;
   check('El administrador no puede desactivarse a sí mismo', (await llamar('PATCH', `/usuarios/${adminId}/desactivar`, admin)).status === 400);

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   animate,
   motion,
@@ -13,9 +13,12 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { ArrowRight, Building2, HandHeart, PackageCheck, Scale, Truck } from 'lucide-react';
+import { ArrowRight, Building2, HandHeart, HeartHandshake, PackageCheck, Scale, Truck, Users, Weight } from 'lucide-react';
 import { API_URL } from '@/lib/api';
-import { AnimacionBanco } from '@/components/AnimacionBanco';
+import { IlustracionAndina } from '@/components/IlustracionAndina';
+import { puede3D, Viaje } from '@/components/viaje/Viaje';
+import { Canasta3D } from '@/components/canasta/Canasta3D';
+import { BotonWhatsApp } from '@/components/BotonWhatsApp';
 import './bienvenida.css';
 
 /*
@@ -51,18 +54,20 @@ export default function Bienvenida() {
       <main>
         <Portada />
         <Cifras />
-        <ComoFunciona />
+        <Recorrido />
         <Calculadora />
         <Cierre />
       </main>
       <Pie />
+      <BotonWhatsApp />
     </div>
   );
 }
 
 /* ---------- Barra de navegación: se compacta al bajar ---------- */
 function Barra() {
-  const { scrollY } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
+  const avance = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
   const [compacta, setCompacta] = useState(false);
   useMotionValueEvent(scrollY, 'change', (y) => setCompacta(y > 40));
 
@@ -81,10 +86,12 @@ function Barra() {
           <a href="#calcula">Calcula tu aporte</a>
           <Link href="/login">Ingresar</Link>
         </nav>
-        <Link href="/registro" className="bv-boton">
-          Quiero donar
+        <Link href="/registro" className="bv-boton bv-boton-brillo">
+          <HandHeart aria-hidden size={18} />
+          Donar ahora
         </Link>
       </div>
+      <motion.span className="bv-avance" style={{ scaleX: avance }} aria-hidden="true" />
     </header>
   );
 }
@@ -96,23 +103,49 @@ function Portada() {
   const reducir = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, reducir ? 0 : 90]);
+  const desplazo = useTransform(scrollYProgress, [0, 1], [0, reducir ? 0 : 90]);
+  const mx = useSpring(0, { stiffness: 80, damping: 18 });
+  const my = useSpring(0, { stiffness: 80, damping: 18 });
+  const y = useTransform(() => desplazo.get() + my.get());
+  const giro = useTransform(mx, [-14, 14], [-1.2, 1.2]);
+  const [con3D, setCon3D] = useState(false);
+  useEffect(() => setCon3D(puede3D()), []);
+  const sin3D = useCallback(() => setCon3D(false), []);
+  let palabra = 0;
+
+  const mover = (e: React.PointerEvent<HTMLElement>) => {
+    if (reducir || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set(((e.clientX - r.left) / r.width - 0.5) * 28);
+    my.set(((e.clientY - r.top) / r.height - 0.5) * 20);
+  };
+  const soltar = () => {
+    mx.set(0);
+    my.set(0);
+  };
 
   return (
-    <section className="bv-portada" id="portada" ref={ref}>
+    <section className="bv-portada" id="portada" ref={ref} onPointerMove={mover} onPointerLeave={soltar}>
       <div className="bv-ancho bv-portada-grid">
         <div>
           <h1 className="bv-titulo">
-            {TITULO.map((linea, i) => (
-              <span key={linea} className="bv-mascara">
-                <motion.span
-                  className="bv-linea"
-                  initial={reducir ? false : { y: '105%' }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.9, ease: salida, delay: 0.1 + i * 0.12 }}
-                >
-                  {linea}
-                </motion.span>
+            {TITULO.map((linea) => (
+              <span key={linea} className="bv-linea">
+                {linea.split(' ').map((p) => {
+                  const k = palabra++;
+                  return (
+                    <span key={`${p}-${k}`} className="bv-mascara">
+                      <motion.span
+                        className="bv-palabra"
+                        initial={reducir ? false : { y: '110%', rotate: 4 }}
+                        animate={{ y: 0, rotate: 0 }}
+                        transition={{ duration: 0.85, ease: salida, delay: 0.08 + k * 0.055 }}
+                      >
+                        {p}
+                      </motion.span>
+                    </span>
+                  );
+                })}
               </span>
             ))}
           </h1>
@@ -140,9 +173,13 @@ function Portada() {
             </a>
           </motion.div>
         </div>
-        <motion.div className="bv-ilustracion" style={{ y }}>
-          <AnimacionBanco />
-        </motion.div>
+        {con3D ? (
+          <Canasta3D quieta={!!reducir} alFallar={sin3D} />
+        ) : (
+          <motion.div className="bv-ilustracion" style={{ x: mx, y, rotate: giro }}>
+            <IlustracionAndina />
+          </motion.div>
+        )}
       </div>
     </section>
   );
@@ -150,6 +187,7 @@ function Portada() {
 
 /* ---------- Cifras reales, con conteo al entrar en pantalla ---------- */
 function Cifras() {
+  const reducir = useReducedMotion();
   const [datos, setDatos] = useState<Impacto | null>(null);
   const [fallo, setFallo] = useState(false);
 
@@ -164,10 +202,10 @@ function Cifras() {
 
   const cifras = datos
     ? [
-        { valor: datos.kgRecibidos, sufijo: ' kg', texto: 'de alimentos recibidos y registrados' },
-        { valor: datos.personasBeneficiadas, sufijo: '', texto: 'personas alcanzadas con entregas' },
-        { valor: datos.entregas, sufijo: '', texto: 'entregas con comprobante firmado' },
-        { valor: datos.organizaciones, sufijo: '', texto: 'organizaciones sociales verificadas' },
+        { valor: datos.kgRecibidos, sufijo: ' kg', texto: 'de alimentos recibidos y registrados', icono: Weight },
+        { valor: datos.personasBeneficiadas, sufijo: '', texto: 'personas alcanzadas con entregas', icono: Users },
+        { valor: datos.entregas, sufijo: '', texto: 'entregas con comprobante firmado', icono: Truck },
+        { valor: datos.organizaciones, sufijo: '', texto: 'organizaciones sociales verificadas', icono: HeartHandshake },
       ]
     : [];
 
@@ -186,13 +224,23 @@ function Cifras() {
           {datos ? `, al ${new Date(datos.actualizado).toLocaleDateString('es-BO', { timeZone: 'America/La_Paz' })}` : ''}.
         </p>
         <dl className="bv-cifras-grid">
-          {cifras.map((c) => (
-            <div key={c.texto} className="bv-cifra">
+          {cifras.map((c, i) => (
+            <motion.div
+              key={c.texto}
+              className="bv-cifra"
+              initial={reducir ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.6, ease: salida, delay: i * 0.08 }}
+            >
               <dt>{c.texto}</dt>
               <dd>
+                <span className="bv-cifra-icono" aria-hidden="true">
+                  <c.icono size={20} />
+                </span>
                 <Contador hasta={c.valor} sufijo={c.sufijo} />
               </dd>
-            </div>
+            </motion.div>
           ))}
         </dl>
       </div>
@@ -228,6 +276,17 @@ function Contador({ hasta, sufijo }: { hasta: number; sufijo: string }) {
       </span>
     </span>
   );
+}
+
+/* ---------- Recorrido en 3D, o los pasos si el equipo no puede con él ---------- */
+function Recorrido() {
+  const reducir = useReducedMotion();
+  const [modo, setModo] = useState<'pasos' | '3d'>('pasos');
+  useEffect(() => {
+    if (!reducir && puede3D()) setModo('3d');
+  }, [reducir]);
+  const alFallar = useCallback(() => setModo('pasos'), []);
+  return modo === '3d' && !reducir ? <Viaje alFallar={alFallar} /> : <ComoFunciona />;
 }
 
 /* ---------- Cómo funciona: la línea se dibuja al bajar ---------- */
@@ -341,6 +400,7 @@ function Calculadora() {
               step={10}
               value={monto}
               onChange={(e) => setMonto(Number(e.target.value))}
+              style={{ '--lleno': `${((monto - 15) / (1500 - 15)) * 100}%` } as React.CSSProperties}
             />
           </label>
         </div>
@@ -349,6 +409,7 @@ function Calculadora() {
             <NumeroSuave valor={platos} />
             <span>platos de comida</span>
           </p>
+          <span className="bv-resultado-separador" aria-hidden="true" />
           <p className="bv-resultado-fila secundaria">
             <NumeroSuave valor={familias} />
             <span>{familias === 1 ? 'familia alimentada por un día' : 'familias alimentadas por un día'}</span>
@@ -388,13 +449,17 @@ function Cierre() {
         </h2>
         <div className="bv-cierre-grid">
           <article className="bv-cierre-caso">
-            <Building2 aria-hidden size={28} />
+            <span className="bv-cierre-icono" aria-hidden="true">
+              <Building2 size={24} />
+            </span>
             <h3>Empresas y productores</h3>
             <p>¿Tienes alimento apto que no vas a vender? Lo recogemos o lo recibes en nuestras bodegas, y te mostramos adónde llegó.</p>
             <BotonMagnetico href="/registro">Registrar mi empresa</BotonMagnetico>
           </article>
           <article className="bv-cierre-caso">
-            <HandHeart aria-hidden size={28} />
+            <span className="bv-cierre-icono" aria-hidden="true">
+              <HandHeart size={24} />
+            </span>
             <h3>Comedores, hogares y albergues</h3>
             <p>Si alimentas a personas en situación vulnerable, regístrate. Verificamos tu organización y podrás pedir alimentos.</p>
             <BotonMagnetico href="/registro">Registrar mi organización</BotonMagnetico>
@@ -433,12 +498,31 @@ function BotonMagnetico({ href, children }: { href: string; children: React.Reac
 function Pie() {
   return (
     <footer className="bv-pie">
-      <div className="bv-ancho bv-pie-fila">
-        <span>Banco de Alimentos de Bolivia: el primer banco de alimentos del país, nacido en 2017 en Cochabamba.</span>
-        <nav aria-label="Enlaces del pie">
-          <Link href="/privacidad">Aviso de privacidad</Link>
-          <Link href="/login">Ingresar al sistema</Link>
+      <div className="bv-ancho bv-pie-grid">
+        <div className="bv-pie-marca">
+          <img src="/marca/jucumari-icono.svg" alt="" width={44} height={44} />
+          <p>
+            <strong>Banco de Alimentos de Bolivia</strong>
+            El primer banco de alimentos del país, nacido en 2017 en Cochabamba.
+          </p>
+        </div>
+        <nav aria-label="Secciones de la página" className="bv-pie-columna">
+          <h3>La página</h3>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#impacto">Impacto</a>
+          <a href="#calcula">Calcula tu aporte</a>
         </nav>
+        <nav aria-label="Cuenta" className="bv-pie-columna">
+          <h3>Tu cuenta</h3>
+          <Link href="/registro">Registrarme</Link>
+          <Link href="/login">Ingresar al sistema</Link>
+          <Link href="/terminos">Términos y condiciones</Link>
+          <Link href="/privacidad">Aviso de privacidad</Link>
+        </nav>
+      </div>
+      <div className="bv-ancho bv-pie-final">
+        <span>© {new Date().getFullYear()} Banco de Alimentos de Bolivia</span>
+        <span>Hecho en Bolivia</span>
       </div>
     </footer>
   );

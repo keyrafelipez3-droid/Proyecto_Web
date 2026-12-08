@@ -36,7 +36,7 @@ const camposRecibir: Campo[] = [
       { clave: 'motivo', etiqueta: 'Motivo', tipo: 'text', requerido: true, maxLargo: 120 },
     ],
   },
-  { clave: 'archivos', etiqueta: 'Fotos o videos de la recepción', tipo: 'archivos', tabla: 'donaciones', aceptar: '.jpg,.jpeg,.png,.mp4' },
+  { clave: 'archivos', etiqueta: 'Fotos, videos o planilla de pesaje', tipo: 'archivos', tabla: 'donaciones', aceptar: '.jpg,.jpeg,.png,.mp4,.pdf,.xlsx' },
 ];
 
 export default function DonacionesPage() {

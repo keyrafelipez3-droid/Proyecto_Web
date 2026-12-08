@@ -3,6 +3,7 @@ import { EsTelefono } from '../../common/validacion';
 import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsMongoId, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { ESTADOS_ORGANIZACION, TIPOS_ORGANIZACION } from '../schemas/organizacion.schema';
+import { GeoDto } from '../../common/dto/geo.dto';
 
 export class ResponsableDto {
   @ApiPropertyOptional({ example: 'Hna. Rosa Choque' })
@@ -51,4 +52,15 @@ export class CreateOrganizacionDto {
   @IsOptional()
   @IsMongoId()
   usuarioId?: string;
+
+  @ApiPropertyOptional({ description: 'Respaldo de la verificación: personería, acta o foto (POST /api/archivos)' })
+  @IsOptional()
+  @IsMongoId()
+  documentoId?: string;
+
+  @ApiPropertyOptional({ type: GeoDto, description: 'Departamento y punto en el mapa de Bolivia' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GeoDto)
+  geo?: GeoDto;
 }

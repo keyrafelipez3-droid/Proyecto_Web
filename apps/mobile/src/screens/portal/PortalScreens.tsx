@@ -36,7 +36,7 @@ function usarCarga<T>(ruta: string) {
   return { datos, error, cargando, cargar };
 }
 
-export function InicioDonante({ usuario, salir }: { usuario: UsuarioSesion; salir: () => void }) {
+export function InicioDonante({ usuario, salir, ir }: { usuario: UsuarioSesion; salir: () => void; ir: Navegar }) {
   const resumen = usarCarga<any>('/mi/donante/resumen');
   const donaciones = usarCarga<any[]>('/mi/donante/donaciones');
   const r = resumen.datos;
@@ -49,6 +49,7 @@ export function InicioDonante({ usuario, salir }: { usuario: UsuarioSesion; sali
       <Text style={estilos.titulo}>Gracias, {r?.donante?.nombre ?? usuario.nombre}</Text>
       <Text style={estilos.suave}>Esto es lo que donaste y a dónde llegó.</Text>
       <Error texto={resumen.error} />
+      <Boton texto="Donar" onPress={() => ir({ pantalla: 'donar' })} />
       {r ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Tarjeta valor={r.impacto.entregas} titulo="entregas con tus alimentos" />
@@ -65,7 +66,11 @@ export function InicioDonante({ usuario, salir }: { usuario: UsuarioSesion; sali
             {fecha(d.fecha)} · {d.estado}
           </Text>
           <Text style={estilos.suave}>
-            {d.pesoKg} kg · {d.lotes?.map((l: any) => `${l.producto} ${l.cantidad} ${l.unidad}`).join(', ') || 'sin lotes'}
+            {d.lotes?.length
+              ? `${d.pesoKg} kg · ${d.lotes.map((l: any) => `${l.producto} ${l.cantidad} ${l.unidad}`).join(', ')}`
+              : d.observaciones
+                ? `Anunciaste: ${d.observaciones}`
+                : 'Todavía sin recibir'}
           </Text>
         </View>
       ))}
@@ -98,7 +103,7 @@ export function InicioOrganizacion({ salir, ir }: { salir: () => void; ir: Naveg
       {r ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Tarjeta valor={r.entregas} titulo="entregas recibidas" />
-          <Tarjeta valor={r.personasBeneficiadas} titulo="personas beneficiadas" />
+          <Tarjeta valor={r.personasBeneficiadas} titulo="personas alcanzadas (suma de entregas)" />
         </View>
       ) : null}
       <Text style={estilos.subtitulo}>Mis solicitudes</Text>

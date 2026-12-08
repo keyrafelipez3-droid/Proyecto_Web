@@ -10,7 +10,7 @@ export class OrganizacionesService extends BaseCrudService<Organizacion> {
   protected readonly tabla = 'organizaciones';
   protected camposBusqueda = ['nombre', 'zona', 'responsable.nombre'];
   protected desactivacion = { estado: 'inactiva' };
-  protected populate = [];
+  protected populate = [{ path: 'documentoId', select: 'url formato' }];
   protected filtrosPermitidos = ['zona'];
 
   constructor(@InjectModel(Organizacion.name) model: Model<Organizacion>, bitacora: BitacoraService) {

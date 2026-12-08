@@ -3,6 +3,7 @@ import { EsTelefono } from '../../common/validacion';
 import { Type } from 'class-transformer';
 import { IsDateString, IsEnum, IsInt, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { ESTADOS_EMERGENCIA, TIPOS_EMERGENCIA } from '../schemas/emergencia.schema';
+import { GeoDto } from '../../common/dto/geo.dto';
 
 export class AutoridadDto {
   @ApiPropertyOptional({ example: 'Juan Pérez' })
@@ -50,4 +51,10 @@ export class CreateEmergenciaDto {
   @IsOptional()
   @IsEnum(ESTADOS_EMERGENCIA)
   estado?: string;
+
+  @ApiPropertyOptional({ type: GeoDto, description: 'Departamento y punto en el mapa de Bolivia' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GeoDto)
+  geo?: GeoDto;
 }

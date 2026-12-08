@@ -38,6 +38,10 @@ function validarValor(c: Campo, v: unknown): string {
       const anio = d.getUTCFullYear();
       if (anio < 2000 || anio > 2100) return 'Revisa el año de la fecha';
       if (c.noFutura && String(v) > new Date().toLocaleDateString('en-CA')) return 'La fecha no puede ser futura';
+      if (c.maxDiasFuturos !== undefined) {
+        const limite = new Date(Date.now() + c.maxDiasFuturos * 86400000).toLocaleDateString('en-CA');
+        if (String(v) > limite) return `La fecha puede ser hasta ${c.maxDiasFuturos} días después de hoy`;
+      }
       return '';
     }
     case 'password':

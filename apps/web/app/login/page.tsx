@@ -1,5 +1,6 @@
 'use client';
 
+import { ClaveConOjo } from '@/components/ui/ClaveConOjo';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -12,7 +13,6 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [verClave, setVerClave] = useState(false);
   const [tocado, setTocado] = useState({ email: false, password: false });
   const [error, setError] = useState('');
   const [inactividad] = useState(() => typeof window !== 'undefined' && window.location.search.includes('motivo=inactividad'));
@@ -80,19 +80,13 @@ export default function LoginPage() {
 
           <label className={`campo ${tocado.password && errores.password ? 'con-error' : ''}`}>
             <span className="campo-etiqueta">Contraseña</span>
-            <div className="input-con-boton">
-              <input
-                type={verClave ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onBlur={() => setTocado((t) => ({ ...t, password: true }))}
-                autoComplete="current-password"
-                aria-invalid={Boolean(tocado.password && errores.password)}
-              />
-              <button type="button" className="boton-texto" onClick={() => setVerClave((v) => !v)}>
-                {verClave ? 'Ocultar' : 'Mostrar'}
-              </button>
-            </div>
+            <ClaveConOjo
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => setTocado((t) => ({ ...t, password: true }))}
+              autoComplete="current-password"
+              aria-invalid={Boolean(tocado.password && errores.password)}
+            />
             {tocado.password && errores.password ? <span className="error-campo">{errores.password}</span> : null}
           </label>
 
@@ -114,7 +108,7 @@ export default function LoginPage() {
             ¿Eres donante o una organización? <Link href="/registro">Crea tu cuenta</Link>
           </p>
           <p className="ayuda centrado">
-            <Link href="/privacidad">Aviso de privacidad</Link>
+            <Link href="/terminos">Términos y condiciones</Link> · <Link href="/privacidad">Aviso de privacidad</Link>
           </p>
         </form>
       </div>

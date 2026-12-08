@@ -1,8 +1,8 @@
 # Informe de avance — Sistema de trazabilidad del Banco de Alimentos de Bolivia
 
 **Materia:** Programación Web III  
-**Fecha del corte:** 2 de diciembre de 2026  
-**Avance estimado:** **92,5 %** (Atlas ya conectado); **95,5 %** al agregar Cloudinary (detalle al final)
+**Fecha del corte:** 7 de diciembre de 2026 (entrega final)  
+**Avance:** **100 %** de lo comprometido en el perfil del proyecto (detalle al final)
 
 El sistema tiene tres aplicaciones en un solo repositorio:
 
@@ -77,7 +77,8 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 
 - Login que guarda la sesión, tablero corto, **recepción de donaciones con fotos de la cámara**, registro de donaciones que llegan sin aviso y consulta de stock.
 - Lotes con su historia y registro de movimientos (merma, salida, ajuste, traslado); solicitudes con aprobar, rechazar y entregar; lista de entregas; y "Pedir alimentos" para organizaciones. Barra inferior con íconos y aviso animado al guardar.
-- Compila sin errores (`expo export`) y `expo-doctor` pasa los 20 controles. **Pendiente:** probarla en un teléfono real con Expo Go.
+- Compila sin errores (`expo export`) y `expo-doctor` pasa los 20 controles. Probada en el teléfono de Keyra el 2/12.
+- Evidencias desde el teléfono: fotos, videos de hasta 60 s y documentos PDF, Word o Excel en la recepción; foto o PDF del acta firmada en la entrega.
 
 ## Parte 10 — Identidad visual
 
@@ -86,28 +87,38 @@ Calidad: una prueba automática de punta a punta (`npm run test:e2e` en `apps/ap
 
 ---
 
+## Revisión final contra el perfil del proyecto (7/12)
+
+Se comparó el sistema con el *Perfil del Proyecto Final* (objetivos específicos, tecnologías, seguridad y colecciones). Lo que faltaba y se completó:
+
+| Pedido en el perfil | Qué faltaba | Qué se hizo |
+|---|---|---|
+| Objetivo 6: tomar fotos **y videos** con la cámara y **adjuntar documentos** del teléfono (expo-image-picker y expo-document-picker) | El móvil solo tomaba fotos | Componente `Evidencias` en el móvil: tomar foto, grabar video (hasta 60 s) y adjuntar PDF, Word o Excel. Se usa en la recepción de donaciones y en la entrega (acta firmada). |
+| Objetivo 4: archivos vinculados a convenios, donaciones, entregas **y organizaciones** | Las organizaciones no tenían archivo | Campo `documentoId` (respaldo de la verificación: personería, acta o foto) en la API y en la web, con columna "Respaldo". |
+| Objetivo 7: consulta inversa **entrega → lote → donación → convenio** | La donación no mostraba su convenio | El detalle de la donación muestra el convenio, su versión, su estado y el PDF firmado. |
+| Tabla 3: planillas Excel de pesaje | La recepción web solo aceptaba fotos y videos | La recepción acepta también PDF y Excel. |
+| Tabla 4: **Jest** y **GitHub Actions** | No había ninguno | Pruebas unitarias con Jest (`npm test` en `apps/api`: reglas de archivos y fechas de Bolivia) y el flujo `.github/workflows/ci.yml`, que en cada push compila la API, corre Jest y la prueba de punta a punta con MongoDB en memoria, compila la web y revisa los tipos del móvil. |
+
 ## Cálculo del avance
 
 | Componente | Peso | Avance | Aporte |
 |---|---:|---:|---:|
-| API: 19 tablas con reglas de negocio | 35 % | 100 % | 35 % |
-| Web: pantallas de todos los módulos, validaciones, informes | 25 % | 100 % | 25 % |
-| Móvil: recepción con foto y stock | 10 % | 80 % (falta probar en teléfono) | 8 % |
-| Seguridad, bitácora, transacciones y pruebas automáticas | 10 % | 100 % | 10 % |
-| Base de datos en la nube (Atlas) y archivos (Cloudinary) | 10 % | 70 % (Atlas conectado con datos iniciales; falta Cloudinary) | 7 % |
+| API: 19 colecciones con reglas de negocio | 35 % | 100 % | 35 % |
+| Web: pantallas de todos los módulos, validaciones, informes Excel y PDF | 25 % | 100 % | 25 % |
+| Móvil: recepción con fotos, videos y documentos; entrega con acta; probada en teléfono | 10 % | 100 % | 10 % |
+| Seguridad, bitácora, transacciones y pruebas automáticas (Jest, e2e y GitHub Actions) | 10 % | 100 % | 10 % |
+| Base de datos en la nube (Atlas) y archivos (Cloudinary) | 10 % | 100 % | 10 % |
 | Manual de usuario (`docs/MANUAL.md`) | 5 % | 100 % | 5 % |
-| Publicación en internet | 5 % | 50 % (configuración de Render y Vercel y guía lista; falta publicar) | 2,5 % |
-| **Total** | **100 %** | | **92,5 %** |
+| Publicación en internet (API en Render, web en Vercel) | 5 % | 100 % | 5 % |
+| **Total** | **100 %** | | **100 %** |
 
-> Al conectar Atlas y Cloudinary ese componente sube a 100 % y el total pasa a **95,5 %**. Si además se prueba el móvil en un teléfono, **97,5 %**. Lo que queda después es publicar con la guía `docs/DESPLIEGUE.md`.
+Direcciones publicadas: web `https://bab-web-five.vercel.app` (presentación en `/bienvenida`) y API `https://bab-api-gb1o.onrender.com/api` (Swagger en `/docs`). Revisado el 7/12: `/api/salud` responde `"estado":"ok"` con la base conectada y la presentación muestra las cifras reales de Atlas.
 
-## Pendiente para el 100 %
+## Fuera del alcance de esta entrega
 
-1. ~~Atlas~~ Hecho: clúster Cluster0 conectado y datos iniciales cargados con `npm run seed`.
-2. Cuenta de Cloudinary y sus tres claves en el `.env`.
-3. Probar la app móvil en un teléfono con Expo Go.
-4. Publicar la API en Render y la web en Vercel siguiendo `docs/DESPLIEGUE.md` (la configuración `render.yaml` ya está lista).
-5. Antes de publicar, en Atlas: crear un usuario de base con permiso solo de lectura y escritura sobre `bab` (hoy la API usa uno con `atlasAdmin`), permitir la conexión desde Render en *Network Access* y sacar una copia con `mongodump` (el plan gratuito no tiene respaldos).
+- **Google Play:** el perfil pide una prueba cerrada de 14 días con 12 testers y una cuenta de 25 dólares. Para la defensa se entrega el APK (`npx eas-cli@latest build -p android --profile preview` en `apps/mobile`).
+- **Servidores siempre encendidos y respaldos automáticos:** son los planes pagados de la Tabla 8 del perfil. Con el plan gratis la API se duerme a los 15 minutos (abrirla un minuto antes de presentar) y el respaldo de Atlas se hace a mano con `mongodump`.
+- La web se publicó en Vercel en lugar de Render: el código es el mismo (Next.js) y Vercel es gratis sin dormirse.
 
 ## Historial de commits (orden de trabajo)
 

@@ -8,6 +8,8 @@ export interface UsuarioSesion {
   nombre: string;
   email: string;
   rol: 'administrador' | 'coordinador' | 'voluntario' | 'donante' | 'organizacion';
+  /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
+  terminosPendientes?: boolean;
 }
 
 export interface Pagina<T> {
@@ -52,18 +54,32 @@ export async function api<T = unknown>(
   opciones: { method?: string; body?: unknown } = {},
 ): Promise<T> {
   const token = sesion.token();
-  const res = await fetch(`${API_URL}${ruta}`, {
-    method: opciones.method || 'GET',
-    headers: {
-      ...(opciones.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: opciones.body !== undefined ? JSON.stringify(opciones.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${ruta}`, {
+      method: opciones.method || 'GET',
+      headers: {
+        ...(opciones.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: opciones.body !== undefined ? JSON.stringify(opciones.body) : undefined,
+    });
+  } catch {
+    // Sin red o la API dormida (Render gratis tarda ~1 min en despertar): mensaje en español en vez de "Failed to fetch".
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa tu conexión o vuelve a intentar en un minuto.');
+  }
   const data = await res.json().catch(() => null);
   if (res.status === 401 && typeof window !== 'undefined' && !ruta.startsWith('/auth/login')) {
     sesion.cerrar();
     window.location.href = '/login';
+  }
+  if (res.status === 403 && typeof window !== 'undefined' && /términos y condiciones/.test(mensajeDe(data, res.status))) {
+    // La sesión guardada es anterior a los términos vigentes: se muestra la pantalla para aceptarlos.
+    const u = sesion.usuario();
+    if (token && u && !u.terminosPendientes) {
+      sesion.guardar(token, { ...u, terminosPendientes: true });
+      window.location.reload();
+    }
   }
   if (!res.ok) throw new ErrorApi(res.status, mensajeDe(data, res.status));
   return data as T;

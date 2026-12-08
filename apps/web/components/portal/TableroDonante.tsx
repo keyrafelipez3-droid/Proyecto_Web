@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { bs, etiqueta, fecha, num } from '@/lib/formato';
 import { Estado } from '@/components/ui/Estado';
+import { Donar } from './Donar';
 
 interface Resumen {
   donante: { nombre: string; tipo: string };
@@ -23,12 +24,14 @@ export function TableroDonante() {
   const [convenios, setConvenios] = useState<any[]>([]);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const cargar = () => {
     api<Resumen>('/mi/donante/resumen').then(setR).catch((e) => setError(e.message));
     api<any[]>('/mi/donante/donaciones').then(setDonaciones).catch(() => undefined);
     api<any[]>('/mi/donante/aportes').then(setAportes).catch(() => undefined);
     api<any[]>('/mi/donante/convenios').then(setConvenios).catch(() => undefined);
-  }, []);
+  };
+
+  useEffect(cargar, []);
 
   if (error) {
     return (
@@ -46,6 +49,7 @@ export function TableroDonante() {
           <h1>Gracias, {r?.donante.nombre ?? '…'}</h1>
           <p className="descripcion">Aquí ves todo lo que donaste al Banco de Alimentos y a cuántas personas llegó.</p>
         </div>
+        <Donar alTerminar={cargar} />
       </header>
       {r ? (
         <div className="tarjetas">
@@ -84,7 +88,7 @@ export function TableroDonante() {
                   <th>Fecha</th>
                   <th>Lugar</th>
                   <th className="num">Peso</th>
-                  <th>Productos que entraron al inventario</th>
+                  <th>Productos</th>
                   <th>Estado</th>
                 </tr>
               </thead>
@@ -94,7 +98,13 @@ export function TableroDonante() {
                     <td>{fecha(d.fecha)}</td>
                     <td>{d.ubicacion ?? etiqueta(d.punto)}</td>
                     <td className="num">{num(d.pesoKg)} kg</td>
-                    <td>{d.lotes?.length ? d.lotes.map((l: any) => `${l.producto} (${num(l.cantidad)} ${l.unidad})`).join(', ') : '—'}</td>
+                    <td>
+                      {d.lotes?.length
+                        ? d.lotes.map((l: any) => `${l.producto} (${num(l.cantidad)} ${l.unidad})`).join(', ')
+                        : d.observaciones
+                          ? <span className="ayuda">Anunciaste: {d.observaciones}</span>
+                          : '—'}
+                    </td>
                     <td>
                       <Estado valor={d.estado} />
                     </td>
@@ -112,17 +122,19 @@ export function TableroDonante() {
           {aportes.length === 0 ? (
             <p className="vacio">Sin aportes en dinero.</p>
           ) : (
-            <table className="tabla compacta">
-              <tbody>
-                {aportes.map((a) => (
-                  <tr key={a._id}>
-                    <td>{fecha(a.fecha)}</td>
-                    <td>{etiqueta(a.formaPago)}</td>
-                    <td className="num">{bs(a.monto)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tabla-contenedor">
+              <table className="tabla compacta">
+                <tbody>
+                  {aportes.map((a) => (
+                    <tr key={a._id}>
+                      <td>{fecha(a.fecha)}</td>
+                      <td>{etiqueta(a.formaPago)}</td>
+                      <td className="num">{bs(a.monto)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
         <section className="panel">

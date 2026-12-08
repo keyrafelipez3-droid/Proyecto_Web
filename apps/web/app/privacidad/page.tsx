@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CONTACTO_BAB } from '@/lib/terminos';
 
 export const metadata = { title: 'Aviso de privacidad · Banco de Alimentos de Bolivia' };
 
@@ -10,12 +11,14 @@ export default function PrivacidadPage() {
           ← Volver
         </Link>
         <h1>Aviso de privacidad</h1>
-        <p className="ayuda">Última actualización: noviembre de 2026</p>
+        <p className="ayuda">Última actualización: 7 de diciembre de 2026. Forma parte de los <Link href="/terminos">Términos y condiciones</Link>.</p>
 
         <h2>Quién trata tus datos</h2>
         <p>
           El Banco de Alimentos de Bolivia usa este sistema para registrar donaciones, inventario y entregas de alimentos. Tus datos se
-          tratan conforme al derecho a la privacidad e intimidad reconocido en el artículo 21 de la Constitución Política del Estado.
+          tratan conforme al derecho a la privacidad e intimidad reconocido en el artículo 21 de la Constitución Política del Estado y al
+          Reglamento de Tecnologías de Información y Comunicación (Decreto Supremo 1793), que exige tu consentimiento previo, expreso e
+          informado. Guardamos la fecha en que aceptaste este aviso y los términos.
         </p>
 
         <h2>Qué datos guardamos y para qué</h2>
@@ -44,10 +47,18 @@ export default function PrivacidadPage() {
           solicitudes y entregas.
         </p>
 
+        <h2>Cuánto tiempo los guardamos</h2>
+        <p>
+          Mientras tu cuenta esté activa. Las donaciones, lotes, entregas y la bitácora se conservan aunque se desactive la cuenta, porque
+          son el respaldo de la trazabilidad de los alimentos y de la rendición de cuentas del Banco. Si pides la baja, desactivamos tu
+          cuenta y dejamos de usar tus datos de contacto.
+        </p>
+
         <h2>Tus derechos</h2>
         <p>
-          Puedes pedir conocer, corregir o eliminar tus datos escribiendo al Banco de Alimentos. Si no recibes respuesta, la Constitución
-          (artículo 130) te reconoce la Acción de Protección de Privacidad.
+          Puedes pedir conocer, corregir o eliminar tus datos, o retirar tu consentimiento, escribiendo al Banco de Alimentos de Bolivia
+          por {CONTACTO_BAB}. Si la eliminación no es posible porque el dato respalda una entrega o donación, te lo explicaremos. Si no
+          recibes respuesta, la Constitución (artículo 130) te reconoce la Acción de Protección de Privacidad.
         </p>
 
         <h2>Seguridad</h2>

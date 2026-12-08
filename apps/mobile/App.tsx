@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { sesion, UsuarioSesion } from './src/lib/api';
+import { alFaltarTerminos, sesion, UsuarioSesion } from './src/lib/api';
 import { colores, estilos } from './src/ui';
 import { Ruta, TITULOS } from './src/navegacion';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
+import { TerminosScreen } from './src/screens/auth/TerminosScreen';
 import { InicioScreen } from './src/screens/inicio/InicioScreen';
 import { RecepcionScreen } from './src/screens/donaciones/RecepcionScreen';
 import { NuevaDonacionScreen } from './src/screens/donaciones/NuevaDonacionScreen';
@@ -23,6 +24,8 @@ import { InicioDonante, InicioOrganizacion } from './src/screens/portal/PortalSc
 import { Ionicons } from '@expo/vector-icons';
 import { Aviso, MensajeAviso } from './src/componentes/Aviso';
 import { BarraInferior } from './src/componentes/BarraInferior';
+import { ViajeScreen } from './src/viaje/ViajeScreen';
+import { DonarScreen } from './src/screens/portal/DonarScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -31,6 +34,7 @@ function Aplicacion() {
   const [pila, setPila] = useState<Ruta[]>([{ pantalla: 'inicio' }]);
   const actual = pila[pila.length - 1];
   const [aviso, setAviso] = useState<MensajeAviso | null>(null);
+  const [viajePublico, setViajePublico] = useState(false);
   const avisar = useCallback((titulo: string, detalle?: string) => setAviso({ id: Date.now(), titulo, detalle }), []);
   const cerrarAviso = useCallback(() => setAviso(null), []);
 
@@ -50,6 +54,10 @@ function Aplicacion() {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (viajePublico) {
+        setViajePublico(false);
+        return true;
+      }
       if (pila.length > 1) {
         atras();
         return true;
@@ -57,13 +65,19 @@ function Aplicacion() {
       return false;
     });
     return () => sub.remove();
-  }, [pila.length]);
+  }, [pila.length, viajePublico]);
 
   const salir = async () => {
     await sesion.cerrar();
     setUsuario(null);
     setPila([{ pantalla: 'inicio' }]);
   };
+
+  useEffect(() => {
+    // Una sesión guardada antes de los términos vigentes: la API responde 403 y se muestra la pantalla para aceptarlos.
+    alFaltarTerminos(() => setUsuario((u) => (u ? { ...u, terminosPendientes: true } : u)));
+    return () => alFaltarTerminos(null);
+  }, []);
 
   if (cargando) {
     return (
@@ -73,11 +87,39 @@ function Aplicacion() {
     );
   }
 
+  if (!usuario && viajePublico) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colores.fondo }}>
+        <StatusBar style="light" />
+        <View style={[estilos.cabecera, { paddingTop: insets.top + 10 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => setViajePublico(false)} hitSlop={12}>
+            <Ionicons name="chevron-back" size={26} color="#fff" />
+          </Pressable>
+          <Text style={estilos.cabeceraTexto} numberOfLines={1}>
+            {TITULOS.viaje}
+          </Text>
+        </View>
+        <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+          <ViajeScreen />
+        </View>
+      </View>
+    );
+  }
+
   if (!usuario) {
     return (
       <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colores.primario }}>
         <StatusBar style="light" />
-        <LoginScreen onEntrar={setUsuario} />
+        <LoginScreen onEntrar={setUsuario} verViaje={() => setViajePublico(true)} />
+      </View>
+    );
+  }
+
+  if (usuario.terminosPendientes) {
+    return (
+      <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colores.fondo }}>
+        <StatusBar style="dark" />
+        <TerminosScreen usuario={usuario} onAceptar={setUsuario} salir={salir} />
       </View>
     );
   }
@@ -87,7 +129,7 @@ function Aplicacion() {
     case 'inicio':
       pantalla =
         usuario.rol === 'donante' ? (
-          <InicioDonante usuario={usuario} salir={salir} />
+          <InicioDonante usuario={usuario} salir={salir} ir={ir} />
         ) : usuario.rol === 'organizacion' ? (
           <InicioOrganizacion salir={salir} ir={ir} />
         ) : (
@@ -129,6 +171,12 @@ function Aplicacion() {
       break;
     case 'nuevaSolicitud':
       pantalla = <NuevaSolicitudScreen ir={ir} avisar={avisar} />;
+      break;
+    case 'viaje':
+      pantalla = <ViajeScreen />;
+      break;
+    case 'donar':
+      pantalla = <DonarScreen ir={ir} avisar={avisar} />;
       break;
   }
 

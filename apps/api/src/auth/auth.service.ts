@@ -7,6 +7,7 @@ import { BitacoraService } from '../bitacora/bitacora.service';
 import { LoginDto } from './dto/login.dto';
 import { RegistroDto } from '../usuarios/dto/create-usuario.dto';
 import { RolNombre, UsuarioToken } from '../common/auth/roles';
+import { VERSION_TERMINOS } from '../common/terminos';
 
 @Injectable()
 export class AuthService {
@@ -37,13 +38,19 @@ export class AuthService {
     await this.bitacora.registrar(usuario._id, 'login', 'usuarios', usuario._id);
     return {
       access_token: this.jwt.sign(payload),
-      usuario: { _id: payload.sub, nombre: payload.nombre, email: payload.email, rol: payload.rol },
+      usuario: {
+        _id: payload.sub,
+        nombre: payload.nombre,
+        email: payload.email,
+        rol: payload.rol,
+        terminosPendientes: usuario.terminosVersion !== VERSION_TERMINOS,
+      },
     };
   }
 
   async registro(dto: RegistroDto) {
     const rol = await this.roles.buscarPorNombre(dto.rol);
-    const { rol: _r, aceptaPrivacidad: _a, ...datos } = dto;
+    const { rol: _r, aceptaPrivacidad: _a, aceptaTerminos: _t, ...datos } = dto;
     const creado = await this.usuarios.crear({ ...datos, rolId: String(rol._id), estado: 'pendiente' });
     await this.usuarios.registrarConsentimiento(String((creado as any)._id));
     return {

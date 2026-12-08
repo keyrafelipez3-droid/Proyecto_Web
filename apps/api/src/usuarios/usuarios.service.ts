@@ -6,6 +6,7 @@ import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Usuario } from './schemas/usuario.schema';
 import { CreateUsuarioDto, UpdateUsuarioDto } from './dto/create-usuario.dto';
+import { VERSION_TERMINOS } from '../common/terminos';
 
 @Injectable()
 export class UsuariosService extends BaseCrudService<Usuario> {
@@ -53,7 +54,20 @@ export class UsuariosService extends BaseCrudService<Usuario> {
   }
 
   registrarConsentimiento(id: string) {
-    return this.model.updateOne({ _id: id }, { $set: { fechaConsentimiento: new Date() } });
+    const ahora = new Date();
+    return this.model.updateOne(
+      { _id: id },
+      { $set: { fechaConsentimiento: ahora, terminosVersion: VERSION_TERMINOS, fechaTerminos: ahora } },
+    );
+  }
+
+  async aceptarTerminos(usuarioId: string, version: string) {
+    if (version !== VERSION_TERMINOS) {
+      throw new BadRequestException('Los términos cambiaron: recarga la página y léelos de nuevo');
+    }
+    await this.model.updateOne({ _id: usuarioId }, { $set: { terminosVersion: version, fechaTerminos: new Date() } });
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, usuarioId);
+    return { mensaje: 'Términos aceptados', terminosVersion: version };
   }
 
   async cambiarClave(usuarioId: string, actual: string, nueva: string) {

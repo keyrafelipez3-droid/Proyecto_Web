@@ -1,5 +1,6 @@
 'use client';
 
+import { ClaveConOjo } from '@/components/ui/ClaveConOjo';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
@@ -45,7 +46,7 @@ export default function CuentaPage() {
   const campo = (id: string, etiq: string, valor: string, set: (v: string) => void, auto: string) => (
     <label className={`campo ${errores[id] ? 'con-error' : ''}`}>
       <span className="campo-etiqueta">{etiq}</span>
-      <input type="password" value={valor} onChange={(e) => set(e.target.value)} autoComplete={auto} aria-invalid={Boolean(errores[id])} />
+      <ClaveConOjo value={valor} onChange={(e) => set(e.target.value)} autoComplete={auto} aria-invalid={Boolean(errores[id])} />
       {errores[id] ? <span className="error-campo">{errores[id]}</span> : null}
     </label>
   );

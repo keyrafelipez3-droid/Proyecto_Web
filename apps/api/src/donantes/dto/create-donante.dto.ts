@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsMongoId, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { TIPOS_DONANTE } from '../schemas/donante.schema';
 import { ContactoDto } from '../../common/dto/contacto.dto';
+import { GeoDto } from '../../common/dto/geo.dto';
 
 export class CreateDonanteDto {
   @ApiProperty({ enum: TIPOS_DONANTE, example: 'empresa' })
@@ -38,4 +39,10 @@ export class CreateDonanteDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @ApiPropertyOptional({ type: GeoDto, description: 'Departamento y punto en el mapa de Bolivia' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GeoDto)
+  geo?: GeoDto;
 }

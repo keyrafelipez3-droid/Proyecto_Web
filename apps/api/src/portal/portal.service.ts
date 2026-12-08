@@ -2,21 +2,44 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { inicioDeHoy } from '../common/fechas';
+import { DonacionesService } from '../donaciones/donaciones.service';
+import { AnunciarDonacionDto } from './dto/anunciar-donacion.dto';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 @Injectable()
 export class PortalService {
-  constructor(@InjectConnection() private readonly connection: Connection) {}
+  constructor(
+    @InjectConnection() private readonly connection: Connection,
+    private readonly donaciones: DonacionesService,
+  ) {}
+
+  async puntosDonante() {
+    return this.col('ubicaciones')
+      .find({ activo: true, tipo: { $in: ['bodega', 'acopio'] } })
+      .project({ nombre: 1, tipo: 1, zona: 1 })
+      .sort({ tipo: 1, nombre: 1 })
+      .toArray();
+  }
+
+  async anunciarDonacion(usuarioId: string, dto: AnunciarDonacionDto) {
+    const d = await this.donanteDe(usuarioId);
+    return this.donaciones.anunciar(d._id, dto, usuarioId);
+  }
 
   private col(n: string) {
     return this.connection.collection(n);
   }
 
   private async donanteDe(usuarioId: string) {
-    const d = await this.col('donantes').findOne({ usuarioId: new Types.ObjectId(usuarioId) });
-    if (!d) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
-    return d;
+    const id = new Types.ObjectId(usuarioId);
+    const d = await this.col('donantes').findOne({ usuarioId: id });
+    if (d) return d;
+    const u = await this.col('usuarios').findOne({ _id: id });
+    if (!u) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
+    const nuevo = { tipo: 'persona', nombre: u.nombre, contacto: { email: u.email }, usuarioId: id, activo: true, createdAt: new Date(), updatedAt: new Date() };
+    const { insertedId } = await this.col('donantes').insertOne(nuevo);
+    return { _id: insertedId, ...nuevo };
   }
 
   private async organizacionDe(usuarioId: string) {
@@ -68,13 +91,29 @@ export class PortalService {
         { $match: { donanteId: d._id, activo: true } },
         { $sort: { fecha: -1 } },
         { $lookup: { from: 'ubicaciones', localField: 'ubicacionId', foreignField: '_id', as: 'u' } },
-        { $lookup: { from: 'lotes', let: { id: '$_id' }, pipeline: [{ $match: { $expr: { $eq: ['$origen.id', '$$id'] } } }, { $lookup: { from: 'productos', localField: 'productoId', foreignField: '_id', as: 'p' } }, { $project: { _id: 0, codigo: 1, cantidad: 1, producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] } } }], as: 'lotes' } },
+        // Un producto puede quedar en varios lotes (por ejemplo, con distinto vencimiento): al donante se le
+        // muestra una sola línea por producto con la cantidad sumada.
+        {
+          $lookup: {
+            from: 'lotes',
+            let: { id: '$_id' },
+            pipeline: [
+              { $match: { $expr: { $and: [{ $eq: ['$origen.id', '$$id'] }, { $eq: ['$origen.tipo', 'donacion'] }] } } },
+              { $group: { _id: '$productoId', cantidad: { $sum: '$cantidad' }, lotes: { $sum: 1 } } },
+              { $lookup: { from: 'productos', localField: '_id', foreignField: '_id', as: 'p' } },
+              { $project: { _id: 0, cantidad: 1, lotes: 1, producto: { $arrayElemAt: ['$p.nombre', 0] }, unidad: { $arrayElemAt: ['$p.unidad', 0] } } },
+              { $sort: { producto: 1 } },
+            ],
+            as: 'lotes',
+          },
+        },
         {
           $project: {
             fecha: 1,
             estado: 1,
             punto: 1,
             pesoKg: 1,
+            observaciones: 1,
             ubicacion: { $arrayElemAt: ['$u.nombre', 0] },
             rechazos: { $size: { $ifNull: ['$rechazos', []] } },
             lotes: 1,

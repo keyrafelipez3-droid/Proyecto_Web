@@ -1,9 +1,10 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PortalService } from './portal.service';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
+import { AnunciarDonacionDto } from './dto/anunciar-donacion.dto';
 
 @ApiTags('mi (portal)')
 @Controller('mi')
@@ -22,6 +23,20 @@ export class PortalController {
   @ApiOperation({ summary: 'Donante: sus donaciones con los lotes que generaron' })
   donaciones(@UsuarioActual() u: UsuarioToken) {
     return this.service.donacionesDonante(u.sub);
+  }
+
+  @Get('donante/puntos')
+  @Protegido('donante')
+  @ApiOperation({ summary: 'Donante: bodegas y puntos de acopio donde puede entregar' })
+  puntos() {
+    return this.service.puntosDonante();
+  }
+
+  @Post('donante/donaciones')
+  @Protegido('donante')
+  @ApiOperation({ summary: 'Donante: anunciar una donación (queda anunciada hasta que el Banco la reciba)' })
+  anunciar(@UsuarioActual() u: UsuarioToken, @Body() dto: AnunciarDonacionDto) {
+    return this.service.anunciarDonacion(u.sub, dto);
   }
 
   @Get('donante/aportes')

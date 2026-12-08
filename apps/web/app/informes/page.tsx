@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, API_URL, Pagina, sesion } from '@/lib/api';
 import { etiqueta, fecha, fechaHora, num } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
-import { GraficoBarras } from '@/components/graficos/GraficoBarras';
+import { GraficoDistribucion } from '@/components/graficos/GraficoDistribucion';
 
 interface Columna {
   clave: string;
@@ -177,17 +177,10 @@ export default function InformesPage() {
       {error ? <div className="error">{error}</div> : null}
 
       {informe && grafico && informe.filas.some((f) => Number(f[grafico.valor] ?? 0) > 0) ? (
-        <GraficoBarras
-          horizontal
+        <GraficoDistribucion
           titulo={grafico.titulo}
-          resumen={informe.filas.length > 8 ? `Los 8 con más ${grafico.unidad}` : undefined}
-          color={grafico.color}
           unidad={grafico.unidad}
-          datos={[...informe.filas]
-            .sort((a, b) => Number(b[grafico.valor] ?? 0) - Number(a[grafico.valor] ?? 0))
-            .filter((f) => Number(f[grafico.valor] ?? 0) > 0)
-            .slice(0, 8)
-            .map((f) => ({ etiqueta: String(f[grafico.etiqueta] ?? '—'), valor: Number(f[grafico.valor] ?? 0) }))}
+          datos={informe.filas.map((f) => ({ etiqueta: String(f[grafico.etiqueta] ?? '—'), valor: Number(f[grafico.valor] ?? 0) }))}
         />
       ) : null}
 
