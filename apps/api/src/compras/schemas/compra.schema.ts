@@ -44,3 +44,4 @@ export class Compra {
 
 export type CompraDocument = HydratedDocument<Compra>;
 export const CompraSchema = SchemaFactory.createForClass(Compra);
+CompraSchema.index({ proveedorId: 1, fecha: -1 });

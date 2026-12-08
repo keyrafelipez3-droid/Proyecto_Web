@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
 import { LotesService } from '../lotes/lotes.service';
@@ -27,6 +27,15 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     { path: 'archivos', select: 'url tipo formato' },
   ];
   protected filtrosPermitidos = ['donanteId', 'ubicacionId', 'punto', 'campanaId', 'convenioId'];
+  protected referencias: Referencia[] = [
+    { campo: 'donanteId', coleccion: 'donantes', etiqueta: 'El donante' },
+    { campo: 'ubicacionId', coleccion: 'ubicaciones', etiqueta: 'La ubicación de recepción' },
+    { campo: 'campanaId', coleccion: 'ubicaciones', etiqueta: 'El punto de acopio (campaña)' },
+    { campo: 'convenioId', coleccion: 'convenios', etiqueta: 'El convenio' },
+    { campo: 'voluntarioId', coleccion: 'usuarios', etiqueta: 'El voluntario' },
+    { campo: 'rechazos.productoId', coleccion: 'productos', etiqueta: 'El producto rechazado', exigirActivo: false },
+    { campo: 'archivos', coleccion: 'archivos', etiqueta: 'El archivo', exigirActivo: false },
+  ];
 
   constructor(
     @InjectModel(Donacion.name) model: Model<Donacion>,
@@ -44,8 +53,22 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     }
   }
 
+  /** El convenio de una donación tiene que ser del mismo donante y estar vigente. */
+  private async validarConvenio(convenioId?: string, donanteId?: string) {
+    if (!convenioId) return;
+    const conv = await this.connection.collection('convenios').findOne({ _id: new Types.ObjectId(convenioId) });
+    if (!conv) throw new BadRequestException('El convenio no existe');
+    if (donanteId && String(conv.donanteId) !== String(donanteId)) {
+      throw new BadRequestException('El convenio elegido es de otro donante');
+    }
+    if (conv.estado !== 'vigente' || conv.activo === false) {
+      throw new BadRequestException(`El convenio está ${conv.activo === false ? 'desactivado' : conv.estado}: elige la versión vigente`);
+    }
+  }
+
   async crear(dto: CreateDonacionDto, usuarioId?: string): Promise<Donacion> {
     this.validarEstado(dto.estado);
+    await this.validarConvenio(dto.convenioId, dto.donanteId);
     return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
   }
 
@@ -63,6 +86,10 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     if (actual.estado === 'recibida' || actual.estado === 'rechazada') {
       throw new BadRequestException(`La donación ya está ${actual.estado} y no se puede editar`);
     }
+    if (!actual.activo) throw new BadRequestException('La donación está desactivada y no se puede editar');
+    if (dto.convenioId && String(dto.convenioId) !== String(actual.convenioId ?? '')) {
+      await this.validarConvenio(dto.convenioId, dto.donanteId ?? String(actual.donanteId));
+    }
     return super.editar(id, dto, usuarioId);
   }
 
@@ -73,6 +100,7 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       if (donacion.estado === 'recibida' || donacion.estado === 'rechazada') {
         throw new BadRequestException(`La donación ya está ${donacion.estado}`);
       }
+      if (!donacion.activo) throw new BadRequestException('La donación está desactivada: no se puede recibir');
       if (dto.lotes.length === 0 && (dto.rechazos?.length ?? 0) === 0) {
         throw new BadRequestException('Indica al menos un lote recibido o un producto rechazado');
       }
@@ -91,6 +119,9 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       }
       donacion.estado = dto.lotes.length > 0 ? 'recibida' : 'rechazada';
       if (dto.pesoKg !== undefined) donacion.pesoKg = dto.pesoKg;
+      if (dto.rechazos?.length) {
+        await this.validarReferencias({ rechazos: dto.rechazos, archivos: dto.archivos });
+      }
       if (dto.rechazos) {
         donacion.rechazos.push(
           ...dto.rechazos.map((r) => ({

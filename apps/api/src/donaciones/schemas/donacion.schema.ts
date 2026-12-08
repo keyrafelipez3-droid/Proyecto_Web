@@ -63,3 +63,6 @@ export class Donacion {
 
 export type DonacionDocument = HydratedDocument<Donacion>;
 export const DonacionSchema = SchemaFactory.createForClass(Donacion);
+DonacionSchema.index({ donanteId: 1, fecha: -1 });
+DonacionSchema.index({ estado: 1, fecha: -1 });
+DonacionSchema.index({ convenioId: 1 }, { sparse: true });

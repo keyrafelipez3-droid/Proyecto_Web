@@ -42,3 +42,6 @@ export class Lote {
 export type LoteDocument = HydratedDocument<Lote>;
 export const LoteSchema = SchemaFactory.createForClass(Lote);
 LoteSchema.index({ productoId: 1, vencimiento: 1 });
+// Consulta inversa donación/compra → lotes
+LoteSchema.index({ 'origen.tipo': 1, 'origen.id': 1 });
+LoteSchema.index({ ubicacionId: 1 });

@@ -34,6 +34,7 @@ export class Movimiento {
 export type MovimientoDocument = HydratedDocument<Movimiento>;
 export const MovimientoSchema = SchemaFactory.createForClass(Movimiento);
 MovimientoSchema.index({ loteId: 1, fecha: 1 });
+MovimientoSchema.index({ tipo: 1, fecha: -1 });
 
 export function efectoEnDisponible(tipo: TipoMovimiento, cantidad: number): number {
   switch (tipo) {

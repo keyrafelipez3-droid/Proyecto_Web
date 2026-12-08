@@ -26,3 +26,4 @@ export class Aporte {
 
 export type AporteDocument = HydratedDocument<Aporte>;
 export const AporteSchema = SchemaFactory.createForClass(Aporte);
+AporteSchema.index({ donanteId: 1, fecha: -1 });

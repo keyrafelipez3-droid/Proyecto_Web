@@ -25,3 +25,4 @@ export class Bitacora {
 export type BitacoraDocument = HydratedDocument<Bitacora>;
 export const BitacoraSchema = SchemaFactory.createForClass(Bitacora);
 BitacoraSchema.index({ tabla: 1, fecha: -1 });
+BitacoraSchema.index({ usuarioId: 1, fecha: -1 });

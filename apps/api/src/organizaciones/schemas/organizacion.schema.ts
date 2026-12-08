@@ -44,3 +44,6 @@ export class Organizacion {
 
 export type OrganizacionDocument = HydratedDocument<Organizacion>;
 export const OrganizacionSchema = SchemaFactory.createForClass(Organizacion);
+// Una cuenta de usuario se vincula a lo más con una organización (relación 1 a 1).
+OrganizacionSchema.index({ usuarioId: 1 }, { unique: true, partialFilterExpression: { usuarioId: { $type: 'objectId' } } });
+OrganizacionSchema.index({ estado: 1 });

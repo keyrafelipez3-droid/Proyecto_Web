@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Convenio } from './schemas/convenio.schema';
 import { CreateConvenioDto } from './dto/create-convenio.dto';
@@ -19,6 +19,11 @@ export class ConveniosService extends BaseCrudService<Convenio> {
     { path: 'archivoId', select: 'url formato' },
   ];
   protected filtrosPermitidos = ['donanteId', 'frecuencia', 'convenioOrigenId'];
+  protected referencias: Referencia[] = [
+    { campo: 'donanteId', coleccion: 'donantes', etiqueta: 'El donante' },
+    { campo: 'productos.productoId', coleccion: 'productos', etiqueta: 'Un producto del convenio' },
+    { campo: 'archivoId', coleccion: 'archivos', etiqueta: 'El documento del convenio', exigirActivo: false },
+  ];
 
   constructor(@InjectModel(Convenio.name) model: Model<Convenio>, bitacora: BitacoraService) {
     super(model, bitacora);

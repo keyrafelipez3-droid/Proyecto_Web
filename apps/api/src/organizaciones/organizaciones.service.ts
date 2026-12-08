@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Organizacion } from './schemas/organizacion.schema';
 
@@ -12,6 +12,10 @@ export class OrganizacionesService extends BaseCrudService<Organizacion> {
   protected desactivacion = { estado: 'inactiva' };
   protected populate = [{ path: 'documentoId', select: 'url formato' }];
   protected filtrosPermitidos = ['zona'];
+  protected referencias: Referencia[] = [
+    { campo: 'usuarioId', coleccion: 'usuarios', etiqueta: 'La cuenta vinculada' },
+    { campo: 'documentoId', coleccion: 'archivos', etiqueta: 'El documento', exigirActivo: false },
+  ];
 
   constructor(@InjectModel(Organizacion.name) model: Model<Organizacion>, bitacora: BitacoraService) {
     super(model, bitacora);

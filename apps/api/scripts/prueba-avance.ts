@@ -347,6 +347,48 @@ async function main() {
   check('Cambiar la propia contraseña', cc.status === 200, cc.data);
   await llamar('PATCH', '/auth/cambiar-clave', coord, { actual: 'Coord2026nueva', nueva: 'Coord123!' });
 
+  console.log('\nIntegridad de los datos (referencias y reglas)');
+  const idFalso = '64b000000000000000000000';
+  const catsI = (await llamar('GET', '/categorias?limit=5', admin)).data.data;
+  const catDup = await llamar('POST', '/categorias', admin, { nombre: catsI[0].nombre });
+  check('Una categoría con nombre repetido: 409 (no 500)', catDup.status === 409, catDup);
+  const prodSinCat = await llamar('POST', '/productos', admin, { nombre: 'Fideo', categoriaId: idFalso, unidad: 'kg' });
+  check('Un producto con una categoría que no existe: 400', prodSinCat.status === 400, prodSinCat.data);
+  const ubisI = (await llamar('GET', '/ubicaciones?limit=50', admin)).data.data;
+  const bodegaI = ubisI.find((u: any) => u.tipo === 'bodega' && u.activo);
+  const donSinDonante = await llamar('POST', '/donaciones', coord, { donanteId: idFalso, punto: 'bodega', ubicacionId: bodegaI._id, fecha: hoy });
+  check('Una donación de un donante que no existe: 400', donSinDonante.status === 400, donSinDonante.data);
+  const orgsI = (await llamar('GET', '/organizaciones?limit=50', admin)).data.data;
+  const orgVerif = orgsI.find((o: any) => o.estado === 'verificada');
+  const solSinProd = await llamar('POST', '/solicitudes', coord, { organizacionId: orgVerif._id, productos: [{ productoId: idFalso, cantidad: 2 }] });
+  check('Una solicitud con un producto que no existe: 400', solSinProd.status === 400, solSinProd.data);
+  const usrSinRol = await llamar('POST', '/usuarios', admin, { nombre: 'Sin Rol', email: 'sinrol@bab.bo', password: 'Abcdef12!', rolId: idFalso });
+  check('Un usuario con un rol que no existe: 400', usrSinRol.status === 400, usrSinRol.data);
+  const prodsI = (await llamar('GET', '/productos?limit=50&activo=true', admin)).data.data;
+  const emerI = await llamar('POST', '/emergencias', coord, { tipo: 'incendio', zona: 'Pairumani', fecha: hoy, afectados: 10 });
+  await llamar('POST', '/solicitudes', coord, { emergenciaId: emerI.data._id, productos: [{ productoId: prodsI[0]._id, cantidad: 1 }] });
+  const cierre = await llamar('PATCH', `/emergencias/${emerI.data._id}/desactivar`, coord);
+  check('No se cierra una emergencia con solicitudes en curso: 400', cierre.status === 400, cierre.data);
+  const donanteI = (await llamar('GET', '/donantes?limit=5', admin)).data.data[0];
+  const donDesac = await llamar('POST', '/donaciones', coord, { donanteId: donanteI._id, punto: 'bodega', ubicacionId: bodegaI._id, fecha: hoy });
+  await llamar('PATCH', `/donaciones/${donDesac.data._id}/desactivar`, coord);
+  const recDesac = await llamar('POST', `/donaciones/${donDesac.data._id}/recibir`, coord, { lotes: [{ productoId: prodsI[0]._id, cantidad: 1 }], pesoKg: 1 });
+  check('Una donación desactivada no se puede recibir: 400', recDesac.status === 400, recDesac.data);
+  const entFutura = await llamar('POST', '/entregas', coord, { solicitudId: idFalso, fecha: enDias(3), recibidoPor: { nombre: 'Persona X' } });
+  check('Una entrega con fecha futura: 400', entFutura.status === 400, entFutura.data);
+  const rolDonante = (await llamar('GET', '/roles', admin)).data.data.find((x: any) => x.nombre === 'donante');
+  await llamar('POST', '/usuarios', admin, { nombre: 'Donante Nuevo', email: 'donante.nuevo@bab.bo', password: 'Donan123!', rolId: rolDonante._id, estado: 'activo' });
+  const nuevoDonante = await login('donante.nuevo@bab.bo', 'Donan123!');
+  const enParalelo = await Promise.all(
+    ['/mi/donante/resumen', '/mi/donante/donaciones', '/mi/donante/aportes', '/mi/donante/convenios'].map((r) => llamar('GET', r, nuevoDonante)),
+  );
+  const fichas = await llamar('GET', '/donantes?q=Donante%20Nuevo', admin);
+  check(
+    'El portal pedido 4 veces a la vez crea un solo donante para la cuenta',
+    enParalelo.every((x) => x.status === 200) && fichas.data.total === 1,
+    { estados: enParalelo.map((x) => x.status), donantes: fichas.data.total },
+  );
+
   console.log('\nSeguridad');
   let bloqueado = false;
   for (let i = 0; i < 12 && !bloqueado; i++) {

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { Model, Types } from 'mongoose';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { AportesService } from '../aportes/aportes.service';
 import { Compra } from './schemas/compra.schema';
@@ -21,6 +21,11 @@ export class ComprasService extends BaseCrudService<Compra> {
     { path: 'facturaId', select: 'url formato' },
   ];
   protected filtrosPermitidos = ['proveedorId'];
+  protected referencias: Referencia[] = [
+    { campo: 'proveedorId', coleccion: 'proveedores', etiqueta: 'El proveedor' },
+    { campo: 'items.productoId', coleccion: 'productos', etiqueta: 'Un producto de la compra' },
+    { campo: 'facturaId', coleccion: 'archivos', etiqueta: 'La factura', exigirActivo: false },
+  ];
 
   constructor(
     @InjectModel(Compra.name) model: Model<Compra>,
@@ -47,9 +52,24 @@ export class ComprasService extends BaseCrudService<Compra> {
     return super.crear({ ...dto, items, total }, usuarioId);
   }
 
+  /** Si la compra ya generó lotes, cambiar sus productos o anularla rompe la trazabilidad lote → compra. */
+  private impedirSiTieneLotes(id: string, accion: string) {
+    return this.impedirSi(
+      'lotes',
+      { 'origen.tipo': 'compra', 'origen.id': new Types.ObjectId(id) },
+      `Esta compra ya generó {n} lote(s) en el inventario: no se puede ${accion}. Corrige los lotes con un ajuste`,
+    );
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Compra> {
+    await this.impedirSiTieneLotes(id, 'desactivar');
+    return super.desactivar(id, usuarioId);
+  }
+
   async editar(id: string, dto: UpdateCompraDto, usuarioId?: string): Promise<Compra> {
     const cambios: Record<string, unknown> = { ...dto };
     if (dto.items) {
+      await this.impedirSiTieneLotes(id, 'cambiar sus productos');
       const actual = await this.model.findById(id).lean();
       if (!actual) throw new NotFoundException(`No existe la compra ${id}`);
       const { items, total } = this.calcular(dto.items);

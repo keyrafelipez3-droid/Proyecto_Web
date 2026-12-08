@@ -58,3 +58,7 @@ export class Entrega {
 
 export type EntregaDocument = HydratedDocument<Entrega>;
 export const EntregaSchema = SchemaFactory.createForClass(Entrega);
+EntregaSchema.index({ solicitudId: 1 });
+// Consulta inversa lote → entregas (trazabilidad y retiro de producto)
+EntregaSchema.index({ 'items.loteId': 1 });
+EntregaSchema.index({ fecha: -1 });

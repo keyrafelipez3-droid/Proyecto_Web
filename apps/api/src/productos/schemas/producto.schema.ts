@@ -20,3 +20,4 @@ export class Producto {
 
 export type ProductoDocument = HydratedDocument<Producto>;
 export const ProductoSchema = SchemaFactory.createForClass(Producto);
+ProductoSchema.index({ categoriaId: 1 });

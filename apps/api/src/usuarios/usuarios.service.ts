@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Usuario } from './schemas/usuario.schema';
 import { AceptarTerminosDto, CreateUsuarioDto, UpdateUsuarioDto } from './dto/create-usuario.dto';
@@ -17,6 +17,7 @@ export class UsuariosService extends BaseCrudService<Usuario> {
   protected desactivacion = { estado: 'inactivo' };
   protected populate = [{ path: 'rolId', select: 'nombre' }];
   protected filtrosPermitidos = ['rolId'];
+  protected referencias: Referencia[] = [{ campo: 'rolId', coleccion: 'roles', etiqueta: 'El rol' }];
 
   constructor(
     @InjectModel(Usuario.name) model: Model<Usuario>,
@@ -51,12 +52,24 @@ export class UsuariosService extends BaseCrudService<Usuario> {
       if (otro) throw new ConflictException('Ya existe un usuario con ese email');
     }
     if (dto.rolId) cambios.rolId = new Types.ObjectId(dto.rolId);
+    if ((dto.estado && dto.estado !== 'activo') || dto.rolId) await this.impedirQuedarSinAdministrador(id, dto.rolId);
     return super.editar(id, cambios, usuarioId);
   }
 
   async desactivar(id: string, usuarioId?: string): Promise<Usuario> {
     if (id === usuarioId) throw new BadRequestException('No puedes desactivar tu propia cuenta');
+    await this.impedirQuedarSinAdministrador(id);
     return super.desactivar(id, usuarioId);
+  }
+
+  /** Siempre debe quedar al menos un administrador activo: si no, nadie puede aprobar cuentas. */
+  private async impedirQuedarSinAdministrador(id: string, nuevoRolId?: string) {
+    const rolAdmin = await this.model.db.collection('roles').findOne({ nombre: 'administrador' });
+    if (!rolAdmin || (nuevoRolId && String(nuevoRolId) === String(rolAdmin._id))) return;
+    const usuario = await this.model.findById(id).lean();
+    if (!usuario || String(usuario.rolId) !== String(rolAdmin._id) || usuario.estado !== 'activo') return;
+    const otros = await this.model.countDocuments({ _id: { $ne: usuario._id }, rolId: rolAdmin._id, estado: 'activo' });
+    if (otros === 0) throw new BadRequestException('Es el único administrador activo: crea o activa otro antes de quitarle el rol');
   }
 
   /**

@@ -9,6 +9,8 @@ import { RegistroDto } from '../usuarios/dto/create-usuario.dto';
 import { RolNombre, UsuarioToken } from '../common/auth/roles';
 import { VERSION_TERMINOS } from '../common/terminos';
 
+const HASH_FALSO = bcrypt.hashSync('contraseña-que-nadie-usa', 10);
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -20,7 +22,10 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const usuario = await this.usuarios.buscarParaLogin(dto.email);
-    if (!usuario || !(await bcrypt.compare(dto.password, usuario.password))) {
+    // Se compara siempre contra un hash (aunque el email no exista) para que el tiempo de respuesta
+    // no revele qué correos están registrados (enumeración de usuarios, OWASP API2).
+    const valida = await bcrypt.compare(dto.password, usuario?.password ?? HASH_FALSO);
+    if (!usuario || !valida) {
       throw new UnauthorizedException('Email o contraseña incorrectos');
     }
     if (usuario.estado === 'pendiente') {

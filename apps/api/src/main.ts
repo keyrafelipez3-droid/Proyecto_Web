@@ -11,6 +11,7 @@ import { mkdirSync } from 'fs';
 import { AppModule } from './app.module';
 import { CARPETA_UPLOADS } from './archivos/archivos.service';
 import { MAX_VIDEO } from './archivos/archivos.reglas';
+import { MongoExcepcionFilter } from './common/filtros/mongo-excepcion.filter';
 
 export async function crearApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -34,6 +35,8 @@ export async function crearApp(): Promise<NestFastifyApplication> {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidUnknownValues: false }),
   );
+  // Duplicados (índice único) → 409 y datos inválidos para el esquema → 400, en lugar de un 500.
+  app.useGlobalFilters(new MongoExcepcionFilter());
 
   await app.register(helmet as any, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } });
   await app.register(rateLimit as any, {

@@ -9,7 +9,7 @@ import { Movimiento } from '../movimientos/schemas/movimiento.schema';
 import { Solicitud } from '../solicitudes/schemas/solicitud.schema';
 import { Entrega } from './schemas/entrega.schema';
 import { CreateEntregaDto } from './dto/create-entrega.dto';
-import { hoyCompacto, inicioDeHoy } from '../common/fechas';
+import { diaLocal, hoyCompacto, hoyLocal, inicioDeHoy } from '../common/fechas';
 
 const redondo = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -57,6 +57,14 @@ export class EntregasService extends BaseCrudService<Entrega> {
   }
 
   async registrar(dto: CreateEntregaDto, usuarioId: string) {
+    // El acta de entrega registra algo que ya pasó: una fecha futura falsearía los informes.
+    if (dto.fecha && diaLocal(dto.fecha) > hoyLocal()) {
+      throw new BadRequestException('La fecha de la entrega no puede ser posterior a hoy');
+    }
+    if (dto.comprobanteId) {
+      const existe = await this.connection.collection('archivos').countDocuments({ _id: new Types.ObjectId(dto.comprobanteId) });
+      if (!existe) throw new BadRequestException('El comprobante no existe: súbelo de nuevo');
+    }
     return enTransaccion(this.connection, async (session) => {
       const solicitud = await this.solicitudes.findById(dto.solicitudId).session(session ?? null);
       if (!solicitud) throw new NotFoundException('La solicitud no existe');

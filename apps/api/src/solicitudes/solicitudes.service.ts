@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { ListarQueryDto, Pagina } from '../common/dto/listar-query.dto';
 import { UsuarioToken } from '../common/auth/roles';
@@ -21,6 +21,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     { path: 'solicitadoPor', select: 'nombre' },
   ];
   protected filtrosPermitidos = ['organizacionId', 'emergenciaId', 'prioridad'];
+  protected referencias: Referencia[] = [{ campo: 'productos.productoId', coleccion: 'productos', etiqueta: 'Un producto de la solicitud' }];
 
   constructor(
     @InjectModel(Solicitud.name) model: Model<Solicitud>,
