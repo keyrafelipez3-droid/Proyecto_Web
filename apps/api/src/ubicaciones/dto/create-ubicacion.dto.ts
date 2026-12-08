@@ -11,6 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CONSERVACION, TIPOS_UBICACION } from '../schemas/ubicacion.schema';
+import { GeoDto } from '../../common/dto/geo.dto';
 
 export class CampanaDto {
   @ApiProperty({ example: 'Colecta Navidad Solidaria 2026' })
@@ -63,4 +64,10 @@ export class CreateUbicacionDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @ApiPropertyOptional({ type: GeoDto, description: 'Departamento y punto en el mapa de Bolivia' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GeoDto)
+  geo?: GeoDto;
 }

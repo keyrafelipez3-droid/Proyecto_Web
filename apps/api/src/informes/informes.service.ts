@@ -3,6 +3,7 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { diaDe, diaLocal, fechaHoraLocal, hoyLocal, inicioDeHoy } from '../common/fechas';
 import { efectoEnDisponible, TipoMovimiento } from '../movimientos/schemas/movimiento.schema';
+import { DEPARTAMENTOS_BO, departamentoDesdeTexto } from '../common/geo';
 
 export interface Rango {
   desde?: string;
@@ -36,6 +37,9 @@ function filtroDias(rango: Rango | undefined, campo = '$fecha') {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** La fecha de hace `dias` días en Bolivia, como AAAA-MM-DD */
+const hoyMenos = (dias: number) => new Date(Date.parse(`${hoyLocal()}T00:00:00.000Z`) - dias * 86400000).toISOString().slice(0, 10);
 
 @Injectable()
 export class InformesService {
@@ -295,6 +299,130 @@ export class InformesService {
       personasBeneficiadas: personas.get(m)?.total ?? 0,
       entregas: personas.get(m)?.n ?? 0,
     }));
+  }
+
+  /**
+   * Quién está dónde en Bolivia. Cada registro cuenta en su departamento (el elegido o, si no hay,
+   * el que se reconoce en su zona o dirección). Solo se dibuja un punto exacto para lugares
+   * (organizaciones, centros de acopio, emergencias, empresas donantes); las personas
+   * (donantes particulares y el equipo) se muestran solo como cantidad por departamento.
+   */
+  async mapa() {
+    type Geo = { departamento?: string; municipio?: string; lat?: number; lng?: number };
+    const valido = (d: unknown): d is string => typeof d === 'string' && (DEPARTAMENTOS_BO as readonly string[]).includes(d);
+    const depDe = (geo: Geo | undefined, ...textos: (string | undefined)[]) =>
+      valido(geo?.departamento) ? geo!.departamento! : departamentoDesdeTexto(geo?.municipio, ...textos);
+    const conPunto = (geo: Geo | undefined) => typeof geo?.lat === 'number' && typeof geo?.lng === 'number';
+
+    const [organizaciones, donantes, ubicaciones, emergencias, equipo] = await Promise.all([
+      this.col('organizaciones')
+        .find({ estado: { $ne: 'inactiva' } })
+        .project({ nombre: 1, tipo: 1, zona: 1, geo: 1, personasAtendidas: 1, estado: 1 })
+        .toArray(),
+      this.col('donantes').find({ activo: true }).project({ nombre: 1, tipo: 1, direccion: 1, geo: 1 }).toArray(),
+      this.col('ubicaciones').find({ activo: true }).project({ nombre: 1, tipo: 1, zona: 1, geo: 1 }).toArray(),
+      this.col('emergencias').find({ estado: 'activa' }).project({ tipo: 1, zona: 1, geo: 1, afectados: 1 }).toArray(),
+      this.col('usuarios')
+        .aggregate([
+          { $match: { estado: 'activo' } },
+          { $lookup: { from: 'roles', localField: 'rolId', foreignField: '_id', as: 'r' } },
+          { $addFields: { rol: { $arrayElemAt: ['$r.nombre', 0] } } },
+          { $match: { rol: { $in: ['administrador', 'coordinador', 'voluntario'] } } },
+          { $project: { rol: 1, geo: 1 } },
+        ])
+        .toArray(),
+    ]);
+
+    const vacio = () => ({ organizaciones: 0, donantes: 0, acopio: 0, emergencias: 0, equipo: 0, personasAtendidas: 0 });
+    const departamentos: Record<string, ReturnType<typeof vacio>> = Object.fromEntries(DEPARTAMENTOS_BO.map((d) => [d, vacio()]));
+    const puntos: { capa: string; tipo: string; nombre: string; departamento: string | null; lat: number; lng: number; detalle?: string }[] = [];
+    let sinUbicar = 0;
+    const contar = (dep: string | null, clave: keyof ReturnType<typeof vacio>, n = 1) => {
+      if (dep) departamentos[dep][clave] += n;
+      else sinUbicar += 1;
+    };
+
+    for (const o of organizaciones) {
+      const dep = depDe(o.geo, o.zona);
+      contar(dep, 'organizaciones');
+      if (dep) departamentos[dep].personasAtendidas += o.personasAtendidas ?? 0;
+      if (conPunto(o.geo))
+        puntos.push({ capa: 'organizacion', tipo: o.tipo, nombre: o.nombre, departamento: dep, lat: o.geo.lat, lng: o.geo.lng, detalle: `${o.personasAtendidas ?? 0} personas atendidas` });
+    }
+    for (const d of donantes) {
+      const dep = depDe(d.geo, d.direccion);
+      contar(dep, 'donantes');
+      if (d.tipo !== 'persona' && conPunto(d.geo))
+        puntos.push({ capa: 'donante', tipo: d.tipo, nombre: d.nombre, departamento: dep, lat: d.geo.lat, lng: d.geo.lng });
+    }
+    for (const u of ubicaciones) {
+      const dep = depDe(u.geo, u.zona, u.nombre);
+      contar(dep, 'acopio');
+      if (conPunto(u.geo)) puntos.push({ capa: 'acopio', tipo: u.tipo, nombre: u.nombre, departamento: dep, lat: u.geo.lat, lng: u.geo.lng });
+    }
+    for (const e of emergencias) {
+      const dep = depDe(e.geo, e.zona);
+      contar(dep, 'emergencias');
+      if (conPunto(e.geo))
+        puntos.push({ capa: 'emergencia', tipo: e.tipo, nombre: `${e.tipo} · ${e.zona}`, departamento: dep, lat: e.geo.lat, lng: e.geo.lng, detalle: `${e.afectados ?? 0} afectados` });
+    }
+    for (const u of equipo) contar(depDe(u.geo), 'equipo');
+
+    return { departamentos, puntos, sinUbicar };
+  }
+
+  /** Datos para los gráficos de frecuencia, distribución, red y composición del tablero */
+  async panorama() {
+    const hace = (dias: number) => new Date(Date.now() - dias * 86400000);
+    const [frecDonaciones, frecEntregas, pesos, tiposOrg, donantes, beneficiarios] = await Promise.all([
+      this.col('donaciones')
+        .aggregate([
+          { $match: { activo: true, estado: 'recibida', fecha: { $gte: hace(90) } } },
+          { $group: { _id: { $dayOfWeek: { date: '$fecha', timezone: 'America/La_Paz' } }, n: { $sum: 1 } } },
+        ])
+        .toArray(),
+      this.col('entregas')
+        .aggregate([
+          { $match: { activo: true, fecha: { $gte: hace(90) } } },
+          { $group: { _id: { $dayOfWeek: { date: '$fecha', timezone: 'America/La_Paz' } }, n: { $sum: 1 } } },
+        ])
+        .toArray(),
+      this.col('donaciones')
+        .find({ activo: true, estado: 'recibida', fecha: { $gte: hace(365) }, pesoKg: { $gt: 0 } })
+        .project({ _id: 0, pesoKg: 1 })
+        .limit(5000)
+        .toArray(),
+      this.col('organizaciones')
+        .aggregate([
+          { $match: { estado: 'verificada' } },
+          { $group: { _id: '$tipo', organizaciones: { $sum: 1 }, personas: { $sum: '$personasAtendidas' } } },
+        ])
+        .toArray(),
+      this.donacionesPorDonante({ desde: hoyMenos(90) }),
+      this.entregasPorBeneficiario({ desde: hoyMenos(90) }),
+    ]);
+    // $dayOfWeek: 1 = domingo … 7 = sábado. Lo pasamos a lunes = 0 … domingo = 6.
+    const porDia = (filas: { _id: number; n: number }[]) => {
+      const dias = Array(7).fill(0);
+      for (const f of filas) dias[(f._id + 5) % 7] = f.n;
+      return dias;
+    };
+    return {
+      frecuencia: { donaciones: porDia(frecDonaciones as never), entregas: porDia(frecEntregas as never) },
+      pesosKg: pesos.map((p) => r2(p.pesoKg)),
+      composicion: tiposOrg.map((t) => ({ tipo: t._id as string, organizaciones: t.organizaciones as number, personas: t.personas as number })),
+      red: {
+        donantes: (donantes.filas as Record<string, any>[])
+          .filter((f) => f.kg > 0)
+          .sort((a, b) => b.kg - a.kg)
+          .slice(0, 6)
+          .map((f) => ({ nombre: f.tipo === 'persona' ? 'Donante particular' : String(f.donante), kg: f.kg })),
+        beneficiarios: (beneficiarios.filas as Record<string, any>[])
+          .filter((f) => f.personas > 0)
+          .slice(0, 6)
+          .map((f) => ({ nombre: String(f.beneficiario), personas: f.personas as number })),
+      },
+    };
   }
 
   async inventario() {

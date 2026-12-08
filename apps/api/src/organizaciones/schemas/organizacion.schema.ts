@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
+import { Geo } from '../../common/schemas/geo.schema';
 
 export const TIPOS_ORGANIZACION = ['hogar', 'asilo', 'comedor', 'acogida', 'otro'] as const;
 export const ESTADOS_ORGANIZACION = ['pendiente', 'verificada', 'inactiva'] as const;
@@ -35,6 +36,10 @@ export class Organizacion {
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Archivo' })
   documentoId?: Types.ObjectId;
+
+  /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
+  @Prop({ type: Geo })
+  geo?: Geo;
 }
 
 export type OrganizacionDocument = HydratedDocument<Organizacion>;

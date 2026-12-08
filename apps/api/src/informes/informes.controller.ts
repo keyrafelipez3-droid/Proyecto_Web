@@ -75,6 +75,20 @@ export class InformesController {
     return this.informes.tendencia(6);
   }
 
+  @Get('mapa')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Organizaciones, donantes, centros de acopio, emergencias y equipo por departamento de Bolivia' })
+  mapa() {
+    return this.informes.mapa();
+  }
+
+  @Get('panorama')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Frecuencia por día, distribución del peso de las donaciones, red donante → beneficiario y tipos de organización' })
+  panorama() {
+    return this.informes.panorama();
+  }
+
   @Get('inventario')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Inventario actual por lote con estado de vencimiento (?formato=csv)' })

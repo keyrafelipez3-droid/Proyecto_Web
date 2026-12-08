@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { Contacto } from '../../common/schemas/contacto.schema';
+import { Geo } from '../../common/schemas/geo.schema';
 
 export const TIPOS_DONANTE = ['empresa', 'institucion', 'persona'] as const;
 
@@ -26,6 +27,10 @@ export class Donante {
 
   @Prop({ default: true })
   activo: boolean;
+
+  /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
+  @Prop({ type: Geo })
+  geo?: Geo;
 }
 
 export type DonanteDocument = HydratedDocument<Donante>;

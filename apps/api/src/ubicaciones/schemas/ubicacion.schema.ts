@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { Geo } from '../../common/schemas/geo.schema';
 
 export const TIPOS_UBICACION = ['bodega', 'zona', 'acopio'] as const;
 export const CONSERVACION = ['ambiente', 'refrigerado', 'congelado'] as const;
@@ -31,6 +32,10 @@ export class Ubicacion {
 
   @Prop({ default: true })
   activo: boolean;
+
+  /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
+  @Prop({ type: Geo })
+  geo?: Geo;
 }
 
 export type UbicacionDocument = HydratedDocument<Ubicacion>;

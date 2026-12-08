@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
-import { Equals, IsEmail, IsEnum, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { Equals, IsEmail, IsEnum, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { ESTADOS_USUARIO } from '../schemas/usuario.schema';
+import { GeoDto } from '../../common/dto/geo.dto';
 
 export const REGLA_CLAVE = /^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*\d).{8,72}$/;
 export const MENSAJE_CLAVE = 'La contraseña debe tener al menos 8 caracteres, con letras y números';
@@ -29,6 +31,12 @@ export class CreateUsuarioDto {
   @IsOptional()
   @IsEnum(ESTADOS_USUARIO)
   estado?: string;
+
+  @ApiPropertyOptional({ type: GeoDto, description: 'Departamento y punto en el mapa de Bolivia' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GeoDto)
+  geo?: GeoDto;
 }
 
 export class UpdateUsuarioDto extends PartialType(CreateUsuarioDto) {}
