@@ -1,8 +1,8 @@
 // Términos y condiciones del sistema. Si cambias el texto de forma importante, cambia también
 // VERSION_TERMINOS aquí, en la API (apps/api/src/common/terminos.ts) y en el móvil:
 // todos los usuarios tendrán que volver a aceptarlos al entrar.
-export const VERSION_TERMINOS = '2026-12-07';
-export const FECHA_TERMINOS = '7 de diciembre de 2026';
+export const VERSION_TERMINOS = '2026-12-08';
+export const FECHA_TERMINOS = '8 de diciembre de 2026';
 export const CONTACTO_BAB = 'WhatsApp +591 64896535';
 
 export type RolTerminos = 'administrador' | 'coordinador' | 'voluntario' | 'donante' | 'organizacion';
@@ -19,7 +19,8 @@ export const SECCIONES_TERMINOS: SeccionTerminos[] = [
     titulo: '1. Objeto y aceptación',
     parrafos: [
       'Estos términos regulan el uso del sistema de trazabilidad del Banco de Alimentos de Bolivia (en adelante, el Banco): la página web, la aplicación móvil y la API. El sistema registra donaciones, compras, inventario, solicitudes y entregas de alimentos para personas en situación de vulnerabilidad, en el marco del derecho a la alimentación reconocido en el artículo 16 de la Constitución Política del Estado.',
-      'Al crear una cuenta o al pulsar «Acepto» declaras que leíste estos términos y el Aviso de privacidad, y que los aceptas. Si no estás de acuerdo, no uses el sistema. El Banco guarda la fecha y la versión de tu aceptación.',
+      'Al crear una cuenta o al pulsar «Acepto» declaras que leíste estos términos y el Aviso de privacidad, y que los aceptas. Si no estás de acuerdo, no uses el sistema.',
+      'Al entrar por primera vez, y cada vez que estos términos cambien, el sistema te pide escribir tu nombre completo y dibujar tu firma. La firma, junto con la fecha, la versión aceptada, la dirección IP y el dispositivo, se guarda como constancia de tu aceptación. Solo la administración del Banco puede verla, y no se publica ni se usa para otro fin.',
     ],
   },
   {

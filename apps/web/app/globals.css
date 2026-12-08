@@ -2065,7 +2065,7 @@ a.alerta:hover .alerta-flecha {
   margin: 0;
 }
 .terminos-caja {
-  max-height: 50vh;
+  max-height: 40vh;
   overflow-y: auto;
   border: 1px solid var(--borde);
   border-radius: 12px;
@@ -2075,6 +2075,91 @@ a.alerta:hover .alerta-flecha {
 .terminos-caja:focus-visible {
   outline: 3px solid var(--primario);
   outline-offset: 2px;
+}
+/* Firma de los términos */
+.terminos-firma {
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 14px 18px 18px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--superficie);
+}
+.terminos-firma legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.terminos-firma .ayuda {
+  margin: 0;
+}
+.terminos-firma-datos {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .terminos-firma-datos {
+    grid-template-columns: 1fr;
+  }
+}
+.firma {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.firma-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.firma .boton.chico {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.firma-lienzo {
+  position: relative;
+  height: 170px;
+  border-radius: 12px;
+  border: 2px dashed var(--borde);
+  background: #fffdf9;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.firma-lienzo:not(.vacio) {
+  border-style: solid;
+  border-color: var(--exito);
+}
+.firma-lienzo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  z-index: 1;
+}
+.firma-linea {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 38px;
+  border-bottom: 1px solid #c9bfb3;
+}
+.firma-pista {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  pointer-events: none;
 }
 .terminos-acciones {
   display: flex;
@@ -2387,5 +2472,94 @@ a.alerta:hover .alerta-flecha {
   }
   .registro-beneficios {
     animation: none;
+  }
+}
+
+/* Firmas de términos (administrador) */
+.firmas-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.firmas-resumen .panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+}
+.firmas-resumen strong {
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--primario);
+}
+.firmas-sub {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.85em;
+}
+.firmas-modal {
+  width: min(560px, 100%);
+}
+.firmas-modal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.firmas-modal-cabecera h2 {
+  margin: 0;
+}
+.firmas-hoja {
+  margin: 14px 0;
+  padding: 18px;
+  border-radius: 12px;
+  background: #fffdf9;
+  border: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.firmas-hoja img {
+  width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+}
+.firmas-hoja-linea {
+  width: 80%;
+  border-bottom: 1px solid #c9bfb3;
+  margin-bottom: 6px;
+}
+.firmas-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 18px;
+  margin: 0 0 12px;
+}
+.firmas-datos dt {
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+.firmas-datos dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media print {
+  body:has(.firmas-modal) * {
+    visibility: hidden;
+  }
+  body:has(.firmas-modal) .firmas-modal,
+  body:has(.firmas-modal) .firmas-modal * {
+    visibility: visible;
+  }
+  body:has(.firmas-modal) .firmas-modal {
+    position: fixed;
+    inset: 0;
+    box-shadow: none;
+  }
+  body:has(.firmas-modal) .modal-botones,
+  body:has(.firmas-modal) .firmas-modal-cabecera button {
+    display: none;
   }
 }

@@ -1,11 +1,12 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Usuario } from './schemas/usuario.schema';
-import { CreateUsuarioDto, UpdateUsuarioDto } from './dto/create-usuario.dto';
+import { AceptarTerminosDto, CreateUsuarioDto, UpdateUsuarioDto } from './dto/create-usuario.dto';
+import { FirmaTerminos } from './schemas/firma-terminos.schema';
 import { VERSION_TERMINOS } from '../common/terminos';
 
 @Injectable()
@@ -16,7 +17,11 @@ export class UsuariosService extends BaseCrudService<Usuario> {
   protected populate = [{ path: 'rolId', select: 'nombre' }];
   protected filtrosPermitidos = ['rolId'];
 
-  constructor(@InjectModel(Usuario.name) model: Model<Usuario>, bitacora: BitacoraService) {
+  constructor(
+    @InjectModel(Usuario.name) model: Model<Usuario>,
+    bitacora: BitacoraService,
+    @InjectModel(FirmaTerminos.name) private readonly firmas: Model<FirmaTerminos>,
+  ) {
     super(model, bitacora);
   }
 
@@ -53,21 +58,71 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return super.desactivar(id, usuarioId);
   }
 
+  /**
+   * Al registrarse se guarda el consentimiento del aviso de privacidad. Los términos se firman
+   * al entrar por primera vez (pantalla de firma), así queda la constancia firmada de cada cuenta.
+   */
   registrarConsentimiento(id: string) {
-    const ahora = new Date();
-    return this.model.updateOne(
-      { _id: id },
-      { $set: { fechaConsentimiento: ahora, terminosVersion: VERSION_TERMINOS, fechaTerminos: ahora } },
-    );
+    return this.model.updateOne({ _id: id }, { $set: { fechaConsentimiento: new Date() } });
   }
 
-  async aceptarTerminos(usuarioId: string, version: string) {
-    if (version !== VERSION_TERMINOS) {
+  async aceptarTerminos(usuarioId: string, dto: AceptarTerminosDto, origen: { ip?: string; dispositivo?: string } = {}) {
+    if (dto.version !== VERSION_TERMINOS) {
       throw new BadRequestException('Los términos cambiaron: recarga la página y léelos de nuevo');
     }
-    await this.model.updateOne({ _id: usuarioId }, { $set: { terminosVersion: version, fechaTerminos: new Date() } });
+    const png = Buffer.from(dto.firma.slice(dto.firma.indexOf(',') + 1), 'base64');
+    const esPng = png.length > 8 && png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    if (!esPng || png.length > 300_000) throw new BadRequestException('La firma no es una imagen válida: dibújala de nuevo');
+
+    const [u] = await this.model.aggregate([
+      { $match: { _id: new Types.ObjectId(usuarioId) } },
+      { $lookup: { from: 'roles', localField: 'rolId', foreignField: '_id', as: 'r' } },
+      { $project: { nombre: 1, email: 1, rol: { $arrayElemAt: ['$r.nombre', 0] } } },
+    ]);
+    if (!u) throw new NotFoundException('Usuario no encontrado');
+    const ahora = new Date();
+    await this.firmas.create({
+      usuarioId: u._id,
+      nombreCuenta: u.nombre,
+      email: u.email,
+      rol: u.rol ?? 'sin rol',
+      nombreFirma: dto.nombreFirma.trim(),
+      documento: dto.documento?.trim() || undefined,
+      firma: dto.firma,
+      version: dto.version,
+      ip: origen.ip,
+      dispositivo: origen.dispositivo?.slice(0, 200),
+    });
+    await this.model.updateOne({ _id: usuarioId }, { $set: { terminosVersion: dto.version, fechaTerminos: ahora } });
     await this.bitacora.registrar(usuarioId, 'editar', this.tabla, usuarioId);
-    return { mensaje: 'Términos aceptados', terminosVersion: version };
+    return { mensaje: 'Términos firmados y aceptados', terminosVersion: dto.version };
+  }
+
+  /** Lista de firmas para el administrador (sin la imagen, que se pide aparte) */
+  async listarFirmas(q: { buscar?: string; version?: string; rol?: string; page?: number; limit?: number }) {
+    const filtro: Record<string, unknown> = {};
+    if (q.version) filtro.version = q.version;
+    if (q.rol) filtro.rol = q.rol;
+    if (q.buscar?.trim()) {
+      const re = new RegExp(q.buscar.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filtro.$or = [{ nombreFirma: re }, { nombreCuenta: re }, { email: re }, { documento: re }];
+    }
+    const limit = Math.min(Math.max(Number(q.limit) || 20, 1), 100);
+    const page = Math.max(Number(q.page) || 1, 1);
+    const [data, total, cuentas, firmaron] = await Promise.all([
+      this.firmas.find(filtro).sort({ fecha: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      this.firmas.countDocuments(filtro),
+      this.model.countDocuments({ estado: 'activo' }),
+      this.model.countDocuments({ estado: 'activo', terminosVersion: VERSION_TERMINOS }),
+    ]);
+    return { data, total, page, limit, version: VERSION_TERMINOS, resumen: { cuentasActivas: cuentas, firmaronVigente: firmaron } };
+  }
+
+  async verFirma(id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Firma no encontrada');
+    const f = await this.firmas.findById(id).select('+firma').lean();
+    if (!f) throw new NotFoundException('Firma no encontrada');
+    return f;
   }
 
   async cambiarClave(usuarioId: string, actual: string, nueva: string) {
