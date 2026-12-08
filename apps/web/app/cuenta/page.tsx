@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { etiqueta } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
 import { claveSegura } from '@/lib/validacion';
+import { descargarContrato, type FirmaContrato } from '@/lib/contratoPdf';
 
 export default function CuentaPage() {
   const { usuario } = useSesion();
@@ -17,6 +18,20 @@ export default function CuentaPage() {
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [bajando, setBajando] = useState(false);
+  const [errorContrato, setErrorContrato] = useState('');
+
+  const bajarContrato = async () => {
+    setBajando(true);
+    setErrorContrato('');
+    try {
+      await descargarContrato(await api<FirmaContrato>('/auth/mi-firma'));
+    } catch (e) {
+      setErrorContrato((e as Error).message);
+    } finally {
+      setBajando(false);
+    }
+  };
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +95,14 @@ export default function CuentaPage() {
             Para corregir tu nombre o email, o pedir que se eliminen tus datos, escribe al Banco de Alimentos. Lee el{' '}
             <Link href="/privacidad">aviso de privacidad</Link>.
           </p>
+          <h2>Mi contrato firmado</h2>
+          <p className="ayuda">
+            Descarga tu copia de los <Link href="/terminos">términos y condiciones</Link> con tu firma y el registro de cuándo los aceptaste.
+          </p>
+          {errorContrato ? <div className="error" role="alert">{errorContrato}</div> : null}
+          <button type="button" className="boton secundario" onClick={bajarContrato} disabled={bajando}>
+            {bajando ? 'Preparando…' : 'Descargar contrato (PDF)'}
+          </button>
         </section>
         <form className="panel" onSubmit={enviar} noValidate>
           <h2>Cambiar contraseña</h2>

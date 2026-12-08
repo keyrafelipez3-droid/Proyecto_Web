@@ -79,6 +79,9 @@ async function main() {
   check('El administrador ve quién firmó', firmas.status === 200 && firmas.data.total >= 1 && !('firma' in firmas.data.data[0]), firmas.data);
   const unaFirma = await llamar('GET', `/auth/firmas/${firmas.data.data?.[0]?._id}`, admin);
   check('El administrador ve la imagen de una firma', unaFirma.status === 200 && String(unaFirma.data.firma).startsWith('data:image/png'), unaFirma.status);
+  check('La firma trae su código de verificación', /^[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(String(unaFirma.data.codigo)), unaFirma.data.codigo);
+  const miFirma = await llamar('GET', '/auth/mi-firma', admin);
+  check('Cada cuenta puede bajar su propia firma', miFirma.status === 200 && miFirma.data.codigo === unaFirma.data.codigo, miFirma.status);
   check('Login con clave mala → 401', (await llamar('POST', '/auth/login', undefined, { email: 'admin@bab.bo', password: 'x' })).status === 401);
   check('Ruta protegida sin token → 401', (await llamar('GET', '/usuarios')).status === 401);
   const voluntario = await login('voluntario@bab.bo', 'Volun123!');

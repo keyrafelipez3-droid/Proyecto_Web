@@ -87,6 +87,13 @@ export class AuthController {
     return this.usuarios.listarFirmas({ buscar, version, rol, page: Number(page), limit: Number(limit) });
   }
 
+  @Get('mi-firma')
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @ApiOperation({ summary: 'Mi última firma de los términos, para descargar mi copia del contrato' })
+  miFirma(@UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.miFirma(user.sub);
+  }
+
   @Get('firmas/:id')
   @Protegido('administrador')
   @ApiOperation({ summary: 'Una firma con su imagen' })

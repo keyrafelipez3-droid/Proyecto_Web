@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
+import { createHash } from 'crypto';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Usuario } from './schemas/usuario.schema';
@@ -118,11 +119,27 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return { data, total, page, limit, version: VERSION_TERMINOS, resumen: { cuentasActivas: cuentas, firmaronVigente: firmaron } };
   }
 
+  /**
+   * Código de verificación de la constancia: resumen SHA-256 de la firma y sus datos. Si alguien
+   * altera el PDF, el código ya no coincide con el que muestra el sistema para esa firma.
+   */
+  private codigo(f: { _id: unknown; nombreFirma: string; documento?: string; version: string; fecha?: Date; firma: string; email: string }) {
+    const datos = [String(f._id), f.nombreFirma, f.documento ?? '', f.version, f.fecha?.toISOString() ?? '', f.email, f.firma].join('|');
+    return createHash('sha256').update(datos).digest('hex').slice(0, 20).toUpperCase().match(/.{4}/g)!.join('-');
+  }
+
   async verFirma(id: string) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Firma no encontrada');
     const f = await this.firmas.findById(id).select('+firma').lean();
     if (!f) throw new NotFoundException('Firma no encontrada');
-    return f;
+    return { ...f, codigo: this.codigo(f) };
+  }
+
+  /** La última firma de la propia cuenta, para descargar su copia del contrato */
+  async miFirma(usuarioId: string) {
+    const f = await this.firmas.findOne({ usuarioId: new Types.ObjectId(usuarioId) }).sort({ fecha: -1 }).select('+firma').lean();
+    if (!f) throw new NotFoundException('Todavía no firmaste los términos');
+    return { ...f, codigo: this.codigo(f) };
   }
 
   async cambiarClave(usuarioId: string, actual: string, nueva: string) {
