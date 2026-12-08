@@ -12,16 +12,17 @@ export default function DonantesPage() {
       descripcion="Empresas, instituciones y personas que donan alimentos o dinero."
       endpoint="/donantes"
       filtroDepartamento
+      archivoCsv="donantes"
       singular="donante"
       filtro={{ clave: 'tipo', opciones: ['empresa', 'institucion', 'persona'] }}
       columnas={[
         { clave: 'nombre', titulo: 'Nombre' },
-        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
+        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo), csv: (r) => etiqueta(r.tipo) },
         { clave: 'nitCi', titulo: 'NIT / CI' },
         { clave: 'contacto.nombre', titulo: 'Contacto' },
         { clave: 'contacto.telefono', titulo: 'Teléfono' },
-        { clave: 'activo', titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No') },
-        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
+        { clave: 'activo', titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No'), csv: (r) => (r.activo ? 'Sí' : 'No') },
+        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo), csv: (r) => textoGeo(r.geo) },
       ]}
       validar={(v): Record<string, string> => (v.tipo !== 'persona' && !v.nitCi ? { nitCi: 'Las empresas e instituciones deben registrar su NIT' } : {})}
       campos={[

@@ -8,7 +8,7 @@ import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
 import { iconoDeRuta } from '@/lib/menu';
-import { Ban, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, Download, Pencil, Plus, Search } from 'lucide-react';
 
 export type Registro = Record<string, any>;
 
@@ -17,6 +17,15 @@ export interface Columna {
   titulo: string;
   ordenable?: boolean;
   render?: (r: Registro) => React.ReactNode;
+  csv?: (r: Registro) => string | number | null | undefined;
+}
+
+function celdaCsv(valor: unknown): string {
+  let texto = String(valor ?? '');
+  if (typeof valor === 'string' && (/^[\t\r\n]/.test(texto) || /^\s*[=+\-@＝＋－＠]/.test(texto))) {
+    texto = `'${texto}`;
+  }
+  return `"${texto.replace(/"/g, '""')}"`;
 }
 
 interface Formulario {
@@ -53,6 +62,7 @@ interface Props {
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   filtro?: { clave: string; opciones: string[] };
   filtroDepartamento?: boolean;
+  archivoCsv?: string;
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
 }
@@ -87,6 +97,8 @@ export function CrudPage(props: Props) {
   const [paso, setPaso] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
+  const [descargando, setDescargando] = useState(false);
+  const [errorCsv, setErrorCsv] = useState('');
 
   const filtros = new URLSearchParams();
   if (orden) {
@@ -122,6 +134,36 @@ export function CrudPage(props: Props) {
   const avisar = (texto: string) => {
     setAviso(texto);
     setTimeout(() => setAviso(''), 4000);
+  };
+
+  const descargarCsv = async () => {
+    setDescargando(true);
+    setErrorCsv('');
+    const params = new URLSearchParams(consulta);
+    params.set('limit', '100');
+    const lineas = [columnas.map((c) => celdaCsv(c.titulo)).join(';')];
+    try {
+      let ultimaPagina = 1;
+      for (let numero = 1; numero <= ultimaPagina; numero += 1) {
+        params.set('page', String(numero));
+        const datos = await api<Pagina<Registro>>(`${endpoint}?${params}`);
+        if (numero === 1) ultimaPagina = Math.ceil(datos.total / datos.limit);
+        for (const fila of datos.data) {
+          lineas.push(columnas.map((c) => celdaCsv(c.csv ? c.csv(fila) : leer(fila, c.clave))).join(';'));
+        }
+      }
+
+      const url = URL.createObjectURL(new Blob(['\uFEFF', lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `${props.archivoCsv}.csv`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setErrorCsv(`No se pudo descargar el CSV. ${(e as Error).message}`);
+    } finally {
+      setDescargando(false);
+    }
   };
 
   const abrir: AccionesCtx['abrir'] = (f) => {
@@ -239,7 +281,7 @@ export function CrudPage(props: Props) {
 
       {props.encabezado ? props.encabezado({ version }) : null}
 
-      <div className="barra">
+      <div className="barra" style={props.archivoCsv ? { flexWrap: 'wrap' } : undefined}>
         <label className="buscar-con-icono">
           <Search aria-hidden size={16} />
           <input
@@ -284,11 +326,18 @@ export function CrudPage(props: Props) {
             ))}
           </select>
         ) : null}
+        {props.archivoCsv ? (
+          <button type="button" className="boton secundario con-icono" onClick={descargarCsv} disabled={descargando}>
+            <Download aria-hidden size={16} />
+            {descargando ? 'Preparando descarga…' : 'Descargar Excel (CSV)'}
+          </button>
+        ) : null}
         <span className="contador">{pagina ? `${pagina.total} registro(s)` : ''}</span>
       </div>
 
       {aviso ? <div className="aviso">{aviso}</div> : null}
       {error ? <div className="error">{error}</div> : null}
+      {errorCsv ? <div className="error" role="alert">{errorCsv}</div> : null}
 
       <div className="tabla-contenedor">
         <table className="tabla tabla-crud">

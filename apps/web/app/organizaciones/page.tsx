@@ -14,19 +14,21 @@ export default function OrganizacionesPage() {
       descripcion="Hogares, asilos, comedores y centros de acogida. Solo las verificadas pueden pedir alimentos."
       endpoint="/organizaciones"
       filtroDepartamento
+      archivoCsv="organizaciones"
       singular="organización"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'verificada', 'inactiva'] }}
       columnas={[
         { clave: 'nombre', titulo: 'Nombre', render: (r) => <Link href={`/organizaciones/${r._id}`}>{r.nombre}</Link> },
-        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
+        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo), csv: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
-        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
+        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo), csv: (r) => textoGeo(r.geo) },
         { clave: 'responsable.nombre', titulo: 'Responsable' },
         { clave: 'personasAtendidas', titulo: 'Personas', render: (r) => num(r.personasAtendidas) },
-        { clave: 'estado', titulo: 'Estado' },
+        { clave: 'estado', titulo: 'Estado', csv: (r) => etiqueta(r.estado) },
         {
           clave: 'documentoId',
           titulo: 'Respaldo',
+          csv: (r) => r.documentoId?.url,
           render: (r) =>
             r.documentoId?.url ? (
               <a href={r.documentoId.url} target="_blank" rel="noreferrer">
