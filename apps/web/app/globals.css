@@ -1335,6 +1335,10 @@ fieldset.campo {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* Una tabla ignora overflow: como bloque no ensancha la página en el celular */
+table.sr-only {
+  display: block;
+}
 .menu-item {
   display: flex;
   align-items: center;
