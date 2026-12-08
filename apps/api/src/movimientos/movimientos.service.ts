@@ -29,6 +29,9 @@ export class MovimientosService {
       const lote = await this.lotes.findById(dto.loteId).session(session ?? null);
       if (!lote) throw new NotFoundException(`No existe el lote ${dto.loteId}`);
       if (!lote.activo) throw new BadRequestException('El lote está desactivado');
+      if (lote.retenido && tipo !== 'merma') {
+        throw new BadRequestException(`El lote ${lote.codigo} está retenido por un retiro de producto: solo se puede dar de baja (merma) o liberarlo desde el retiro`);
+      }
 
       let cantidad = Number(dto.cantidad ?? 0);
       const extra: Record<string, unknown> = {};
@@ -45,6 +48,11 @@ export class MovimientosService {
         if (lote.disponible + cantidad < 0) {
           throw new BadRequestException(
             `El ajuste dejaría el lote ${lote.codigo} en negativo (disponible: ${lote.disponible})`,
+          );
+        }
+        if (lote.disponible + cantidad > lote.cantidad + 1e-9) {
+          throw new BadRequestException(
+            `Un ajuste no puede dejar el lote ${lote.codigo} con más de lo que ingresó (${lote.cantidad}). Si llegó más producto, regístralo como una donación o compra nueva`,
           );
         }
       } else if (tipo === 'traslado') {

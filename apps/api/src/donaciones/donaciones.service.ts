@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { AvisosService } from '../avisos/avisos.service';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
@@ -25,6 +26,7 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     { path: 'voluntarioId', select: 'nombre' },
     { path: 'rechazos.productoId', select: 'nombre unidad' },
     { path: 'archivos', select: 'url tipo formato' },
+    { path: 'recojoResponsableId', select: 'nombre' },
   ];
   protected filtrosPermitidos = ['donanteId', 'ubicacionId', 'punto', 'campanaId', 'convenioId'];
   protected referencias: Referencia[] = [
@@ -43,6 +45,7 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     bitacora: BitacoraService,
     private readonly lotes: LotesService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly avisos: AvisosService,
   ) {
     super(model, bitacora);
   }
@@ -66,9 +69,30 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     }
   }
 
+  /** Un recojo programado necesita día y hora para entrar en la agenda. */
+  private validarRecojo(d: { punto?: string; estado?: string; recojoFecha?: string; recojoHora?: string }) {
+    if (d.punto === 'recojo' && d.estado === 'programada' && (!d.recojoFecha || !d.recojoHora)) {
+      throw new BadRequestException('Para programar un recojo indica el día y la hora');
+    }
+    if (d.recojoFecha && d.recojoFecha < hoyLocal() && d.estado === 'programada') {
+      throw new BadRequestException('El día del recojo no puede ser pasado');
+    }
+  }
+
+  /** Agenda de recojos y entregas programadas (?desde&hasta), por día y hora. */
+  agenda(desde: string, hasta: string) {
+    return this.model
+      .find({ activo: true, estado: { $in: ['anunciada', 'programada'] }, $or: [{ recojoFecha: { $gte: desde, $lte: hasta } }, { recojoFecha: { $exists: false }, fecha: { $gte: new Date(`${desde}T00:00:00.000Z`), $lte: new Date(`${hasta}T23:59:59.999Z`) } }] })
+      .sort({ recojoFecha: 1, recojoHora: 1, fecha: 1 })
+      // En la agenda hace falta el teléfono y la dirección del donante para ir a recoger
+      .populate(this.populate.map((p) => (p.path === 'donanteId' ? { ...p, select: 'nombre tipo contacto direccion' } : p)))
+      .lean();
+  }
+
   async crear(dto: CreateDonacionDto, usuarioId?: string): Promise<Donacion> {
     this.validarEstado(dto.estado);
     await this.validarConvenio(dto.convenioId, dto.donanteId);
+    this.validarRecojo(dto);
     return super.crear({ ...dto, voluntarioId: dto.voluntarioId ?? usuarioId }, usuarioId);
   }
 
@@ -76,7 +100,13 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     const lugar = await this.connection.collection('ubicaciones').findOne({ _id: new Types.ObjectId(dto.ubicacionId), activo: true, tipo: { $in: ['bodega', 'acopio'] } });
     if (!lugar) throw new BadRequestException('El lugar de entrega no existe o ya no recibe donaciones');
     if (dto.fecha.slice(0, 10) < hoyLocal()) throw new BadRequestException('La fecha de entrega no puede ser anterior a hoy');
-    return super.crear({ ...dto, donanteId, estado: 'anunciada' }, usuarioId);
+    const creada = await super.crear({ ...dto, donanteId, estado: 'anunciada' }, usuarioId);
+    await this.avisos.aRoles(['coordinador', 'voluntario'], {
+      titulo: 'Un donante anunció una donación',
+      texto: `Llegará el ${dto.fecha.slice(0, 10)} a ${lugar.nombre}. Prográmala o prepárate para recibirla.`,
+      enlace: '/donaciones',
+    });
+    return creada;
   }
 
   async editar(id: string, dto: UpdateDonacionDto, usuarioId?: string): Promise<Donacion> {
@@ -90,7 +120,16 @@ export class DonacionesService extends BaseCrudService<Donacion> {
     if (dto.convenioId && String(dto.convenioId) !== String(actual.convenioId ?? '')) {
       await this.validarConvenio(dto.convenioId, dto.donanteId ?? String(actual.donanteId));
     }
-    return super.editar(id, dto, usuarioId);
+    this.validarRecojo({ ...actual, ...dto } as { punto?: string; estado?: string; recojoFecha?: string; recojoHora?: string });
+    const r = await super.editar(id, dto, usuarioId);
+    if (dto.recojoResponsableId && String(dto.recojoResponsableId) !== String(actual.recojoResponsableId ?? '')) {
+      await this.avisos.aUsuarios([dto.recojoResponsableId], {
+        titulo: 'Tienes un recojo asignado',
+        texto: `El ${dto.recojoFecha ?? actual.recojoFecha ?? ''} a las ${dto.recojoHora ?? actual.recojoHora ?? ''} en ${dto.recojoDireccion ?? actual.recojoDireccion ?? 'la dirección del donante'}${dto.recojoVehiculo ? ` (vehículo ${dto.recojoVehiculo})` : ''}.`,
+        enlace: '/recojos',
+      });
+    }
+    return r;
   }
 
   async recibir(id: string, dto: RecibirDonacionDto, usuarioId: string) {
@@ -134,7 +173,9 @@ export class DonacionesService extends BaseCrudService<Donacion> {
       if (dto.archivos) donacion.archivos.push(...dto.archivos.map((a) => new Types.ObjectId(a)));
       if (!donacion.voluntarioId) donacion.voluntarioId = new Types.ObjectId(usuarioId);
       await donacion.save({ session });
-      await this.bitacora.registrar(usuarioId, 'editar', this.tabla, donacion._id, session);
+      await this.bitacora.registrar(usuarioId, 'recibir', this.tabla, donacion._id, session, {
+        detalle: `${lotes.length} lote(s), ${dto.rechazos?.length ?? 0} rechazo(s), ${donacion.pesoKg} kg`,
+      });
       return { donacion: donacion.toObject(), lotes };
     });
   }

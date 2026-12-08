@@ -57,6 +57,22 @@ export class Donacion {
   @Prop()
   observaciones?: string;
 
+  /** Agenda de recojo (punto "recojo"): día y hora, dirección, vehículo y quién va. */
+  @Prop()
+  recojoFecha?: string;
+
+  @Prop()
+  recojoHora?: string;
+
+  @Prop()
+  recojoDireccion?: string;
+
+  @Prop()
+  recojoVehiculo?: string;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Usuario' })
+  recojoResponsableId?: Types.ObjectId;
+
   @Prop({ default: true })
   activo: boolean;
 }

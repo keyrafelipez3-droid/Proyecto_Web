@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { DonacionesService } from './donaciones.service';
+import { hoyLocal } from '../common/fechas';
 import { CreateDonacionDto, RecibirDonacionDto } from './dto/create-donacion.dto';
 import { UpdateDonacionDto } from './dto/update-donacion.dto';
 import { ListarQueryDto } from '../common/dto/listar-query.dto';
@@ -45,6 +46,18 @@ export class DonacionesController {
     @UsuarioActual() user: UsuarioToken,
   ) {
     return this.service.recibir(id, dto, user.sub);
+  }
+
+  @Get('agenda')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Agenda de recojos y donaciones por llegar (?desde=AAAA-MM-DD&hasta=AAAA-MM-DD, por defecto 14 días)' })
+  @ApiQuery({ name: 'desde', required: false })
+  @ApiQuery({ name: 'hasta', required: false })
+  agenda(@Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    const dia = /^\d{4}-\d{2}-\d{2}$/;
+    const d = desde && dia.test(desde) ? desde : hoyLocal();
+    const h = hasta && dia.test(hasta) ? hasta : new Date(Date.parse(`${d}T00:00:00.000Z`) + 13 * 86400000).toISOString().slice(0, 10);
+    return this.service.agenda(d, h);
   }
 
   @Get(':id')

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { Lote } from '../lotes/schemas/lote.schema';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { AportesService } from '../aportes/aportes.service';
@@ -35,9 +36,18 @@ export class ComprasService extends BaseCrudService<Compra> {
     bitacora: BitacoraService,
     private readonly aportes: AportesService,
     private readonly lotes: LotesService,
+    @InjectModel(Lote.name) private readonly lotesModel: Model<Lote>,
     @InjectConnection() private readonly connection: Connection,
   ) {
     super(model, bitacora);
+  }
+
+  lotesDeCompra(id: string) {
+    return this.lotesModel
+      .find({ 'origen.tipo': 'compra', 'origen.id': new Types.ObjectId(id) })
+      .populate('productoId', 'nombre unidad')
+      .populate('ubicacionId', 'nombre')
+      .lean();
   }
 
   private calcular(items: ItemCompraDto[]) {
@@ -122,7 +132,10 @@ export class ComprasService extends BaseCrudService<Compra> {
       // Validar ubicaciones, cadena de frío y vencimientos ANTES de escribir cualquier lote.
       // En desarrollo puede no haber transacciones; así evitamos recepciones parciales por errores de datos.
       for (const item of dto.items) {
-        await this.lotes.validarAlmacenamiento(item.productoId, item.ubicacionId, item.vencimiento, session);
+        await this.lotes.validarAlmacenamiento(item.productoId, item.ubicacionId, item.vencimiento, session, {
+          tipoFecha: item.tipoFecha,
+          temperaturaRecepcion: item.temperaturaRecepcion,
+        });
       }
       const lotes: Awaited<ReturnType<LotesService['crear']>>[] = [];
       for (const item of dto.items) {
@@ -132,11 +145,19 @@ export class ComprasService extends BaseCrudService<Compra> {
           cantidad: item.cantidad,
           ubicacionId: item.ubicacionId,
           vencimiento: item.vencimiento,
+          tipoFecha: item.tipoFecha,
+          loteFabricante: item.loteFabricante,
+          temperaturaRecepcion: item.temperaturaRecepcion,
         }, usuarioId, session, true));
       }
       compra.estado = 'recibida';
+      compra.fechaRecepcion = new Date();
+      compra.recibidoPor = new Types.ObjectId(usuarioId);
+      compra.observacionesRecepcion = dto.observaciones?.trim() || undefined;
       await compra.save({ session });
-      await this.bitacora.registrar(usuarioId, 'editar', this.tabla, new Types.ObjectId(id), session);
+      await this.bitacora.registrar(usuarioId, 'recibir', this.tabla, new Types.ObjectId(id), session, {
+        detalle: `${lotes.length} lote(s) creados en el inventario`,
+      });
       return { compra: compra.toObject(), lotes };
     });
   }

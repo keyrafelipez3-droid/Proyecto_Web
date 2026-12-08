@@ -4,6 +4,9 @@ import { Model, Types } from 'mongoose';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Donante } from './schemas/donante.schema';
+import { evitarDuplicado } from '../common/duplicados';
+
+type Datos = { nombre?: string; nitCi?: string; tipo?: string; geo?: { departamento?: string } } & object;
 
 @Injectable()
 export class DonantesService extends BaseCrudService<Donante> implements OnModuleInit {
@@ -50,5 +53,26 @@ export class DonantesService extends BaseCrudService<Donante> implements OnModul
     } catch (e) {
       this.logger.error(`No se pudieron unir donantes duplicados: ${(e as Error).message}`);
     }
+  }
+
+  private async sinDuplicar(dto: Datos, excluirId?: string) {
+    const actual = excluirId ? await this.model.findById(excluirId).lean() : null;
+    const tipo = dto.tipo ?? actual?.tipo;
+    await evitarDuplicado(
+      this.model,
+      { nombre: dto.nombre, documento: dto.nitCi },
+      // Dos personas pueden llamarse igual: el nombre solo cuenta entre empresas e instituciones
+      { excluirId, filtro: { activo: true }, que: 'un donante', mismoNombre: (o) => tipo !== 'persona' && o.tipo === tipo },
+    );
+  }
+
+  async crear(dto: Datos, usuarioId?: string): Promise<Donante> {
+    await this.sinDuplicar(dto);
+    return super.crear(dto, usuarioId);
+  }
+
+  async editar(id: string, dto: Datos, usuarioId?: string): Promise<Donante> {
+    if (dto.nombre !== undefined || dto.nitCi !== undefined) await this.sinDuplicar(dto, id);
+    return super.editar(id, dto, usuarioId);
   }
 }

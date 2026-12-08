@@ -12,6 +12,7 @@ import { AppModule } from './app.module';
 import { CARPETA_UPLOADS } from './archivos/archivos.service';
 import { MAX_VIDEO } from './archivos/archivos.reglas';
 import { MongoExcepcionFilter } from './common/filtros/mongo-excepcion.filter';
+import { contexto } from './common/contexto';
 
 export async function crearApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -23,6 +24,15 @@ export async function crearApp(): Promise<NestFastifyApplication> {
   );
 
   app.setGlobalPrefix('api');
+
+  // La IP de cada petición queda disponible para la bitácora sin pasarla por todas las funciones.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRequest', (req: { ip: string }, _res: unknown, done: () => void) => {
+      contexto.enterWith({ ip: req.ip });
+      done();
+    });
 
   const origenes = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:8081')
     .split(',')

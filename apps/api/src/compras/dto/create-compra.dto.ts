@@ -7,6 +7,9 @@ import {
   IsMongoId,
   IsNumber,
   IsOptional,
+  IsString,
+  Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';

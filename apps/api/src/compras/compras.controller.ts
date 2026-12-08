@@ -60,6 +60,13 @@ export class ComprasController {
     return this.service.editar(id, dto, user.sub);
   }
 
+  @Get(':id/lotes')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Lotes creados al recibir la compra' })
+  lotes(@Param('id', ParseObjectIdPipe) id: string) {
+    return this.service.lotesDeCompra(id);
+  }
+
   @Patch(':id/desactivar')
   @Protegido('administrador', 'coordinador')
   @ApiOperation({ summary: 'Desactivar (activo = false (anula la compra)). No se borra.' })

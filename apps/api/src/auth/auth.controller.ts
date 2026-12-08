@@ -3,13 +3,14 @@ import { ApiOperation, ApiQuery, ApiTags, ApiTooManyRequestsResponse } from '@ne
 import type { FastifyRequest } from 'fastify';
 import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthService } from './auth.service';
-import { LoginDto } from './dto/login.dto';
+import { CodigoDto, LoginDto, OlvideDto, RestablecerDto } from './dto/login.dto';
 import { AceptarTerminosDto, CambiarClaveDto, RegistroDto } from '../usuarios/dto/create-usuario.dto';
 import { SinTerminos, VERSION_TERMINOS } from '../common/terminos';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { UsuarioActual } from '../common/auth/usuario-actual.decorator';
 import { UsuarioToken } from '../common/auth/roles';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -45,12 +46,68 @@ export class AuthController {
     return this.service.registro(dto);
   }
 
+  @Post('olvide')
+  @HttpCode(200)
+  @RouteConfig({ rateLimit: { max: 5, timeWindow: '15 minutes' } })
+  @ApiOperation({ summary: 'Olvidé mi contraseña: envía un enlace de un solo uso (30 min) al correo. Responde igual exista o no la cuenta.' })
+  olvide(@Body() dto: OlvideDto) {
+    return this.service.olvide(dto.email);
+  }
+
+  @Post('restablecer')
+  @HttpCode(200)
+  @RouteConfig({ rateLimit: { max: 10, timeWindow: '15 minutes' } })
+  @ApiOperation({ summary: 'Elegir una contraseña nueva con el enlace recibido' })
+  restablecer(@Body() dto: RestablecerDto) {
+    return this.usuarios.restablecer(dto.token, dto.nueva);
+  }
+
+  @Post('dos-pasos/iniciar')
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @ApiOperation({ summary: 'Empezar a activar la verificación en dos pasos: devuelve el secreto y el enlace otpauth para el código QR' })
+  iniciarDosPasos(@UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.iniciarDosPasos(user.sub);
+  }
+
+  @Post('dos-pasos/activar')
+  @HttpCode(200)
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @RouteConfig({ rateLimit: { max: 10, timeWindow: '5 minutes' } })
+  @ApiOperation({ summary: 'Confirmar con el primer código de la aplicación y dejar activa la verificación en dos pasos' })
+  activarDosPasos(@UsuarioActual() user: UsuarioToken, @Body() dto: CodigoDto) {
+    return this.usuarios.activarDosPasos(user.sub, dto.codigo);
+  }
+
+  @Post('dos-pasos/desactivar')
+  @HttpCode(200)
+  @Protegido('coordinador', 'voluntario', 'donante', 'organizacion')
+  @RouteConfig({ rateLimit: { max: 10, timeWindow: '5 minutes' } })
+  @ApiOperation({ summary: 'Desactivar la verificación en dos pasos (pide un código válido)' })
+  desactivarDosPasos(@UsuarioActual() user: UsuarioToken, @Body() dto: CodigoDto) {
+    return this.usuarios.desactivarDosPasos(user.sub, dto.codigo);
+  }
+
   @Get('perfil')
   @Protegido()
   @SinTerminos()
   @ApiOperation({ summary: 'Datos del usuario del token' })
-  perfil(@UsuarioActual() user: UsuarioToken) {
-    return user;
+  async perfil(@UsuarioActual() user: UsuarioToken) {
+    const u = (await this.usuarios.buscarPorId(user.sub)) as { totpActivo?: boolean };
+    return { ...user, dosPasos: Boolean(u.totpActivo) };
+  }
+
+  @Post('usuarios/:id/enlace-restablecer')
+  @Protegido('administrador')
+  @ApiOperation({ summary: 'Administrador: genera un enlace de un solo uso (30 min) para que la persona elija una contraseña nueva' })
+  enlaceRestablecer(@Param('id', ParseObjectIdPipe) id: string, @UsuarioActual() user: UsuarioToken) {
+    return this.service.enlaceParaUsuario(id, user.sub);
+  }
+
+  @Patch('usuarios/:id/quitar-dos-pasos')
+  @Protegido('administrador')
+  @ApiOperation({ summary: 'Administrador: quita la verificación en dos pasos de una persona que perdió su teléfono' })
+  quitarDosPasos(@Param('id', ParseObjectIdPipe) id: string, @UsuarioActual() user: UsuarioToken) {
+    return this.usuarios.quitarDosPasos(id, user.sub);
   }
 
   @Get('terminos')

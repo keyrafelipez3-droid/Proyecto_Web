@@ -40,6 +40,23 @@ export class Usuario {
   /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
   @Prop({ type: Geo })
   geo?: Geo;
+
+  /** Recuperar contraseña: se guarda solo el hash SHA-256 del enlace de un solo uso y cuándo vence. */
+  @Prop({ select: false })
+  resetHash?: string;
+
+  @Prop({ select: false })
+  resetVence?: Date;
+
+  /** Verificación en dos pasos (aplicación de autenticación). El secreto nunca sale de la API salvo al activarla. */
+  @Prop({ select: false })
+  totpSecreto?: string;
+
+  @Prop({ select: false })
+  totpPendiente?: string;
+
+  @Prop({ default: false })
+  totpActivo: boolean;
 }
 
 export type UsuarioDocument = HydratedDocument<Usuario>;

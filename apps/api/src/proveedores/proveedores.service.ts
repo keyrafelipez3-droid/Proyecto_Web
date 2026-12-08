@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Proveedor } from './schemas/proveedor.schema';
+import { evitarDuplicado } from '../common/duplicados';
 
 @Injectable()
 export class ProveedoresService extends BaseCrudService<Proveedor> {
@@ -16,5 +17,17 @@ export class ProveedoresService extends BaseCrudService<Proveedor> {
 
   constructor(@InjectModel(Proveedor.name) model: Model<Proveedor>, bitacora: BitacoraService) {
     super(model, bitacora);
+  }
+
+  async crear(dto: { nombre?: string; nit?: string } & object, usuarioId?: string): Promise<Proveedor> {
+    await evitarDuplicado(this.model, { nombre: dto.nombre, documento: dto.nit, campoDocumento: 'nit' }, { filtro: { activo: true }, que: 'un proveedor' });
+    return super.crear(dto, usuarioId);
+  }
+
+  async editar(id: string, dto: { nombre?: string; nit?: string } & object, usuarioId?: string): Promise<Proveedor> {
+    if (dto.nombre !== undefined || dto.nit !== undefined) {
+      await evitarDuplicado(this.model, { nombre: dto.nombre, documento: dto.nit, campoDocumento: 'nit' }, { excluirId: id, filtro: { activo: true }, que: 'un proveedor' });
+    }
+    return super.editar(id, dto, usuarioId);
   }
 }

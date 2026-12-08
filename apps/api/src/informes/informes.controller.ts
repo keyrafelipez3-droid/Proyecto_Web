@@ -7,6 +7,8 @@ import { RouteConfig } from '@nestjs/platform-fastify';
 import { Protegido } from '../common/auth/protegido.decorator';
 import { InformesService, Rango } from './informes.service';
 import { hoyLocal } from '../common/fechas';
+import { BitacoraService } from '../bitacora/bitacora.service';
+import { usuarioActualId } from '../common/contexto';
 
 type Informe = Awaited<ReturnType<InformesService['inventario']>>;
 
@@ -16,11 +18,13 @@ export class InformesController {
   constructor(
     @InjectConnection() private readonly connection: Connection,
     private readonly informes: InformesService,
+    private readonly bitacora: BitacoraService,
   ) {}
 
   private responder(informe: Informe, formato: string | undefined, nombre: string, res: FastifyReply) {
     if (formato === 'csv') {
       const fecha = hoyLocal();
+      void this.bitacora.registrar(usuarioActualId(), 'descargar', 'informes', null, undefined, { detalle: `${nombre} (${informe.filas.length} filas)` });
       res
         .header('Content-Type', 'text/csv; charset=utf-8')
         .header('Content-Disposition', `attachment; filename="${nombre}-${fecha}.csv"`)
@@ -59,6 +63,26 @@ export class InformesController {
   @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
   async kardex(@Query() q: Rango & { productoId: string; formato?: string }, @Res() res: FastifyReply) {
     this.responder((await this.informes.kardex(q.productoId, q)) as unknown as Informe, q.formato, 'kardex', res);
+  }
+
+  @Get('aprovechamiento')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Kg donados, comprados, entregados y perdidos por mes, % aprovechado y CO2 evitado (?desde&hasta&formato=csv)' })
+  @ApiQuery({ name: 'desde', required: false })
+  @ApiQuery({ name: 'hasta', required: false })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async aprovechamiento(@Query() q: Rango & { formato?: string }, @Res() res: FastifyReply) {
+    this.responder((await this.informes.aprovechamiento(q)) as unknown as Informe, q.formato, 'aprovechamiento', res);
+  }
+
+  @Get('beneficiarios')
+  @Protegido('coordinador')
+  @ApiOperation({ summary: 'Personas atendidas por organización según sus informes mensuales, por edad y sexo (?desde&hasta&formato=csv)' })
+  @ApiQuery({ name: 'desde', required: false })
+  @ApiQuery({ name: 'hasta', required: false })
+  @ApiQuery({ name: 'formato', required: false, enum: ['json', 'csv'] })
+  async beneficiarios(@Query() q: Rango & { formato?: string }, @Res() res: FastifyReply) {
+    this.responder((await this.informes.beneficiarios(q)) as unknown as Informe, q.formato, 'personas-atendidas', res);
   }
 
   @Get('alertas')
@@ -108,19 +132,32 @@ export class InformesController {
         .toArray();
       return Math.round(Number(r?.t ?? 0));
     };
-    const [kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, mapa] = await Promise.all([
+    const [kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, mapa, kilos, atendidas] = await Promise.all([
       sumar('donaciones', 'pesoKg', { activo: true, estado: 'recibida' }),
       sumar('entregas', 'personas', { activo: true }),
       c('entregas').countDocuments({ activo: true }),
       c('organizaciones').countDocuments({ estado: 'verificada' }),
       c('donantes').countDocuments({ activo: true }),
       this.informes.mapa(),
+      this.informes.kilosTotales(),
+      this.informes.personasAtendidas(),
     ]);
     // Solo cantidades por departamento: sin nombres, puntos exactos, equipo ni emergencias
     const departamentos = Object.fromEntries(
       Object.entries(mapa.departamentos).map(([dep, n]) => [dep, { organizaciones: n.organizaciones, donantes: n.donantes, acopio: n.acopio }]),
     );
-    return { kgRecibidos, personasBeneficiadas, entregas, organizaciones, donantes, departamentos, actualizado: new Date().toISOString() };
+    return {
+      kgRecibidos,
+      kgEntregados: Math.round(kilos.kgEntregados),
+      co2EvitadoKg: kilos.co2EvitadoKg,
+      personasBeneficiadas,
+      personasAtendidasMes: atendidas.personas,
+      entregas,
+      organizaciones,
+      donantes,
+      departamentos,
+      actualizado: new Date().toISOString(),
+    };
   }
 
   @Get('resumen')
@@ -148,6 +185,8 @@ export class InformesController {
     ]);
     const kgRecibidos = await sumar('donaciones', 'pesoKg', { activo: true, estado: 'recibida' });
     const aportes = await sumar('aportes', 'monto', { activo: true });
+    const kilos = await this.informes.kilosTotales();
+    const atendidas = await this.informes.personasAtendidas();
     const compras = await sumar('compras', 'total', { activo: true });
     return {
       donantes,
@@ -162,6 +201,9 @@ export class InformesController {
       solicitudesPendientes,
       entregas,
       personasBeneficiadas,
+      ...kilos,
+      personasAtendidasMes: atendidas.personas,
+      organizacionesQueInforman: atendidas.organizacionesQueInforman,
     };
   }
 }

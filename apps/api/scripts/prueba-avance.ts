@@ -1,3 +1,5 @@
+import { codigoTotp } from '../src/common/totp';
+
 const API = process.env.API_URL || 'http://localhost:3001/api';
 
 let ok = 0;
@@ -124,10 +126,14 @@ async function main() {
   const tipos = ['empresa', 'institucion', 'persona'];
   const donantes: any[] = [];
   for (const tipo of tipos) {
-    const d = await llamar('POST', '/donantes', admin, { tipo, nombre: `Donante prueba ${tipo}`, nitCi: '123' });
+    const d = await llamar('POST', '/donantes', admin, { tipo, nombre: `Donante prueba ${tipo}`, nitCi: `90000${tipos.indexOf(tipo)}1` });
     donantes.push(d.data);
     check(`Registrar donante tipo ${tipo}`, d.status === 201, d.data);
   }
+  const dupNit = await llamar('POST', '/donantes', admin, { tipo: 'empresa', nombre: 'Otra empresa', nitCi: '900 0001' });
+  check('Un donante con el mismo NIT/CI (aunque tenga espacios) se rechaza (409)', dupNit.status === 409, dupNit.data);
+  const dupNombre = await llamar('POST', '/donantes', admin, { tipo: 'empresa', nombre: 'DONANTE  prueba Empresa' });
+  check('Una empresa con el mismo nombre (sin importar mayúsculas) se rechaza (409)', dupNombre.status === 409, dupNombre.data);
   const productos = (await llamar('GET', '/productos?limit=50', admin)).data.data;
   const arroz = productos.find((p: any) => p.nombre === 'Arroz');
   const leche = productos.find((p: any) => p.nombre === 'Leche entera');
@@ -175,11 +181,21 @@ async function main() {
   const camara = ubic.find((u: any) => u.nombre === 'Cámara fría');
   const don1 = await llamar('POST', '/donaciones', voluntario, { donanteId: donantes[0]._id, punto: 'bodega', ubicacionId: central._id, fecha: hoy, estado: 'programada' });
   check('Registrar donación', don1.status === 201, don1.data);
+  const sinTemp = await llamar('POST', `/donaciones/${don1.data._id}/recibir`, voluntario, {
+    pesoKg: 20,
+    lotes: [{ productoId: leche._id, cantidad: 20, vencimiento: '2027-01-15', ubicacionId: camara._id }],
+  });
+  check('Un producto frío sin temperatura de recepción: rechazado', sinTemp.status === 400 && /temperatura/i.test(sinTemp.data.message), sinTemp.data);
+  const caliente = await llamar('POST', `/donaciones/${don1.data._id}/recibir`, voluntario, {
+    pesoKg: 20,
+    lotes: [{ productoId: leche._id, cantidad: 20, vencimiento: '2027-01-15', ubicacionId: camara._id, temperaturaRecepcion: 12 }],
+  });
+  check('Leche que llega a 12 °C (fuera de 0 a 5 °C): rechazada', caliente.status === 400, caliente.data);
   const rec1 = await llamar('POST', `/donaciones/${don1.data._id}/recibir`, voluntario, {
     pesoKg: 70,
     lotes: [
       { productoId: arroz._id, cantidad: 50, vencimiento: '2027-06-30' },
-      { productoId: leche._id, cantidad: 20, vencimiento: '2027-01-15', ubicacionId: camara._id },
+      { productoId: leche._id, cantidad: 20, vencimiento: '2027-01-15', ubicacionId: camara._id, temperaturaRecepcion: 4, loteFabricante: 'L2611A' },
     ],
     archivos: [subidoFoto.data._id],
   });
@@ -355,6 +371,108 @@ async function main() {
   const trasladoMalo = await llamar('POST', '/movimientos', admin, { loteId: loteLeche._id, tipo: 'traslado', ubicacionDestinoId: quillacollo._id });
   check('No se puede trasladar leche a una bodega sin frío', trasladoMalo.status === 400, trasladoMalo.data);
 
+  console.log('\nKilos, CO2 y aprovechamiento');
+  const res2 = (await llamar('GET', '/informes/resumen', admin)).data;
+  check('El resumen trae kg entregados, kg de merma y CO2 evitado', res2.kgEntregados > 0 && res2.kgMerma >= 3 && res2.co2EvitadoKg > 0, res2);
+  const aprov = await llamar('GET', '/informes/aprovechamiento', admin);
+  check('Informe de aprovechamiento (recibido = entregado + merma + en bodega)', aprov.status === 200 && aprov.data.totales?.kgDonados > 0 && aprov.data.totales.kgEntregados > 0, aprov.data?.totales);
+  const benef = await llamar('GET', '/informes/beneficiarios', admin);
+  check('Informe de beneficiarios por organización', benef.status === 200 && Array.isArray(benef.data.filas), benef.data);
+  const prodSinPeso = await llamar('POST', '/productos', admin, { nombre: 'Galletas prueba', categoriaId: arroz.categoriaId?._id ?? arroz.categoriaId, unidad: 'paquete' });
+  check('Un producto por paquete sin peso en kg: rechazado', prodSinPeso.status === 400, prodSinPeso.data);
+
+  console.log('\nEtiqueta QR del lote');
+  const porCodigo = await llamar('GET', `/lotes/codigo/${encodeURIComponent('BAB-LOTE:' + loteLeche.codigo)}`, voluntario);
+  check('Escanear el QR (BAB-LOTE:código) encuentra el lote', porCodigo.status === 200 && porCodigo.data._id === loteLeche._id, porCodigo.data);
+
+  console.log('\nRetiro de producto (recall)');
+  const previa = await llamar('GET', `/retiros/vista-previa?productoId=${leche._id}&loteFabricante=l2611a`, coord);
+  check('Vista previa del retiro: lotes y organizaciones que recibieron', previa.status === 200 && previa.data.lotes.length >= 1 && previa.data.entregas.length >= 1, previa.data);
+  const retiro = await llamar('POST', '/retiros', coord, { productoId: leche._id, loteFabricante: 'L2611A', motivo: 'Aviso del fabricante por posible contaminación', origenAviso: 'fabricante' });
+  check('Crear el retiro retiene los lotes', retiro.status === 201 && retiro.data.lotes?.length >= 1, retiro.data);
+  const loteRet = (await llamar('GET', `/lotes/${loteLeche._id}`, admin)).data;
+  check('El lote queda retenido', loteRet.retenido === true, loteRet);
+  const salidaRet = await llamar('POST', '/movimientos', voluntario, { loteId: loteLeche._id, tipo: 'salida', cantidad: 1 });
+  check('Un lote retenido no puede salir', salidaRet.status === 400, salidaRet.data);
+  const cerrarAntes = await llamar('PATCH', `/retiros/${retiro.data._id}/cerrar`, coord, { cierre: 'merma' });
+  check('No se cierra el retiro sin avisar a las organizaciones', cerrarAntes.status === 400, cerrarAntes.data);
+  for (const e of retiro.data.entregas ?? []) await llamar('PATCH', `/retiros/${retiro.data._id}/entregas/${e.entregaId}/avisada`, coord, { nota: 'Avisado por teléfono' });
+  const cerrado = await llamar('PATCH', `/retiros/${retiro.data._id}/cerrar`, coord, { cierre: 'merma', observaciones: 'Se desechó' });
+  check('Cerrar el retiro con merma', cerrado.status === 200 && cerrado.data.estado === 'cerrado', cerrado.data);
+  const vRet = (await llamar('GET', `/lotes/${loteLeche._id}/verificacion`, admin)).data;
+  check('Después del retiro el lote queda en 0 y cuadra', vRet.disponible === 0 && vRet.cuadra === true, vRet);
+  const avisosOrg = (await llamar('GET', '/avisos/mios', orgUser)).data;
+  check('La organización recibió el aviso del retiro', JSON.stringify(avisosOrg).includes('etiro'), avisosOrg);
+
+  console.log('\nConstancias de donación (DS 24051)');
+  const constEsp = await llamar('POST', '/constancias', admin, { tipo: 'especie', origenId: don1.data._id });
+  check('Constancia de donación en especie con valor en Bs', constEsp.status === 201 && constEsp.data.valorTotal > 0 && /bolivianos/i.test(constEsp.data.valorLiteral) && /^CD-\d{4}-\d{5}$/.test(constEsp.data.codigo), constEsp.data);
+  const constOtra = await llamar('POST', '/constancias', admin, { tipo: 'especie', origenId: don1.data._id });
+  check('Pedir otra vez la constancia de la misma donación devuelve la misma (no duplica el número)', constOtra.data?._id === constEsp.data._id, constOtra.data);
+  const constNoRec = await llamar('POST', '/constancias', admin, { tipo: 'especie', origenId: anuncio.data._id });
+  check('Una donación no recibida no tiene constancia', constNoRec.status === 400, constNoRec.data);
+  const constDin = await llamar('POST', '/constancias', admin, { tipo: 'dinero', origenId: aporte.data._id });
+  check('Constancia de aporte en dinero', constDin.status === 201 && constDin.data.valorTotal === 1000, constDin.data);
+  check('Un voluntario no emite constancias (403)', (await llamar('POST', '/constancias', voluntario, { tipo: 'dinero', origenId: aporte.data._id })).status === 403);
+
+  console.log('\nCadena de frío');
+  const t1 = await llamar('POST', '/temperaturas', voluntario, { ubicacionId: camara._id, valor: 3.5 });
+  check('Registrar la temperatura de la cámara fría', t1.status === 201 && t1.data.fueraDeRango === false, t1.data);
+  const t2 = await llamar('POST', '/temperaturas', voluntario, { ubicacionId: camara._id, valor: 9 });
+  check('Temperatura fuera de rango sin decir qué se hizo: rechazada', t2.status === 400, t2.data);
+  const t3 = await llamar('POST', '/temperaturas', voluntario, { ubicacionId: camara._id, valor: 9, accion: 'Se cerró bien la puerta y se revisó en 30 min' });
+  check('Temperatura fuera de rango con acción queda marcada', t3.status === 201 && t3.data.fueraDeRango === true, t3.data);
+  check('Una bodega sin frío no lleva registro de temperatura', (await llamar('POST', '/temperaturas', voluntario, { ubicacionId: central._id, valor: 20 })).status === 400);
+
+  console.log('\nMonitoreo de organizaciones');
+  const todo = { almacenSeguro: true, frioControlado: true, primeroEnVencer: true, registrosAlDia: true, personaCapacitada: true, sinCobro: true, sinDiscriminacion: true, avisosRetiro: true };
+  const cobra = await llamar('POST', '/visitas', coord, { organizacionId: pendienteOrg._id, fecha: hoy, lista: { ...todo, sinCobro: false }, resultado: 'aprobada' });
+  check('No se aprueba una organización que cobra los alimentos', cobra.status === 400, cobra.data);
+  const obsSin = await llamar('POST', '/visitas', coord, { organizacionId: pendienteOrg._id, fecha: hoy, lista: todo, resultado: 'observada' });
+  check('Una visita observada debe decir qué corregir', obsSin.status === 400, obsSin.data);
+  const visita = await llamar('POST', '/visitas', coord, { organizacionId: pendienteOrg._id, fecha: hoy, lista: todo, resultado: 'aprobada' });
+  const orgVisitada = (await llamar('GET', `/organizaciones/${pendienteOrg._id}`, admin)).data;
+  check('Visita aprobada: la organización queda verificada con próxima visita', visita.status === 201 && orgVisitada.estado === 'verificada' && orgVisitada.proximaVisita, orgVisitada);
+
+  console.log('\nReporte mensual de la organización');
+  const mesPasado = new Date(Date.now() - 4 * 3600000);
+  mesPasado.setUTCDate(1);
+  mesPasado.setUTCMonth(mesPasado.getUTCMonth() - 1);
+  const mes = mesPasado.toISOString().slice(0, 7);
+  const repMalo = await llamar('POST', '/mi/organizacion/reportes', orgUser, { mes, personas: 10, ninos: 8, adolescentes: 8 });
+  check('Un reporte donde las edades suman más que las personas: rechazado', repMalo.status === 400, repMalo.data);
+  const rep = await llamar('POST', '/mi/organizacion/reportes', orgUser, { mes, personas: 48, ninos: 20, adultos: 20, adultosMayores: 8, raciones: 900 });
+  check('La organización informa las personas atendidas del mes', rep.status === 201 || rep.status === 200, rep.data);
+  const repFuturo = await llamar('POST', '/mi/organizacion/reportes', orgUser, { mes: '2099-01', personas: 1 });
+  check('No se informa un mes que no pasó', repFuturo.status === 400, repFuturo.data);
+  const benef2 = (await llamar('GET', '/informes/beneficiarios', admin)).data;
+  check('El informe de beneficiarios usa el reporte mensual', benef2.totales?.personasUltimoMes >= 48, benef2);
+
+  console.log('\nAvisos, agenda y bitácora');
+  const avisosCoord = await llamar('GET', '/avisos/mios', coord);
+  check('El coordinador tiene avisos (solicitudes nuevas, temperatura)', avisosCoord.status === 200 && avisosCoord.data.noLeidos >= 1, avisosCoord.data);
+  check('Marcar todos los avisos como leídos', (await llamar('PATCH', '/avisos/leer-todos', coord)).status === 200);
+  const volPerfil = (await llamar('GET', '/auth/perfil', voluntario)).data;
+  const conRecojo = await llamar('POST', '/donaciones', coord, {
+    donanteId: donantes[0]._id, punto: 'recojo', ubicacionId: central._id, fecha: enDias(1), estado: 'programada',
+    recojoFecha: enDias(1), recojoHora: '09:30', recojoDireccion: 'Av. América #123', recojoResponsableId: volPerfil.sub,
+  });
+  check('Programar un recojo con hora, dirección y responsable', conRecojo.status === 201, conRecojo.data);
+  const agenda = await llamar('GET', `/donaciones/agenda?desde=${hoy}&hasta=${enDias(7)}`, coord);
+  check('La agenda de recojos muestra el recojo programado', agenda.status === 200 && JSON.stringify(agenda.data).includes(conRecojo.data._id), agenda.data);
+  const malaHora = await llamar('POST', '/donaciones', coord, { donanteId: donantes[0]._id, punto: 'recojo', ubicacionId: central._id, fecha: hoy, recojoHora: '25:00' });
+  check('Una hora de recojo inválida se rechaza', malaHora.status === 400, malaHora.data);
+  await llamar('PATCH', `/organizaciones/${org.data._id}`, admin, { zona: 'Norte alto' });
+  const bitCambio = (await llamar('GET', `/bitacora?tabla=organizaciones&registroId=${org.data._id}`, admin)).data.data;
+  const editar = bitCambio.find((b: any) => b.accion === 'editar');
+  check('La bitácora guarda el antes y el después del cambio', editar?.cambios?.some((c: any) => c.campo === 'zona' && c.antes === 'Norte' && c.despues === 'Norte alto'), editar);
+  check('La bitácora guarda la IP', typeof editar?.ip === 'string' && editar.ip.length > 0, editar);
+
+  console.log('\nTareas automáticas');
+  const tareas = await llamar('POST', '/tareas/ejecutar', admin);
+  check('Las tareas diarias (vencimientos, visitas, reportes, retención) se ejecutan', tareas.status === 201 || tareas.status === 200, tareas.data);
+  check('Solo el administrador ejecuta las tareas (403)', (await llamar('POST', '/tareas/ejecutar', coord)).status === 403);
+
   console.log('\nCuentas y privacidad');
   const sinConsent = await llamar('POST', '/auth/registro', undefined, { nombre: 'Prueba', email: 'nuevo@bab.bo', password: 'Clave2026', rol: 'donante' });
   check('Registro sin aceptar el aviso de privacidad: rechazado', sinConsent.status === 400, sinConsent.data);
@@ -415,6 +533,28 @@ async function main() {
     enParalelo.every((x) => x.status === 200) && fichas.data.total === 1,
     { estados: enParalelo.map((x) => x.status), donantes: fichas.data.total },
   );
+  console.log('\nRecuperar contraseña y verificación en dos pasos');
+  const olv = await llamar('POST', '/auth/olvide', undefined, { email: 'no-existe@bab.bo' });
+  check('"Olvidé mi contraseña" no revela si el email existe', olv.status === 200 || olv.status === 201, olv.data);
+  const donId = (await llamar('GET', '/auth/perfil', donanteUser)).data.sub;
+  const enlace = await llamar('POST', `/auth/usuarios/${donId}/enlace-restablecer`, admin);
+  check('El administrador genera un enlace para cambiar la contraseña', (enlace.status === 201 || enlace.status === 200) && /restablecer\?token=/.test(enlace.data.enlace), enlace.data);
+  const token = new URL(enlace.data.enlace).searchParams.get('token');
+  const rest = await llamar('POST', '/auth/restablecer', undefined, { token, nueva: 'Donan2026nueva' });
+  check('Con el enlace se pone una contraseña nueva', rest.status === 201 || rest.status === 200, rest.data);
+  check('El enlace sirve una sola vez', (await llamar('POST', '/auth/restablecer', undefined, { token, nueva: 'Otra2026clave' })).status === 400);
+  check('Entra con la nueva contraseña', (await llamar('POST', '/auth/login', undefined, { email: 'donante@bab.bo', password: 'Donan2026nueva' })).status === 200);
+  const ini = await llamar('POST', '/auth/dos-pasos/iniciar', coord);
+  check('Pedir el código QR de la verificación en dos pasos', (ini.status === 201 || ini.status === 200) && /^otpauth:\/\//.test(ini.data.uri), ini.data);
+  check('Un código equivocado no activa', (await llamar('POST', '/auth/dos-pasos/activar', coord, { codigo: '000000' === codigoTotp(ini.data.secreto) ? '111111' : '000000' })).status === 400);
+  const act = await llamar('POST', '/auth/dos-pasos/activar', coord, { codigo: codigoTotp(ini.data.secreto) });
+  check('Activar con el código de la aplicación', act.status === 201 || act.status === 200, act.data);
+  const sinCodigo = await llamar('POST', '/auth/login', undefined, { email: 'coordinador@bab.bo', password: 'Coord123!' });
+  check('Con dos pasos activo, la clave sola no basta (pide código)', sinCodigo.data?.requiereCodigo === true && !sinCodigo.data.access_token, sinCodigo.data);
+  const conCodigo = await llamar('POST', '/auth/login', undefined, { email: 'coordinador@bab.bo', password: 'Coord123!', codigo: codigoTotp(ini.data.secreto) });
+  check('Con la clave y el código entra', conCodigo.status === 200 && typeof conCodigo.data.access_token === 'string', conCodigo.data);
+  const coordId = (await llamar('GET', '/auth/perfil', coord)).data.sub;
+  check('El administrador puede quitar la verificación si perdió el teléfono', (await llamar('PATCH', `/auth/usuarios/${coordId}/quitar-dos-pasos`, admin)).status === 200);
 
   console.log('\nSeguridad');
   let bloqueado = false;

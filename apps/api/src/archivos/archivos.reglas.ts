@@ -22,7 +22,7 @@ export const FORMATOS: Record<string, { tipo: string; mimes: string[] }> = {
 
 // Tablas a las que se puede adjuntar un archivo. "tabla" llega del cliente y se usa como carpeta:
 // sin esta lista, un valor como "../../dist" escribiría fuera de uploads/ (path traversal).
-export const TABLAS_ARCHIVO = ['aportes', 'compras', 'convenios', 'donaciones', 'organizaciones', 'entregas'] as const;
+export const TABLAS_ARCHIVO = ['aportes', 'compras', 'convenios', 'donaciones', 'organizaciones', 'entregas', 'retiros', 'visitas'] as const;
 
 export function validarTabla(tabla: string | undefined): string {
   if (!tabla) throw new BadRequestException('Falta el campo "tabla" (por ejemplo: aportes)');

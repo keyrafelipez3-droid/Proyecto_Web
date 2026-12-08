@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { AvisosService } from '../avisos/avisos.service';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { ListarQueryDto, Pagina } from '../common/dto/listar-query.dto';
@@ -27,6 +28,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     @InjectModel(Solicitud.name) model: Model<Solicitud>,
     bitacora: BitacoraService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly avisos: AvisosService,
   ) {
     super(model, bitacora);
   }
@@ -83,7 +85,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     }
     this.sinDuplicados(dto.productos);
     this.fechaValida(dto.fechaRequerida);
-    return this.crear(
+    const creada = await this.crear(
       {
         ...dto,
         prioridad: prioridad ?? 'media',
@@ -93,6 +95,15 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
       },
       user.sub,
     );
+    if (user.rol === 'organizacion') {
+      await this.avisos.aRoles(['coordinador'], {
+        titulo: 'Nueva solicitud de alimentos',
+        texto: `Una organización pidió ${dto.productos.length} producto(s) con prioridad ${prioridad ?? 'media'}. Revísala para aprobarla o rechazarla.`,
+        enlace: `/solicitudes/${(creada as { _id?: unknown })._id}`,
+        tipo: prioridad === 'urgente' || prioridad === 'alta' ? 'atencion' : 'info',
+      });
+    }
+    return creada;
   }
 
   private fechaValida(fecha?: string) {
@@ -127,7 +138,7 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
     return this.editar(id, cambios, user.sub);
   }
 
-  private async cambiarEstado(id: string, desde: string[], a: string, usuarioId: string, extra: object = {}) {
+  private async cambiarEstado(id: string, desde: string[], a: string, usuarioId: string, extra: object = {}, accion: 'aprobar' | 'rechazar' | 'editar' = 'editar') {
     const sol = await this.model.findOneAndUpdate(
       { _id: id, estado: { $in: desde } },
       { $set: { estado: a, revisadoPor: new Types.ObjectId(usuarioId), ...extra } },
@@ -138,16 +149,37 @@ export class SolicitudesService extends BaseCrudService<Solicitud> {
       if (!existe) throw new NotFoundException(`No existe la solicitud ${id}`);
       throw new BadRequestException(`La solicitud está ${existe.estado}: no se puede pasar a ${a}`);
     }
-    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id);
+    await this.bitacora.registrar(usuarioId, accion, this.tabla, id, undefined, { cambios: [{ campo: 'estado', antes: desde.join(' o '), despues: a }] });
     return sol.toObject();
   }
 
-  aprobar(id: string, usuarioId: string) {
-    return this.cambiarEstado(id, ['pendiente'], 'aprobada', usuarioId);
+  async aprobar(id: string, usuarioId: string) {
+    const actual = await this.model.findById(id).lean();
+    if (actual?.organizacionId) {
+      // GFN Estándar 7: se entrega solo a organizaciones calificadas (verificadas y con su visita al día)
+      const org = await this.connection.collection('organizaciones').findOne({ _id: actual.organizacionId });
+      if (org && org.estado !== 'verificada') {
+        throw new BadRequestException('La organización ya no está verificada (inactiva o suspendida tras una visita): no se puede aprobar');
+      }
+    }
+    const sol = await this.cambiarEstado(id, ['pendiente'], 'aprobada', usuarioId, {}, 'aprobar');
+    await this.avisos.aOrganizacion(sol.organizacionId, {
+      titulo: 'Tu solicitud fue aprobada',
+      texto: 'El Banco de Alimentos aprobó tu pedido. Te avisaremos cuando la entrega esté lista.',
+      enlace: `/solicitudes/${id}`,
+    });
+    return sol;
   }
 
-  rechazar(id: string, motivo: string, usuarioId: string) {
-    return this.cambiarEstado(id, ['pendiente', 'aprobada'], 'rechazada', usuarioId, { motivoRechazo: motivo });
+  async rechazar(id: string, motivo: string, usuarioId: string) {
+    const sol = await this.cambiarEstado(id, ['pendiente', 'aprobada'], 'rechazada', usuarioId, { motivoRechazo: motivo }, 'rechazar');
+    await this.avisos.aOrganizacion(sol.organizacionId, {
+      titulo: 'Tu solicitud fue rechazada',
+      texto: `Motivo: ${motivo}`,
+      enlace: `/solicitudes/${id}`,
+      tipo: 'atencion',
+    });
+    return sol;
   }
 
   async cancelar(id: string, user: UsuarioToken) {

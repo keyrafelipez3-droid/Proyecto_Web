@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
+import { nuevoSecreto, uriTotp, verificarTotp } from '../common/totp';
 import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Usuario } from './schemas/usuario.schema';
@@ -169,10 +170,84 @@ export class UsuariosService extends BaseCrudService<Usuario> {
     return { mensaje: 'Contraseña actualizada' };
   }
 
+  /** Crea un enlace de un solo uso (30 minutos) para elegir una contraseña nueva. Devuelve el token en claro. */
+  async crearEnlaceRestablecer(usuarioId: string) {
+    const token = randomBytes(32).toString('hex');
+    await this.model.updateOne(
+      { _id: new Types.ObjectId(usuarioId) },
+      { $set: { resetHash: createHash('sha256').update(token).digest('hex'), resetVence: new Date(Date.now() + 30 * 60_000) } },
+    );
+    return token;
+  }
+
+  /** Equipo activo del banco (sin donantes ni organizaciones), con la forma de una página para los selectores. */
+  async equipo() {
+    const roles = await this.model.db
+      .collection('roles')
+      .find({ nombre: { $in: ['administrador', 'coordinador', 'voluntario'] } })
+      .toArray();
+    const nombreRol = new Map(roles.map((r) => [String(r._id), String(r.nombre)]));
+    const data = (await this.model
+      .find({ estado: 'activo', rolId: { $in: roles.map((r) => r._id) } })
+      .select('nombre rolId')
+      .sort({ nombre: 1 })
+      .lean()).map((u) => ({ _id: String(u._id), nombre: u.nombre, rol: nombreRol.get(String(u.rolId)) }));
+    return { data, total: data.length, page: 1, limit: data.length };
+  }
+
+  async restablecer(token: string, nueva: string) {
+    const u = await this.model
+      .findOne({ resetHash: createHash('sha256').update(token).digest('hex'), resetVence: { $gt: new Date() } })
+      .select('+password +resetHash');
+    if (!u) throw new BadRequestException('El enlace no es válido o ya venció (dura 30 minutos y sirve una sola vez). Pide uno nuevo.');
+    if (u.estado !== 'activo') throw new BadRequestException('La cuenta no está activa');
+    u.password = await bcrypt.hash(nueva, 10);
+    u.resetHash = undefined;
+    u.resetVence = undefined;
+    await u.save();
+    await this.bitacora.registrar(u._id, 'restablecer-clave', this.tabla, u._id);
+    return { mensaje: 'Listo: ya puedes entrar con tu nueva contraseña' };
+  }
+
+  async iniciarDosPasos(usuarioId: string) {
+    const u = await this.model.findById(usuarioId);
+    if (!u) throw new NotFoundException('Usuario no encontrado');
+    if (u.totpActivo) throw new BadRequestException('La verificación en dos pasos ya está activa');
+    const secreto = nuevoSecreto();
+    await this.model.updateOne({ _id: u._id }, { $set: { totpPendiente: secreto } });
+    return { secreto, uri: uriTotp(secreto, u.email) };
+  }
+
+  async activarDosPasos(usuarioId: string, codigo: string) {
+    const u = await this.model.findById(usuarioId).select('+totpPendiente');
+    if (!u?.totpPendiente) throw new BadRequestException('Primero pide el código QR para activar la verificación');
+    if (!verificarTotp(u.totpPendiente, codigo)) throw new BadRequestException('El código no coincide: revisa la hora del teléfono y escribe el código que se ve ahora');
+    await this.model.updateOne({ _id: u._id }, { $set: { totpSecreto: u.totpPendiente, totpActivo: true }, $unset: { totpPendiente: 1 } });
+    await this.bitacora.registrar(usuarioId, 'dos-pasos', this.tabla, usuarioId, undefined, { detalle: 'Activó la verificación en dos pasos' });
+    return { mensaje: 'Verificación en dos pasos activada' };
+  }
+
+  async desactivarDosPasos(usuarioId: string, codigo: string) {
+    const u = await this.model.findById(usuarioId).select('+totpSecreto');
+    if (!u?.totpActivo || !u.totpSecreto) throw new BadRequestException('La verificación en dos pasos no está activa');
+    if (!verificarTotp(u.totpSecreto, codigo)) throw new BadRequestException('El código no coincide');
+    await this.model.updateOne({ _id: u._id }, { $set: { totpActivo: false }, $unset: { totpSecreto: 1 } });
+    await this.bitacora.registrar(usuarioId, 'dos-pasos', this.tabla, usuarioId, undefined, { detalle: 'Desactivó la verificación en dos pasos' });
+    return { mensaje: 'Verificación en dos pasos desactivada' };
+  }
+
+  /** El administrador la quita cuando alguien perdió su teléfono (queda en la bitácora). */
+  async quitarDosPasos(id: string, adminId: string) {
+    const r = await this.model.updateOne({ _id: new Types.ObjectId(id) }, { $set: { totpActivo: false }, $unset: { totpSecreto: 1, totpPendiente: 1 } });
+    if (!r.matchedCount) throw new NotFoundException('Usuario no encontrado');
+    await this.bitacora.registrar(adminId, 'dos-pasos', this.tabla, id, undefined, { detalle: 'El administrador quitó la verificación en dos pasos' });
+    return { mensaje: 'Verificación en dos pasos quitada: la persona puede volver a activarla' };
+  }
+
   buscarParaLogin(email: string) {
     return this.model
       .findOne({ email: email.toLowerCase().trim() })
-      .select('+password')
+      .select('+password +totpSecreto')
       .populate<{ rolId: { _id: Types.ObjectId; nombre: string } }>('rolId', 'nombre')
       .lean();
   }

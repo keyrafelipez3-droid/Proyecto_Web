@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
+import { AvisosService } from '../avisos/avisos.service';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
@@ -41,6 +42,7 @@ export class EntregasService extends BaseCrudService<Entrega> {
     @InjectModel(Movimiento.name) private readonly movimientos: Model<Movimiento>,
     bitacora: BitacoraService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly avisos: AvisosService,
   ) {
     super(model, bitacora);
   }
@@ -65,6 +67,17 @@ export class EntregasService extends BaseCrudService<Entrega> {
       const existe = await this.connection.collection('archivos').countDocuments({ _id: new Types.ObjectId(dto.comprobanteId) });
       if (!existe) throw new BadRequestException('El comprobante no existe: súbelo de nuevo');
     }
+    const r = await this.registrarEnTransaccion(dto, usuarioId);
+    const sol = await this.solicitudes.findById(dto.solicitudId).lean();
+    await this.avisos.aOrganizacion(sol?.organizacionId, {
+      titulo: `Entrega ${r.entrega.codigo} registrada`,
+      texto: `Se registró la entrega de ${r.entrega.items.length} lote(s) a tu organización. Tu solicitud quedó ${r.solicitud.estado}.`,
+      enlace: '/',
+    });
+    return r;
+  }
+
+  private async registrarEnTransaccion(dto: CreateEntregaDto, usuarioId: string) {
     return enTransaccion(this.connection, async (session) => {
       const solicitud = await this.solicitudes.findById(dto.solicitudId).session(session ?? null);
       if (!solicitud) throw new NotFoundException('La solicitud no existe');
@@ -98,8 +111,10 @@ export class EntregasService extends BaseCrudService<Entrega> {
         const filtro: Record<string, unknown> = {
           productoId: new Types.ObjectId(it.productoId),
           activo: true,
+          retenido: { $ne: true },
           disponible: { $gt: 0 },
-          $or: [{ vencimiento: { $exists: false } }, { vencimiento: null }, { vencimiento: { $gte: hoy } }],
+          // Lo vencido nunca se entrega; pasado el "consumo preferente" sí, si el envase está íntegro (FEBA)
+          $or: [{ vencimiento: { $exists: false } }, { vencimiento: null }, { vencimiento: { $gte: hoy } }, { tipoFecha: 'consumo_preferente' }],
         };
         if (it.loteId) filtro._id = new Types.ObjectId(it.loteId);
         const candidatos = await this.lotes
@@ -141,7 +156,7 @@ export class EntregasService extends BaseCrudService<Entrega> {
       }
 
       if (faltantes.length > 0) {
-        throw new BadRequestException(`No hay stock suficiente (sin contar lotes vencidos). ${faltantes.join('; ')}`);
+        throw new BadRequestException(`No hay stock suficiente (sin contar lotes vencidos ni retenidos). ${faltantes.join('; ')}`);
       }
 
       for (const p of solicitud.productos) {

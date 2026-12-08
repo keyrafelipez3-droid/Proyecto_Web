@@ -50,21 +50,25 @@ export async function sembrar(app: INestApplicationContext) {
     enlatados: await asegurar('categorias', { nombre: 'Enlatados' }, { requiereFrio: false, activo: true }),
     frescos: await asegurar('categorias', { nombre: 'Frutas y verduras' }, { requiereFrio: true, activo: true }),
   };
-  const productos: [string, Types.ObjectId, string][] = [
-    ['Arroz', cat.granos, 'kg'],
-    ['Fideo', cat.granos, 'paquete'],
-    ['Harina de trigo', cat.granos, 'kg'],
-    ['Azúcar', cat.granos, 'kg'],
-    ['Leche entera', cat.lacteos, 'l'],
-    ['Yogur', cat.lacteos, 'l'],
-    ['Aceite vegetal', cat.aceites, 'l'],
-    ['Atún en lata', cat.enlatados, 'unidad'],
-    ['Sardina en lata', cat.enlatados, 'unidad'],
-    ['Manzana', cat.frescos, 'kg'],
-    ['Papa', cat.frescos, 'kg'],
+  // [nombre, categoría, unidad, peso de una unidad en kg, valor referencial de ejemplo en Bs]
+  const productos: [string, Types.ObjectId, string, number, number][] = [
+    ['Arroz', cat.granos, 'kg', 1, 8],
+    ['Fideo', cat.granos, 'paquete', 0.4, 5],
+    ['Harina de trigo', cat.granos, 'kg', 1, 7],
+    ['Azúcar', cat.granos, 'kg', 1, 7],
+    ['Leche entera', cat.lacteos, 'l', 1.03, 7],
+    ['Yogur', cat.lacteos, 'l', 1.05, 12],
+    ['Aceite vegetal', cat.aceites, 'l', 0.92, 14],
+    ['Atún en lata', cat.enlatados, 'unidad', 0.17, 12],
+    ['Sardina en lata', cat.enlatados, 'unidad', 0.425, 9],
+    ['Manzana', cat.frescos, 'kg', 1, 12],
+    ['Papa', cat.frescos, 'kg', 1, 5],
   ];
-  for (const [nombre, categoriaId, unidad] of productos) {
-    await asegurar('productos', { nombre }, { categoriaId, unidad, activo: true });
+  for (const [nombre, categoriaId, unidad, pesoKg, valorBs] of productos) {
+    await asegurar('productos', { nombre }, { categoriaId, unidad, pesoKg, valorBs, activo: true });
+    // Productos creados antes de que existieran el peso y el valor: se completan sin pisar lo que ya tengan
+    await db.collection('productos').updateOne({ nombre, pesoKg: { $exists: false } }, { $set: { pesoKg } });
+    await db.collection('productos').updateOne({ nombre, valorBs: { $exists: false } }, { $set: { valorBs } });
   }
   await asegurar('ubicaciones', { nombre: 'Bodega Central' }, { tipo: 'bodega', zona: 'Cercado', conservacion: 'ambiente', activo: true });
   await asegurar('ubicaciones', { nombre: 'Cámara fría' }, { tipo: 'zona', zona: 'Cercado', conservacion: 'refrigerado', activo: true });

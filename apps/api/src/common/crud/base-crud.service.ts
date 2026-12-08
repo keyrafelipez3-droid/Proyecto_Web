@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
-import { BitacoraService } from '../../bitacora/bitacora.service';
+import { BitacoraService, diferencias } from '../../bitacora/bitacora.service';
 import { ListarQueryDto, Pagina } from '../dto/listar-query.dto';
 
 export function escaparRegex(texto: string): string {
@@ -130,16 +130,18 @@ export abstract class BaseCrudService<T> {
   }
 
   async editar(id: string, dto: Partial<T> | object, usuarioId?: string): Promise<T> {
+    const antes = await this.model.findById(id).lean();
     if (this.referencias.length) {
-      const actual = await this.model.findById(id).lean();
-      if (!actual) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
-      await this.validarReferencias(dto, actual as Record<string, unknown>);
+      if (!antes) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
+      await this.validarReferencias(dto, antes as Record<string, unknown>);
     }
     const doc = await this.model
       .findByIdAndUpdate(id, { $set: dto }, { new: true, runValidators: true })
       .lean();
     if (!doc) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
-    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id);
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id, undefined, {
+      cambios: diferencias(antes as Record<string, unknown>, dto as Record<string, unknown>),
+    });
     return doc as T;
   }
 
@@ -149,11 +151,14 @@ export abstract class BaseCrudService<T> {
   }
 
   async desactivar(id: string, usuarioId?: string): Promise<T> {
+    const antes = await this.model.findById(id).lean();
     const doc = await this.model
       .findByIdAndUpdate(id, { $set: this.desactivacion }, { new: true })
       .lean();
     if (!doc) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
-    await this.bitacora.registrar(usuarioId, 'desactivar', this.tabla, id);
+    await this.bitacora.registrar(usuarioId, 'desactivar', this.tabla, id, undefined, {
+      cambios: diferencias(antes as Record<string, unknown>, this.desactivacion),
+    });
     return doc as T;
   }
 }
