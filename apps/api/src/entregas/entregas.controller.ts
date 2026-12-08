@@ -15,9 +15,15 @@ export class EntregasController {
 
   @Get()
   @Protegido('coordinador', 'voluntario')
-  @ApiOperation({ summary: 'Listar entregas (filtro: solicitudId)' })
+  @ApiOperation({ summary: 'Listar entregas por solicitud u organización' })
   @ApiQuery({ name: 'solicitudId', required: false })
-  listar(@Query() query: ListarQueryDto, @Query('solicitudId') solicitudId?: string) {
+  @ApiQuery({ name: 'organizacionId', required: false })
+  listar(
+    @Query() query: ListarQueryDto,
+    @Query('solicitudId') solicitudId?: string,
+    @Query('organizacionId') organizacionId?: string,
+  ) {
+    if (organizacionId !== undefined) return this.service.listarParaOrganizacion(organizacionId, { ...query, solicitudId });
     return this.service.listar({ ...query, solicitudId });
   }
 

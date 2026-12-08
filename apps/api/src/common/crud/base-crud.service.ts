@@ -47,13 +47,16 @@ export abstract class BaseCrudService<T> {
   protected orden(query: ListarQueryDto): Record<string, 1 | -1> {
     const campo = query.orden && /^[a-zA-Z.]+$/.test(query.orden) && this.model.schema.path(query.orden) ? query.orden : 'createdAt';
     const dir = query.dir === 'asc' ? 1 : -1;
-    return campo === 'createdAt' ? { createdAt: dir } : { [campo]: dir, createdAt: -1 };
+    return campo === 'createdAt' ? { createdAt: dir, _id: dir } : { [campo]: dir, createdAt: -1, _id: -1 };
   }
 
-  async listar(query: ListarGeoQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
+  listar(query: ListarGeoQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
+    return this.listarConFiltro(query, this.construirFiltro(query));
+  }
+
+  protected async listarConFiltro(query: ListarQueryDto, filtro: FilterQuery<T>): Promise<Pagina<T>> {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
-    const filtro = this.construirFiltro(query);
     const [data, total] = await Promise.all([
       this.model
         .find(filtro)

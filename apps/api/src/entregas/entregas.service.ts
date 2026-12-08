@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { ClientSession, Connection, Model, Types } from 'mongoose';
+import { ClientSession, Connection, isValidObjectId, Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { enTransaccion } from '../common/transaccion';
@@ -10,6 +10,7 @@ import { Solicitud } from '../solicitudes/schemas/solicitud.schema';
 import { Entrega } from './schemas/entrega.schema';
 import { CreateEntregaDto } from './dto/create-entrega.dto';
 import { hoyCompacto, inicioDeHoy } from '../common/fechas';
+import { ListarQueryDto } from '../common/dto/listar-query.dto';
 
 const redondo = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -43,6 +44,15 @@ export class EntregasService extends BaseCrudService<Entrega> {
     @InjectConnection() private readonly connection: Connection,
   ) {
     super(model, bitacora);
+  }
+
+  async listarParaOrganizacion(organizacionId: string, query: ListarQueryDto & Record<string, unknown>) {
+    if (!isValidObjectId(organizacionId)) throw new BadRequestException('La organización no tiene un id válido');
+
+    const solicitudes = await this.solicitudes.distinct('_id', { organizacionId });
+    return this.listarConFiltro(query, {
+      $and: [this.construirFiltro(query), { solicitudId: { $in: solicitudes } }],
+    });
   }
 
   private async siguienteCodigo(session?: ClientSession) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { CrudPage } from '@/components/ui/CrudPage';
+import Link from 'next/link';
 import { textoGeo } from '@/components/ui/campos';
 import { etiqueta, num } from '@/lib/formato';
 import { api } from '@/lib/api';
@@ -16,7 +17,7 @@ export default function OrganizacionesPage() {
       singular="organización"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'verificada', 'inactiva'] }}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
+        { clave: 'nombre', titulo: 'Nombre', render: (r) => <Link href={`/organizaciones/${r._id}`}>{r.nombre}</Link> },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
