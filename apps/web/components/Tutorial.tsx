@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useSesion } from '@/lib/sesion';
 import type { UsuarioSesion } from '@/lib/api';
 
@@ -68,7 +68,8 @@ export function Tutorial() {
   const [paso, setPaso] = useState(-1);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const clave = usuario ? `bab_tutorial_${usuario._id}` : '';
-  const pasos = usuario ? pasosPara(usuario) : [];
+  // Memorizado: si se recalcula en cada render, `actual` cambia siempre y medir() entra en un bucle infinito (error React 185)
+  const pasos = useMemo(() => (usuario ? pasosPara(usuario) : []), [usuario]);
 
   useEffect(() => {
     if (!clave || usuario?.terminosPendientes) return;
@@ -91,7 +92,11 @@ export function Tutorial() {
     const el = actual.objetivo.map((s) => document.querySelector(s)).find(visible);
     if (!el) return setRect(null);
     el.scrollIntoView({ block: 'nearest' });
-    setRect(el.getBoundingClientRect());
+    const r = el.getBoundingClientRect();
+    // Solo actualiza si cambió la posición, para no volver a renderizar sin fin
+    setRect((prev) =>
+      prev && prev.top === r.top && prev.left === r.left && prev.width === r.width && prev.height === r.height ? prev : r,
+    );
   }, [actual]);
 
   useLayoutEffect(() => {
