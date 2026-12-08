@@ -90,11 +90,20 @@ export async function subirArchivo(archivo: File, tabla: string) {
   form.append('tabla', tabla);
   form.append('archivo', archivo);
   const token = sesion.token();
-  const res = await fetch(`${API_URL}/archivos`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/archivos`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new ErrorApi(0, 'No se pudo subir el archivo: revisa tu conexión o vuelve a intentar en un minuto.');
+  }
+  if (res.status === 401 && typeof window !== 'undefined') {
+    sesion.cerrar();
+    window.location.href = '/login';
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ErrorApi(res.status, mensajeDe(data, res.status));
   return data as { _id: string; url: string; tipo: string; formato: string; nombreOriginal?: string };

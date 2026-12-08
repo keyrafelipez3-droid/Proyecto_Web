@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Pagina } from '@/lib/api';
 import { leer, nuevo } from '@/lib/formato';
 import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs, Resumen } from './campos';
@@ -86,7 +86,10 @@ export function CrudPage(props: Props) {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
+  // Solo se muestra la respuesta de la última búsqueda: si una anterior llega tarde, se descarta.
+  const ultimaPeticion = useRef(0);
   const cargar = useCallback(async () => {
+    const n = ++ultimaPeticion.current;
     setError('');
     const params = new URLSearchParams({ page: String(page), limit: '15' });
     if (orden) {
@@ -96,9 +99,10 @@ export function CrudPage(props: Props) {
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
     try {
-      setPagina(await api<Pagina<Registro>>(`${endpoint}?${params}`));
+      const r = await api<Pagina<Registro>>(`${endpoint}?${params}`);
+      if (n === ultimaPeticion.current) setPagina(r);
     } catch (e) {
-      setError((e as Error).message);
+      if (n === ultimaPeticion.current) setError((e as Error).message);
     }
   }, [endpoint, page, q, filtro, props.filtro, orden]);
 
