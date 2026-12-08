@@ -2635,3 +2635,235 @@ a.alerta:hover .alerta-flecha {
     animation: none;
   }
 }
+
+/* Página pública: quienes ayudan y verificación de certificados */
+.rec {
+  min-height: 100vh;
+  background: linear-gradient(#fdf6ec, #fff 40%);
+  color: var(--pelaje);
+  font-size: 1.05rem;
+}
+.rec-ancho {
+  width: min(1120px, 100% - 2 * clamp(16px, 4vw, 40px));
+  margin-inline: auto;
+}
+.rec-cabecera {
+  padding: 18px 0;
+}
+.rec-cabecera-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.rec-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pelaje);
+  font-weight: 800;
+  text-decoration: none;
+}
+.rec-portada {
+  padding: clamp(28px, 5vw, 56px) 0 24px;
+}
+.rec-portada h1 {
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem);
+  line-height: 1;
+  margin: 0 0 14px;
+}
+.rec-portada p {
+  max-width: 62ch;
+  color: var(--pelaje-suave);
+  margin: 0;
+}
+.rec-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 28px 0 0;
+}
+.rec-cifras div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--linea);
+}
+.rec-cifras dd {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--corazon);
+}
+.rec-cifras dt {
+  color: var(--pelaje-suave);
+  font-size: 0.92rem;
+}
+.rec-verificar {
+  margin: 12px 0 36px;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: 22px;
+  background: var(--pelaje);
+  color: #f3e9dc;
+}
+.rec-verificar h2 {
+  margin: 0 0 6px;
+  color: #fff;
+}
+.rec-verificar > p {
+  margin: 0 0 16px;
+}
+.rec-verificar-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rec-verificar-form input {
+  flex: 1 1 260px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0 16px;
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rec-verificar-form .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rec-resultado {
+  display: flex;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--pelaje);
+}
+.rec-resultado.valido svg {
+  color: var(--hoja);
+  flex: none;
+}
+.rec-resultado.invalido svg {
+  color: var(--corazon);
+  flex: none;
+}
+.rec-resultado p {
+  margin: 4px 0 8px;
+}
+.rec-resultado ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.rec-grupo h2 {
+  margin: 0 0 14px;
+}
+.rec-grupo {
+  margin-bottom: 36px;
+}
+.rec-tarjetas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.rec-tarjeta {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--linea);
+  box-shadow: 0 16px 30px -26px rgba(46, 31, 22, 0.5);
+}
+.rec-tarjeta-icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--hocico);
+  color: var(--corazon);
+}
+.rec-tarjeta strong {
+  display: block;
+  font-size: 1.08rem;
+}
+.rec-tarjeta small {
+  color: var(--pelaje-suave);
+}
+.rec-tarjeta ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.93rem;
+  color: var(--pelaje-suave);
+}
+.rec-tarjeta b {
+  color: var(--pelaje);
+}
+.rec-vacio {
+  color: var(--pelaje-suave);
+}
+.rec-nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--pelaje-suave);
+  font-size: 0.95rem;
+  padding-bottom: 48px;
+}
+@media (max-width: 760px) {
+  .rec-cifras {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Mi certificado (Mi cuenta) */
+.mi-certificado {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mi-certificado h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.mi-certificado .ayuda {
+  margin: 0;
+}
+.mi-certificado-logros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mi-certificado-logros li {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--hocico);
+}
+.mi-certificado-logros strong {
+  color: var(--corazon);
+}
+.mi-certificado-publico {
+  align-items: flex-start;
+}
+.rec-cabecera .boton {
+  text-decoration: none;
+}

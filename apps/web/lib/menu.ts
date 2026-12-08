@@ -22,6 +22,7 @@ import {
   Wheat,
   Warehouse,
   Signature,
+  Award,
 } from 'lucide-react';
 import type { UsuarioSesion } from './api';
 
@@ -82,6 +83,7 @@ export const MENU: { grupo: string; items: ItemMenu[] }[] = [
       { href: '/archivos', texto: 'Archivos', icono: Paperclip, roles: GESTION },
       { href: '/bitacora', texto: 'Bitácora', icono: ScrollText, roles: GESTION },
       { href: '/firmas', texto: 'Firmas de términos', icono: Signature, roles: ['administrador'] },
+      { href: '/certificados', texto: 'Certificados', icono: Award, roles: ['administrador'] },
     ],
   },
   { grupo: 'Mi cuenta', items: [{ href: '/cuenta', texto: 'Mi cuenta y contraseña', icono: UserRound }] },

@@ -300,6 +300,29 @@ async function main() {
   check('Un voluntario no puede ver compras (403)', (await llamar('GET', '/compras', voluntario)).status === 403);
   const portalDon = await llamar('GET', '/mi/donante/resumen', donanteUser);
   check('Portal del donante: ve sus propias donaciones e impacto', portalDon.status === 200 && portalDon.data.donante.nombre === 'Diego Donante', portalDon.data);
+  console.log('\nCertificados de reconocimiento');
+  const certVol = await llamar('POST', '/certificados/mio', voluntario);
+  check('El voluntario obtiene su certificado con código', [200, 201].includes(certVol.status) && /^BAB-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(certVol.data.codigo), certVol.data);
+  const certOtraVez = await llamar('POST', '/certificados/mio', voluntario);
+  check('El mismo día no se emite un segundo certificado', certOtraVez.data.codigo === certVol.data.codigo, certOtraVez.data);
+  const verif = await llamar('GET', `/certificados/verificar/${String(certVol.data.codigo).toLowerCase()}`);
+  check('Cualquiera puede verificar el certificado por su código', verif.status === 200 && verif.data.valido === true && verif.data.nombre === certVol.data.nombre && !('email' in verif.data), verif.data);
+  check('Un código inventado no es válido', (await llamar('GET', '/certificados/verificar/BAB-2222-2222-2222')).data.valido === false);
+  const certDon = await llamar('POST', '/certificados/mio', donanteUser);
+  check(
+    'El donante obtiene su certificado solo si tiene donaciones recibidas',
+    portalDon.data.recibidas + portalDon.data.aportes > 0 ? [200, 201].includes(certDon.status) : certDon.status === 400,
+    certDon.data,
+  );
+  check('Una organización no recibe certificado de donante (403)', (await llamar('POST', '/certificados/mio', orgUser)).status === 403);
+  const sinConsentimiento = await llamar('GET', '/certificados/reconocimientos');
+  check('Sin consentimiento, el voluntario no aparece en la página pública', !sinConsentimiento.data.data.some((x: any) => x.nombre === certVol.data.nombre), sinConsentimiento.data);
+  await llamar('PATCH', '/certificados/reconocimiento', voluntario, { publico: true });
+  const conConsentimiento = await llamar('GET', '/certificados/reconocimientos');
+  check('Con consentimiento aparece en la página pública', conConsentimiento.data.data.some((x: any) => x.nombre === certVol.data.nombre), conConsentimiento.data);
+  await llamar('PATCH', '/certificados/reconocimiento', voluntario, { publico: false });
+  check('Y puede quitarse cuando quiera', !(await llamar('GET', '/certificados/reconocimientos')).data.data.some((x: any) => x.nombre === certVol.data.nombre));
+  check('Solo el administrador ve todos los certificados (403)', (await llamar('GET', '/certificados', voluntario)).status === 403);
   const puntos = await llamar('GET', '/mi/donante/puntos', donanteUser);
   check('El donante ve las bodegas y puntos de acopio donde puede entregar', puntos.status === 200 && puntos.data.some((x: any) => x._id === String(central._id)), puntos.data);
   const hoyBo = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);

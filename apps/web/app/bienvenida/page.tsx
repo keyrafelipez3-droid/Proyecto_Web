@@ -764,6 +764,8 @@ function Pie() {
           <a href="#que-recibimos">Qué recibimos</a>
           <a href="#calcula">Calcula tu aporte</a>
           <a href="#preguntas">Preguntas frecuentes</a>
+          <Link href="/reconocimientos">Quienes ayudan</Link>
+          <Link href="/reconocimientos#verificar">Verificar un certificado</Link>
         </nav>
         <nav aria-label="Cuenta" className="bv-pie-columna">
           <h3>Tu cuenta</h3>

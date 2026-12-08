@@ -13,7 +13,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { usuario, cargando, salir } = useSesion();
   const ruta = usePathname();
   const router = useRouter();
-  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida'].includes(ruta);
+  const esLogin = ['/login', '/registro', '/privacidad', '/terminos', '/bienvenida', '/reconocimientos'].includes(ruta);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   useEffect(() => setMenuAbierto(false), [ruta]);

@@ -11,7 +11,7 @@ export default function PrivacidadPage() {
           ← Volver
         </Link>
         <h1>Aviso de privacidad</h1>
-        <p className="ayuda">Última actualización: 7 de diciembre de 2026. Forma parte de los <Link href="/terminos">Términos y condiciones</Link>.</p>
+        <p className="ayuda">Última actualización: 8 de diciembre de 2026. Forma parte de los <Link href="/terminos">Términos y condiciones</Link>.</p>
 
         <h2>Quién trata tus datos</h2>
         <p>
@@ -40,6 +40,19 @@ export default function PrivacidadPage() {
           </li>
         </ul>
         <p>Solo pedimos los datos necesarios. No vendemos ni cedemos tus datos a terceros con fines comerciales.</p>
+
+        <h2>Certificados y reconocimiento público</h2>
+        <p>
+          Donantes y voluntarios pueden descargar un certificado de reconocimiento con su nombre, desde cuándo ayudan y lo que aportaron
+          (kilos, donaciones, entregas y organizaciones alcanzadas). Cada certificado tiene un código: quien lo reciba puede comprobarlo en la
+          página <Link href="/reconocimientos">Quienes ayudan</Link>, que muestra solo lo que dice el certificado, sin email ni montos en
+          bolivianos.
+        </p>
+        <p>
+          Aparecer en la lista pública de quienes ayudan es <strong>opcional</strong>: solo apareces si lo activas en «Mi cuenta», y puedes
+          quitarlo cuando quieras. Ahí se muestra tu nombre (o el de tu empresa) y tus cifras, nunca tus datos de contacto ni los montos de
+          dinero. Guardamos la fecha en que lo activaste o lo quitaste.
+        </p>
 
         <h2>Quién puede verlos</h2>
         <p>

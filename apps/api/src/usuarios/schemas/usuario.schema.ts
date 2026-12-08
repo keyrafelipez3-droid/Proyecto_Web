@@ -30,6 +30,13 @@ export class Usuario {
   @Prop()
   fechaTerminos?: Date;
 
+  /** Aceptó aparecer en la página pública de quienes ayudan (se puede quitar cuando quiera) */
+  @Prop({ default: false })
+  reconocimientoPublico?: boolean;
+
+  @Prop()
+  fechaReconocimiento?: Date;
+
   /** Departamento y, si se marcó, el punto en el mapa de Bolivia */
   @Prop({ type: Geo })
   geo?: Geo;
