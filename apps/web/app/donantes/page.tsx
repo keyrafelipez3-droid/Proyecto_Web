@@ -9,17 +9,17 @@ export default function DonantesPage() {
   return (
     <CrudPage
       titulo="Donantes"
-      descripcion="Empresas, instituciones y personas que donan alimentos o dinero."
+      descripcion="Directorio de quienes apoyan al Banco. Aquí solo se administran los datos del donante; los alimentos y el dinero se registran en módulos separados."
       endpoint="/donantes"
       singular="donante"
       filtro={{ clave: 'tipo', opciones: ['empresa', 'institucion', 'persona'] }}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
-        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
-        { clave: 'nitCi', titulo: 'NIT / CI' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
+        { clave: 'tipo', ordenable: true, titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
+        { clave: 'nitCi', ordenable: true, titulo: 'NIT / CI' },
         { clave: 'contacto.nombre', titulo: 'Contacto' },
         { clave: 'contacto.telefono', titulo: 'Teléfono' },
-        { clave: 'activo', titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No') },
+        { clave: 'activo', ordenable: true, titulo: 'Activo', render: (r) => (r.activo ? 'Sí' : 'No') },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
       ]}
       validar={(v): Record<string, string> => (v.tipo !== 'persona' && !v.nitCi ? { nitCi: 'Las empresas e instituciones deben registrar su NIT' } : {})}

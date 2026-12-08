@@ -11,6 +11,8 @@ export default function BitacoraPage() {
       endpoint="/bitacora"
       singular="registro"
       puedeCrear={false}
+      busqueda={false}
+      ordenamiento={false}
       puedeEditar={false}
       puedeDesactivar={false}
       filtro={{ clave: 'accion', opciones: ['crear', 'editar', 'desactivar', 'login'] }}

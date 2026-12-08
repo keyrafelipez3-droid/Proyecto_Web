@@ -1063,3 +1063,67 @@ input[type='radio'] {
     background: #fff;
   }
 }
+
+/* Inicio operativo: menos gráficas duplicadas y un recorrido de trabajo fácil de explicar. */
+.tablero-etiqueta {
+  margin: 0 0 8px;
+  color: var(--corazon-oscuro);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.flujo-panel { margin: 18px 0 24px; }
+.cabecera-panel-enlace {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.cabecera-panel-enlace h2 { margin: 0; }
+.cabecera-panel-enlace a { font-weight: 700; font-size: .85rem; }
+.flujo-pasos {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+.flujo-pasos li { min-width: 0; }
+.flujo-pasos a {
+  display: flex;
+  align-items: center;
+  min-height: 84px;
+  gap: 10px;
+  text-decoration: none;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 14px 10px;
+  color: var(--pelaje);
+  background: #fbfaf8;
+  transition: background .15s ease, border-color .15s ease;
+}
+.flujo-pasos a:hover, .flujo-pasos a:focus-visible { background: #fff7e9; border-color: var(--naranja-oso); }
+.flujo-numero {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--hocico);
+  color: var(--pelaje);
+  font-weight: 800;
+}
+.flujo-pasos strong, .flujo-pasos small { display: block; }
+.flujo-pasos small { color: var(--pelaje-suave); font-size: .73rem; margin-top: 3px; line-height: 1.25; }
+.nota-contadores { margin: 3px 0 0; font-size: .78rem; }
+.vencimientos-lista li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.vencimientos-lista li > span { color: var(--pelaje-suave); white-space: nowrap; font-size: .82rem; }
+@media (max-width: 680px) {
+  .flujo-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vencimientos-lista li { flex-direction: column; gap: 0; }
+}
+@media (max-width: 380px) { .flujo-pasos { grid-template-columns: 1fr; } }

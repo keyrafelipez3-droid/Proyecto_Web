@@ -33,13 +33,14 @@ export default function ConveniosPage() {
   return (
     <CrudPage
       titulo="Convenios"
-      descripcion="Acuerdos con donantes. Cada cambio importante crea una versión nueva y la anterior queda como reemplazada."
+      descripcion="Acuerdos con donantes y su historial. Para modificar un convenio utiliza Nueva versión: así el acuerdo anterior permanece disponible para auditoría."
       endpoint="/convenios"
       singular="convenio"
+      puedeEditar={false}
       filtro={{ clave: 'estado', opciones: ['vigente', 'reemplazado', 'vencido'] }}
       columnas={[
         { clave: 'donanteId', titulo: 'Donante', render: (r) => ref(r.donanteId) },
-        { clave: 'version', titulo: 'Versión', render: (r) => `v${r.version}` },
+        { clave: 'version', ordenable: true, titulo: 'Versión', render: (r) => `v${r.version}` },
         { clave: 'frecuencia', titulo: 'Frecuencia', render: (r) => etiqueta(r.frecuencia) },
         { clave: 'vigencia', titulo: 'Vigencia', render: (r) => `${fecha(r.vigencia?.desde)} – ${fecha(r.vigencia?.hasta)}` },
         { clave: 'productos', titulo: 'Productos', render: (r) => r.productos?.map((p: any) => `${ref(p.productoId)} (${p.cantidad})`).join(', ') || '—' },
@@ -55,7 +56,7 @@ export default function ConveniosPage() {
               '—'
             ),
         },
-        { clave: 'estado', titulo: 'Estado' },
+        { clave: 'estado', ordenable: true, titulo: 'Estado' },
       ]}
       campos={campos}
       validar={validarVigencia}

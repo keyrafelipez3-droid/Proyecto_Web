@@ -52,6 +52,10 @@ interface Props {
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   filtro?: { clave: string; opciones: string[] };
+  /** No ofrecer una búsqueda que el endpoint no implementa. */
+  busqueda?: boolean;
+  /** Solo las columnas marcadas ordenable=true muestran el control. */
+  ordenamiento?: boolean;
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
 }
@@ -86,10 +90,7 @@ export function CrudPage(props: Props) {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
-  // Solo se muestra la respuesta de la última búsqueda: si una anterior llega tarde, se descarta.
-  const ultimaPeticion = useRef(0);
-  const cargar = useCallback(async () => {
-    const n = ++ultimaPeticion.current;
+  const cargar = useCallback(async (signal: AbortSignal) => {
     setError('');
     const params = new URLSearchParams({ page: String(page), limit: '15' });
     if (orden) {
@@ -99,16 +100,25 @@ export function CrudPage(props: Props) {
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
     try {
-      const r = await api<Pagina<Registro>>(`${endpoint}?${params}`);
-      if (n === ultimaPeticion.current) setPagina(r);
+      const resultado = await api<Pagina<Registro>>(`${endpoint}?${params}`, { signal });
+      if (signal.aborted) return;
+      // Después de desactivar el último registro de una página, vuelve a una página válida.
+      const ultimaPagina = Math.max(1, Math.ceil(resultado.total / resultado.limit));
+      if (page > ultimaPagina) { setPage(ultimaPagina); return; }
+      setPagina(resultado);
     } catch (e) {
-      if (n === ultimaPeticion.current) setError((e as Error).message);
+      if (!signal.aborted) {
+        setPagina(null);
+        setError((e as Error).message);
+      }
     }
   }, [endpoint, page, q, filtro, props.filtro, orden]);
 
   useEffect(() => {
-    const t = setTimeout(cargar, 250);
-    return () => clearTimeout(t);
+    const controller = new AbortController();
+    setPagina(null);
+    const t = setTimeout(() => cargar(controller.signal), 250);
+    return () => { clearTimeout(t); controller.abort(); };
   }, [cargar, version]);
 
   const recargar = () => setVersion((v) => v + 1);
@@ -202,6 +212,7 @@ export function CrudPage(props: Props) {
     r.activo === false || ['inactivo', 'inactiva', 'cerrada', 'reemplazado', 'cancelada', 'rechazada'].includes(r.estado);
 
   const Icono = iconoDeRuta(endpoint);
+  const mostrarAcciones = Boolean(props.acciones || (puedeEditar !== false && campos.length > 0) || puedeDesactivar !== false);
 
   return (
     <div className="pagina">
@@ -233,7 +244,7 @@ export function CrudPage(props: Props) {
       {props.encabezado ? props.encabezado({ version }) : null}
 
       <div className="barra">
-        <label className="buscar-con-icono">
+        {props.busqueda !== false ? <label className="buscar-con-icono">
           <Search aria-hidden size={16} />
           <input
             className="buscar"
@@ -245,7 +256,7 @@ export function CrudPage(props: Props) {
               setPage(1);
             }}
           />
-        </label>
+        </label> : null}
         {props.filtro ? (
           <select
             value={filtro}
@@ -274,7 +285,7 @@ export function CrudPage(props: Props) {
             <tr>
               {columnas.map((c) => (
                 <th key={c.clave} aria-sort={orden?.campo === c.clave ? (orden.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  {c.ordenable === false ? (
+                  {props.ordenamiento === false || c.ordenable !== true ? (
                     c.titulo
                   ) : (
                     <button
@@ -293,13 +304,13 @@ export function CrudPage(props: Props) {
                   )}
                 </th>
               ))}
-              <th className="acciones-col">Acciones</th>
+              {mostrarAcciones ? <th className="acciones-col">Acciones</th> : null}
             </tr>
           </thead>
           <tbody>
             {pagina?.data.length === 0 ? (
               <tr>
-                <td colSpan={columnas.length + 1} className="vacio">
+                <td colSpan={columnas.length + (mostrarAcciones ? 1 : 0)} className="vacio">
                   Todavía no hay registros. {puedeCrear && campos.length ? `Usa “${nuevo(singular)}” para empezar.` : ''}
                 </td>
               </tr>
@@ -312,7 +323,7 @@ export function CrudPage(props: Props) {
                         <span className="esqueleto" />
                       </td>
                     ))}
-                    <td />
+                    {mostrarAcciones ? <td /> : null}
                   </tr>
                 ))
               : null}
@@ -323,7 +334,7 @@ export function CrudPage(props: Props) {
                     {c.render ? c.render(r) : c.clave === 'estado' ? <Estado valor={r.estado} /> : String(leer(r, c.clave) ?? '—')}
                   </td>
                 ))}
-                <td className="acciones">
+                {mostrarAcciones ? <td className="acciones">
                   {props.acciones?.(r, ctx)}
                   {(typeof puedeEditar === 'function' ? puedeEditar(r) : puedeEditar) && campos.length > 0 && !inactivo(r) ? (
                     <button
@@ -350,7 +361,7 @@ export function CrudPage(props: Props) {
                       {props.textoDesactivar ?? 'Desactivar'}
                     </button>
                   ) : null}
-                </td>
+                </td> : null}
               </tr>
             ))}
           </tbody>

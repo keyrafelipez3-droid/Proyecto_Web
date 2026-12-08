@@ -11,7 +11,7 @@ export default function CategoriasPage() {
       singular="categoría"
       rolesEscritura={['coordinador']}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
         { clave: 'requiereFrio', titulo: 'Requiere frío', render: (r) => (r.requiereFrio ? 'Sí' : 'No') },
         { clave: 'activo', titulo: 'Activa', render: (r) => (r.activo ? 'Sí' : 'No') },
       ]}

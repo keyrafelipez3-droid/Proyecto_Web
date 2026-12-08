@@ -16,8 +16,8 @@ export default function UbicacionesPage() {
       inicial={{ conservacion: 'ambiente' }}
       rolesEscritura={['coordinador']}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
-        { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
+        { clave: 'tipo', ordenable: true, titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
         { clave: 'conservacion', titulo: 'Conservación', render: (r) => etiqueta(r.conservacion) },

@@ -43,20 +43,20 @@ export default function DonacionesPage() {
   return (
     <CrudPage
       titulo="Donaciones"
-      descripcion="Donaciones en especie. Al recibirlas se pesan, se registran los rechazos y se crean los lotes."
+      descripcion="Ingreso de alimentos: del anuncio a la recepción, pesaje, revisión y creación automática de lotes. No incluye aportes de dinero ni entregas a beneficiarios."
       endpoint="/donaciones"
       singular="donación"
       filtro={{ clave: 'estado', opciones: ['anunciada', 'programada', 'recibida', 'rechazada'] }}
       inicial={{ fecha: hoy(), punto: 'bodega', estado: 'anunciada' }}
       columnas={[
-        { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
+        { clave: 'fecha', ordenable: true, titulo: 'Fecha', render: (r) => fecha(r.fecha) },
         { clave: 'donanteId', titulo: 'Donante', render: (r) => ref(r.donanteId) },
         { clave: 'punto', titulo: 'Punto', render: (r) => etiqueta(r.punto) },
         { clave: 'ubicacionId', titulo: 'Ubicación', render: (r) => ref(r.ubicacionId) },
-        { clave: 'pesoKg', titulo: 'Peso', render: (r) => `${num(r.pesoKg)} kg` },
+        { clave: 'pesoKg', ordenable: true, titulo: 'Peso', render: (r) => `${num(r.pesoKg)} kg` },
         { clave: 'rechazos', titulo: 'Rechazos', render: (r) => r.rechazos?.length || '—' },
         { clave: 'archivos', titulo: 'Fotos', render: (r) => r.archivos?.length ? r.archivos.map((a: any, i: number) => <a key={a._id} href={a.url} target="_blank" rel="noreferrer">{i ? ', ' : ''}{i + 1}</a>) : '—' },
-        { clave: 'estado', titulo: 'Estado' },
+        { clave: 'estado', ordenable: true, titulo: 'Estado' },
       ]}
       campos={[
         { clave: 'donanteId', etiqueta: 'Donante', tipo: 'ref', endpoint: '/donantes?activo=true', requerido: true },

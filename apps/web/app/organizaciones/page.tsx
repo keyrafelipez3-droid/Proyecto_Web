@@ -15,13 +15,13 @@ export default function OrganizacionesPage() {
       singular="organización"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'verificada', 'inactiva'] }}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
         { clave: 'responsable.nombre', titulo: 'Responsable' },
         { clave: 'personasAtendidas', titulo: 'Personas', render: (r) => num(r.personasAtendidas) },
-        { clave: 'estado', titulo: 'Estado' },
+        { clave: 'estado', ordenable: true, titulo: 'Estado' },
         {
           clave: 'documentoId',
           titulo: 'Respaldo',
@@ -50,9 +50,13 @@ export default function OrganizacionesPage() {
           <button
             className="boton-texto fuerte"
             onClick={async () => {
-              await api(`/organizaciones/${r._id}`, { method: 'PATCH', body: { estado: 'verificada' } });
-              ctx.avisar(`${r.nombre} verificada`);
-              ctx.recargar();
+              try {
+                await api(`/organizaciones/${r._id}`, { method: 'PATCH', body: { estado: 'verificada' } });
+                ctx.avisar(`${r.nombre} verificada`);
+                ctx.recargar();
+              } catch (e) {
+                ctx.avisar(`No se pudo verificar: ${(e as Error).message}`);
+              }
             }}
           >
             Verificar

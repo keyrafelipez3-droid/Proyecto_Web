@@ -15,15 +15,15 @@ export default function EntregasPage() {
   return (
     <CrudPage
       titulo="Entregas"
-      descripcion="Alimentos entregados a organizaciones y emergencias. Se registran desde Solicitudes y descuentan los lotes que vencen primero."
+      descripcion="Constancias de entregas ya realizadas. Para entregar alimentos, primero aprueba una Solicitud: la entrega descuenta stock y genera los movimientos de salida."
       endpoint="/entregas"
       singular="entrega"
       puedeCrear={false}
       puedeEditar={false}
       puedeDesactivar={false}
       columnas={[
-        { clave: 'codigo', titulo: 'Comprobante', render: (r) => <span className="nowrap">{r.codigo}</span> },
-        { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
+        { clave: 'codigo', ordenable: true, titulo: 'Comprobante', render: (r) => <span className="nowrap">{r.codigo}</span> },
+        { clave: 'fecha', ordenable: true, titulo: 'Fecha', render: (r) => fecha(r.fecha) },
         { clave: 'beneficiario', titulo: 'Beneficiario', render: beneficiario },
         {
           clave: 'items',

@@ -27,12 +27,19 @@ const ICONO = { peligro: CircleAlert, atencion: TriangleAlert, info: Info };
 
 export function AlertasYCampanas() {
   const [datos, setDatos] = useState<{ alertas: Alerta[]; campanas: Campana[] } | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    api<{ alertas: Alerta[]; campanas: Campana[] }>('/informes/alertas').then(setDatos).catch(() => undefined);
+    const controller = new AbortController();
+    api<{ alertas: Alerta[]; campanas: Campana[] }>('/informes/alertas', { signal: controller.signal })
+      .then(setDatos)
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
   }, []);
 
-  if (!datos) return null;
+  if (!datos) return error ? (
+    <div className="aviso-info" role="status">No se pudieron consultar las alertas. Revisa <Link href="/lotes">Lotes</Link> y <Link href="/solicitudes">Solicitudes</Link>.</div>
+  ) : null;
 
   return (
     <>

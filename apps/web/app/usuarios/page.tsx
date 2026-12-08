@@ -19,11 +19,11 @@ export default function UsuariosPage() {
       filtro={{ clave: 'estado', opciones: ['pendiente', 'activo', 'inactivo'] }}
       inicial={{ estado: 'activo' }}
       columnas={[
-        { clave: 'nombre', titulo: 'Nombre' },
-        { clave: 'email', titulo: 'Email' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
+        { clave: 'email', ordenable: true, titulo: 'Email' },
         { clave: 'rolId', titulo: 'Rol', render: (r) => etiqueta(ref(r.rolId)) },
         { clave: 'createdAt', titulo: 'Creado', render: (r) => fecha(r.createdAt) },
-        { clave: 'estado', titulo: 'Estado' },
+        { clave: 'estado', ordenable: true, titulo: 'Estado' },
         { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
       ]}
       validar={(v, modo) => {

@@ -7,7 +7,6 @@ import type { Navegar } from '../../navegacion';
 
 const TIPOS = [
   { _id: 'merma', nombre: 'Merma', ayuda: 'Producto dañado o perdido. Resta del disponible.' },
-  { _id: 'salida', nombre: 'Salida', ayuda: 'Sale de la bodega por otro motivo. Resta del disponible.' },
   { _id: 'ajuste', nombre: 'Ajuste', ayuda: 'Corrige una diferencia del conteo. Usa un número negativo para restar.' },
   { _id: 'traslado', nombre: 'Traslado', ayuda: 'Mueve el lote completo a otra ubicación.' },
 ];
@@ -59,7 +58,8 @@ export function MovimientoScreen({
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
       <Text style={estilos.suave}>Lote {codigo}</Text>
-      <Text style={estilos.subtitulo}>Tipo de movimiento</Text>
+      <Text style={estilos.subtitulo}>Movimiento interno del lote</Text>
+      <Text style={estilos.suave}>Las entregas a beneficiarios se registran como Entregas asociadas a solicitudes aprobadas; no se descuentan aquí.</Text>
       <Chips opciones={TIPOS} valor={tipo} onChange={setTipo} mostrar={(t) => t.nombre} />
       <Text style={estilos.suave}>{TIPOS.find((t) => t._id === tipo)?.ayuda}</Text>
       {tipo === 'traslado' ? (
