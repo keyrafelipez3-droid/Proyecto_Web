@@ -16,6 +16,8 @@ export interface UsuarioSesion {
   /** true mientras la persona no aceptó la versión vigente de los términos y condiciones. */
   terminosPendientes?: boolean;
   dosPasos?: boolean;
+  /** Foto de perfil (enlace https) */
+  foto?: string | null;
 }
 
 let avisarTerminosPendientes: (() => void) | null = null;

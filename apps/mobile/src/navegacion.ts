@@ -16,7 +16,12 @@ export type Ruta =
   | { pantalla: 'donar' }
   | { pantalla: 'escanear' }
   | { pantalla: 'temperaturas' }
-  | { pantalla: 'reporteMensual' };
+  | { pantalla: 'reporteMensual' }
+  | { pantalla: 'avisos' }
+  | { pantalla: 'mensajes' }
+  | { pantalla: 'conversacion'; conversacionId: string }
+  | { pantalla: 'nuevaConversacion' }
+  | { pantalla: 'cuenta' };
 
 export type Navegar = (r: Ruta) => void;
 
@@ -39,4 +44,9 @@ export const TITULOS: Record<Ruta['pantalla'], string> = {
   escanear: 'Escanear etiqueta',
   temperaturas: 'Temperaturas (frío)',
   reporteMensual: 'Informe del mes',
+  avisos: 'Avisos',
+  mensajes: 'Mensajes con el Banco',
+  conversacion: 'Conversación',
+  nuevaConversacion: 'Escribir al Banco',
+  cuenta: 'Mi cuenta',
 };
