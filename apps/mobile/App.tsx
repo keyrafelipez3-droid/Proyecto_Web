@@ -30,6 +30,14 @@ import { Pendientes } from './src/componentes/Pendientes';
 import { EscanearScreen } from './src/screens/inventario/EscanearScreen';
 import { TemperaturasScreen } from './src/screens/inventario/TemperaturasScreen';
 import { ReporteMensualScreen } from './src/screens/portal/ReporteMensualScreen';
+import { usarAvisos } from './src/lib/avisos';
+import { Avatar } from './src/componentes/Avatar';
+import { AvisosScreen } from './src/screens/cuenta/AvisosScreen';
+import { MensajesScreen } from './src/screens/cuenta/MensajesScreen';
+import { ConversacionScreen } from './src/screens/cuenta/ConversacionScreen';
+import { NuevaConversacionScreen } from './src/screens/cuenta/NuevaConversacionScreen';
+import { CuentaScreen } from './src/screens/cuenta/CuentaScreen';
+import { CertificadoScreen } from './src/screens/cuenta/CertificadoScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -41,6 +49,9 @@ function Aplicacion() {
   const [viajePublico, setViajePublico] = useState(false);
   const avisar = useCallback((titulo: string, detalle?: string) => setAviso({ id: Date.now(), titulo, detalle }), []);
   const cerrarAviso = useCallback(() => setAviso(null), []);
+  // Avisos del panel (campana): solo con sesión abierta y términos aceptados
+  const avisos = usarAvisos(usuario && !usuario.terminosPendientes ? usuario._id : null);
+  const recargarAvisos = avisos.cargar;
 
   useEffect(() => {
     sesion.cargar().then((u) => {
@@ -191,6 +202,33 @@ function Aplicacion() {
     case 'reporteMensual':
       pantalla = <ReporteMensualScreen avisar={avisar} />;
       break;
+    case 'avisos':
+      pantalla = <AvisosScreen avisos={avisos} rol={usuario.rol} ir={ir} />;
+      break;
+    case 'mensajes':
+      pantalla = <MensajesScreen rol={usuario.rol} ir={ir} />;
+      break;
+    case 'conversacion':
+      pantalla = (
+        <ConversacionScreen
+          key={actual.conversacionId}
+          conversacionId={actual.conversacionId}
+          rol={usuario.rol}
+          usuarioId={usuario._id}
+          avisar={avisar}
+          alLeer={recargarAvisos}
+        />
+      );
+      break;
+    case 'nuevaConversacion':
+      pantalla = <NuevaConversacionScreen ir={ir} avisar={avisar} />;
+      break;
+    case 'cuenta':
+      pantalla = <CuentaScreen usuario={usuario} alCambiar={setUsuario} avisar={avisar} ir={ir} salir={salir} />;
+      break;
+    case 'certificado':
+      pantalla = <CertificadoScreen avisar={avisar} />;
+      break;
   }
 
   return (
@@ -207,6 +245,37 @@ function Aplicacion() {
         <Text style={estilos.cabeceraTexto} numberOfLines={1}>
           {TITULOS[actual.pantalla]}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={avisos.nuevos ? `Avisos, ${avisos.nuevos} nuevos` : 'Avisos'}
+          onPress={() => ir({ pantalla: 'avisos' })}
+          hitSlop={10}
+        >
+          <Ionicons name={avisos.nuevos ? 'notifications' : 'notifications-outline'} size={25} color="#fff" />
+          {avisos.nuevos ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: -6,
+                right: -8,
+                minWidth: 20,
+                height: 20,
+                borderRadius: 10,
+                paddingHorizontal: 4,
+                backgroundColor: colores.naranja,
+                borderWidth: 2,
+                borderColor: colores.primario,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{avisos.nuevos > 99 ? '99+' : avisos.nuevos}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mi cuenta" onPress={() => ir({ pantalla: 'cuenta' })} hitSlop={8}>
+          <Avatar nombre={usuario.nombre} foto={usuario.foto} tam={32} borde="#fff" />
+        </Pressable>
       </View>
       <Pendientes avisar={avisar} />
       <View style={{ flex: 1 }}>{pantalla}</View>
