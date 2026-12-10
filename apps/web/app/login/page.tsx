@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSesion } from '@/lib/sesion';
-import { AnimacionBanco } from '@/components/AnimacionBanco';
+import { Login3D } from '@/components/viaje/Login3D';
 import { esEmail } from '@/lib/validacion';
 
 export default function LoginPage() {
@@ -17,6 +17,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [inactividad] = useState(() => typeof window !== 'undefined' && window.location.search.includes('motivo=inactividad'));
   const [enviando, setEnviando] = useState(false);
+  const [pideCodigo, setPideCodigo] = useState(false);
+  const [codigo, setCodigo] = useState('');
 
   const errores = {
     email: !email.trim() ? 'Escribe tu email' : !esEmail(email) ? 'El email no tiene un formato válido (ejemplo: nombre@bab.bo)' : '',
@@ -28,9 +30,17 @@ export default function LoginPage() {
     setTocado({ email: true, password: true });
     setError('');
     if (errores.email || errores.password) return;
+    if (pideCodigo && !/^\d{6}$/.test(codigo)) {
+      setError('Escribe los 6 números que muestra tu aplicación de verificación');
+      return;
+    }
     setEnviando(true);
     try {
-      await entrar(email.trim(), password);
+      const r = await entrar(email.trim(), password, pideCodigo ? codigo : undefined);
+      if (r.requiereCodigo) {
+        setPideCodigo(true);
+        return;
+      }
       router.replace('/');
     } catch (err) {
       setError((err as Error).message);
@@ -49,7 +59,7 @@ export default function LoginPage() {
             <p>Trazabilidad de cada donación: desde que llega a la bodega hasta que alimenta a una familia.</p>
           </div>
         </div>
-        <AnimacionBanco />
+        <Login3D />
         <div className="franja-bolivia" aria-hidden>
           <span />
           <span />
@@ -90,6 +100,22 @@ export default function LoginPage() {
             {tocado.password && errores.password ? <span className="error-campo">{errores.password}</span> : null}
           </label>
 
+          {pideCodigo ? (
+            <label className="campo">
+              <span className="campo-etiqueta">Código de verificación</span>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456"
+                autoFocus
+              />
+              <span className="ayuda">Tu cuenta tiene verificación en dos pasos: abre la aplicación (Google Authenticator, Microsoft Authenticator…) y escribe el código del Banco de Alimentos.</span>
+            </label>
+          ) : null}
+
           {inactividad && !error ? (
             <div className="aviso-info" role="status">
               Cerramos tu sesión por 30 minutos sin actividad. Vuelve a entrar.
@@ -102,8 +128,11 @@ export default function LoginPage() {
           ) : null}
 
           <button className="boton ancho" disabled={enviando}>
-            {enviando ? 'Entrando…' : 'Entrar'}
+            {enviando ? 'Entrando…' : pideCodigo ? 'Verificar y entrar' : 'Entrar'}
           </button>
+          <p className="ayuda centrado">
+            <Link href="/olvide">¿Olvidaste tu contraseña?</Link>
+          </p>
           <p className="ayuda centrado">
             ¿Eres donante o una organización? <Link href="/registro">Crea tu cuenta</Link>
           </p>

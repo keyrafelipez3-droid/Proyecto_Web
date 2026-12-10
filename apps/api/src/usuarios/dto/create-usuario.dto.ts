@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { Equals, IsEmail, IsEnum, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { Equals, IsEmail, IsUrl, ValidateIf, IsEnum, IsMongoId, IsOptional, IsString, Length, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { ESTADOS_USUARIO } from '../schemas/usuario.schema';
 import { GeoDto } from '../../common/dto/geo.dto';
 
@@ -56,9 +56,26 @@ export class RegistroDto extends OmitType(CreateUsuarioDto, ['rolId', 'estado'] 
 }
 
 export class AceptarTerminosDto {
-  @ApiProperty({ example: '2026-12-07', description: 'Versión de los términos que la persona leyó' })
+  @ApiProperty({ example: '2026-12-08', description: 'Versión de los términos que la persona leyó' })
   @IsString()
   version: string;
+
+  @ApiProperty({ example: 'María Quispe Mamani', description: 'Nombre completo de quien firma' })
+  @IsString()
+  @Length(5, 120, { message: 'Escribe tu nombre completo (5 a 120 letras)' })
+  nombreFirma: string;
+
+  @ApiPropertyOptional({ example: '1234567 CB', description: 'Carnet de identidad (opcional)' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[0-9A-Za-z\- ]{4,20}$/, { message: 'El carnet solo puede tener números, letras y guiones' })
+  documento?: string;
+
+  @ApiProperty({ description: 'Firma dibujada como imagen PNG en data URL (máx. 300 KB)' })
+  @IsString()
+  @MaxLength(400_000, { message: 'La firma es demasiado grande' })
+  @Matches(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/, { message: 'Dibuja tu firma antes de continuar' })
+  firma: string;
 }
 
 export class CambiarClaveDto {
@@ -71,4 +88,13 @@ export class CambiarClaveDto {
   @IsString()
   @Matches(REGLA_CLAVE, { message: MENSAJE_CLAVE })
   nueva: string;
+}
+
+export class FotoPerfilDto {
+  @ApiProperty({ example: 'https://res.cloudinary.com/demo/image/upload/bab/usuarios/foto.jpg', description: 'Enlace https de la imagen. Vacío quita la foto.' })
+  @IsString()
+  @MaxLength(600, { message: 'El enlace de la foto es demasiado largo (máximo 600 caracteres)' })
+  @ValidateIf((o: FotoPerfilDto) => o.foto !== '')
+  @IsUrl({ protocols: ['https'], require_protocol: true }, { message: 'La foto debe ser un enlace que empiece con https://' })
+  foto: string;
 }

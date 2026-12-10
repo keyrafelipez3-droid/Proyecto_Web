@@ -19,6 +19,7 @@ interface Informe {
   filas: Record<string, unknown>[];
   totales: Record<string, number>;
   saldoInicial?: number;
+  nota?: string;
 }
 
 const TIPOS = [
@@ -26,11 +27,15 @@ const TIPOS = [
   { id: 'entregas', texto: 'Entregas por beneficiario', fechas: true, roles: ['administrador', 'coordinador'] },
   { id: 'kardex', texto: 'Kardex por producto', fechas: true, roles: ['administrador', 'coordinador', 'voluntario'] },
   { id: 'inventario', texto: 'Inventario actual', fechas: false, roles: ['administrador', 'coordinador', 'voluntario'] },
+  { id: 'aprovechamiento', texto: 'Aprovechamiento (kg y CO2)', fechas: true, roles: ['administrador', 'coordinador'] },
+  { id: 'beneficiarios', texto: 'Personas atendidas (informes mensuales)', fechas: true, roles: ['administrador', 'coordinador'] },
 ] as const;
 
 const GRAFICOS: Record<string, { titulo: string; etiqueta: string; valor: string; unidad: string; color: 'rojo' | 'verde' }> = {
   donaciones: { titulo: 'Kg recibidos por donante', etiqueta: 'donante', valor: 'kg', unidad: 'kg', color: 'rojo' },
   entregas: { titulo: 'Personas beneficiadas por beneficiario', etiqueta: 'beneficiario', valor: 'personas', unidad: 'personas', color: 'verde' },
+  aprovechamiento: { titulo: 'Kg entregados por mes', etiqueta: 'mes', valor: 'kgEntregados', unidad: 'kg', color: 'verde' },
+  beneficiarios: { titulo: 'Personas atendidas el último mes informado', etiqueta: 'organizacion', valor: 'personasUltimoMes', unidad: 'personas', color: 'verde' },
 };
 
 const primerDiaMes = () => {
@@ -73,32 +78,40 @@ export default function InformesPage() {
   const errorFechas = actual.fechas && desde && hasta && desde > hasta ? '"Desde" no puede ser posterior a "Hasta"' : '';
 
   useEffect(() => {
-    if (errorFechas || (tipo === 'kardex' && !productoId)) return;
+    const controller = new AbortController();
+    if (errorFechas || (tipo === 'kardex' && !productoId)) {
+      setInforme(null);
+      setCargando(false);
+      return () => controller.abort();
+    }
+    setInforme(null); // no mezclar el informe anterior con filtros nuevos
     setCargando(true);
     setError('');
-    api<Informe>(consulta())
-      .then(setInforme)
+    api<Informe>(consulta(), { signal: controller.signal })
+      .then((respuesta) => { if (!controller.signal.aborted) setInforme(respuesta); })
       .catch((e) => {
-        setInforme(null);
-        setError(e.message);
+        if (!controller.signal.aborted) { setInforme(null); setError((e as Error).message); }
       })
-      .finally(() => setCargando(false));
+      .finally(() => { if (!controller.signal.aborted) setCargando(false); });
+    return () => controller.abort();
   }, [consulta, errorFechas, tipo, productoId]);
 
   const descargar = async () => {
-    const res = await fetch(`${API_URL}${consulta()}&formato=csv`, {
-      headers: { Authorization: `Bearer ${sesion.token()}` },
-    });
-    if (!res.ok) {
-      setError('No se pudo descargar el informe');
-      return;
+    try {
+      setError('');
+      const res = await fetch(`${API_URL}${consulta()}&formato=csv`, {
+        headers: { Authorization: `Bearer ${sesion.token()}` },
+      });
+      if (!res.ok) throw new Error('No se pudo descargar el informe');
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${tipo}-${new Date().toLocaleDateString('en-CA')}.csv`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(`Error de descarga: ${(e as Error).message}`);
     }
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${tipo}-${new Date().toLocaleDateString('en-CA')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const grafico = GRAFICOS[tipo];
@@ -117,11 +130,11 @@ export default function InformesPage() {
       <header className="pagina-cabecera">
         <div>
           <h1>Informes</h1>
-          <p className="descripcion">Reportes de gestión del Banco de Alimentos. Puedes descargarlos para Excel o imprimirlos como PDF.</p>
+          <p className="descripcion">Reportes detallados para consultar, exportar como CSV compatible con Excel o imprimir en PDF. El inicio solo muestra un resumen.</p>
         </div>
         <div className="no-imprimir" style={{ display: 'flex', gap: 8 }}>
           <button className="boton secundario" onClick={descargar} disabled={!informe}>
-            Descargar Excel
+            Descargar CSV (Excel)
           </button>
           <button className="boton" onClick={() => window.print()} disabled={!informe}>
             Imprimir / PDF
@@ -140,6 +153,11 @@ export default function InformesPage() {
               if (t.id === tipo) return;
               setInforme(null);
               setTipo(t.id);
+              // Los informes mensuales y el aprovechamiento se leen por meses: se muestran los últimos 6
+              if ((t.id === 'beneficiarios' || t.id === 'aprovechamiento') && desde === primerDiaMes()) {
+                const d = new Date();
+                setDesde(new Date(d.getFullYear(), d.getMonth() - 5, 1).toLocaleDateString('en-CA'));
+              }
             }}
           >
             {t.texto}
@@ -175,6 +193,7 @@ export default function InformesPage() {
       </div>
       {errorFechas ? <div className="error">{errorFechas}</div> : null}
       {error ? <div className="error">{error}</div> : null}
+      {cargando ? <p className="ayuda" role="status">Cargando el informe seleccionado…</p> : null}
 
       {informe && grafico && informe.filas.some((f) => Number(f[grafico.valor] ?? 0) > 0) ? (
         <GraficoDistribucion
@@ -196,7 +215,8 @@ export default function InformesPage() {
               </p>
             </div>
           </div>
-          {informe.saldoInicial ? <p className="ayuda">Saldo al inicio del periodo: {num(informe.saldoInicial)}</p> : null}
+          {informe.saldoInicial !== undefined ? <p className="ayuda">Saldo al inicio del periodo: {num(informe.saldoInicial)}</p> : null}
+          {informe.nota ? <p className="ayuda">{informe.nota}</p> : null}
           <div className="tabla-contenedor">
             <table className="tabla compacta">
               <thead>

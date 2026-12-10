@@ -4,6 +4,8 @@ import { Connection, Types } from 'mongoose';
 import { diaDe, diaLocal, fechaHoraLocal, hoyLocal, inicioDeHoy } from '../common/fechas';
 import { efectoEnDisponible, TipoMovimiento } from '../movimientos/schemas/movimiento.schema';
 import { DEPARTAMENTOS_BO, departamentoDesdeTexto } from '../common/geo';
+import { etapasKilos } from '../common/kilos';
+import { RANGOS_FRIO } from '../common/frio';
 
 export interface Rango {
   desde?: string;
@@ -234,7 +236,7 @@ export class InformesService {
     const enSiete = new Date(hoy.getTime() + 7 * 86400000);
     const enTreinta = new Date(hoy.getTime() + 30 * 86400000);
     const [vencidos, porVencer, urgentes, convenios] = await Promise.all([
-      this.col('lotes').countDocuments({ activo: true, disponible: { $gt: 0 }, vencimiento: { $lt: hoy } }),
+      this.col('lotes').countDocuments({ activo: true, disponible: { $gt: 0 }, vencimiento: { $lt: hoy }, tipoFecha: { $ne: 'consumo_preferente' } }),
       this.col('lotes').countDocuments({ activo: true, disponible: { $gt: 0 }, vencimiento: { $gte: hoy, $lte: enSiete } }),
       this.col('solicitudes').countDocuments({ prioridad: { $in: ['urgente', 'alta'] }, estado: { $in: ['pendiente', 'aprobada', 'parcial'] } }),
       this.col('convenios').countDocuments({ activo: true, estado: 'vigente', 'vigencia.hasta': { $gte: hoy, $lte: enTreinta } }),
@@ -246,6 +248,7 @@ export class InformesService {
       urgentes && { nivel: 'peligro', texto: `${urgentes} solicitud(es) urgentes o de prioridad alta sin completar`, enlace: '/solicitudes' },
       pendientes && { nivel: 'info', texto: `${pendientes} solicitud(es) esperan aprobación`, enlace: '/solicitudes' },
       convenios && { nivel: 'atencion', texto: `${convenios} convenio(s) vencen en 30 días: renuévalos`, enlace: '/convenios' },
+      ...(await this.alertasControl()),
     ].filter(Boolean);
     const acopios = await this.col('ubicaciones')
       .find({ tipo: 'acopio', activo: true, 'campana.nombre': { $exists: true } })
@@ -485,5 +488,218 @@ export class InformesService {
       ...informe.filas.map((f) => informe.columnas.map((c) => celda(f[c.clave], c)).join(';')),
     ];
     return '﻿' + lineas.join('\r\n');
+  }
+
+  /** Kilos y CO2 de lo entregado y de las mermas, agrupados por la clave que se pase (mes, total…). */
+  private async kilosDe(tipo: 'entregas' | 'merma', match: object, grupo: unknown = null) {
+    const etapas =
+      tipo === 'entregas'
+        ? [{ $match: { activo: true, ...match } }, { $unwind: '$items' }, ...etapasKilos('items.cantidad', 'items.productoId')]
+        : [
+            { $match: { tipo: 'merma', ...match } },
+            { $lookup: { from: 'lotes', localField: 'loteId', foreignField: '_id', as: '_l' } },
+            { $set: { _productoId: { $arrayElemAt: ['$_l.productoId', 0] } } },
+            ...etapasKilos('cantidad', '_productoId'),
+          ];
+    return this.col(tipo === 'entregas' ? 'entregas' : 'movimientos')
+      .aggregate([...etapas, { $group: { _id: grupo, kg: { $sum: '$kg' }, co2: { $sum: '$co2' }, sinPeso: { $sum: { $cond: [{ $gt: ['$kg', 0] }, 0, 1] } } } }])
+      .toArray();
+  }
+
+  /** Totales para el tablero y la página pública: kg entregados, kg perdidos y CO2 evitado. */
+  async kilosTotales() {
+    const [[ent], [mer]] = await Promise.all([this.kilosDe('entregas', {}), this.kilosDe('merma', {})]);
+    const productosSinPeso = await this.col('productos').countDocuments({
+      activo: true,
+      unidad: { $in: ['unidad', 'paquete'] },
+      $or: [{ pesoKg: { $exists: false } }, { pesoKg: null }, { pesoKg: { $lte: 0 } }],
+    });
+    return {
+      kgEntregados: r2(ent?.kg ?? 0),
+      kgMerma: r2(mer?.kg ?? 0),
+      co2EvitadoKg: Math.round(ent?.co2 ?? 0),
+      productosSinPeso,
+    };
+  }
+
+  /**
+   * Aprovechamiento por mes: kg recibidos (donaciones y compras), entregados y perdidos, porcentaje
+   * aprovechado y CO2 evitado. Es el indicador de volumen de la GFN y de los KPIs de FEBA.
+   */
+  async aprovechamiento(r: Rango) {
+    const rango = rangoDias(r);
+    const mes = diaDe('$fecha', '%Y-%m');
+    const [recibido, comprado, entregado, perdido] = await Promise.all([
+      this.col('donaciones')
+        .aggregate([{ $match: { activo: true, estado: 'recibida', ...filtroDias(rango) } }, { $group: { _id: mes, kg: { $sum: '$pesoKg' } } }])
+        .toArray(),
+      this.col('lotes')
+        .aggregate([
+          { $match: { 'origen.tipo': 'compra' } },
+          { $set: { fecha: '$createdAt' } },
+          { $match: filtroDias(rango) },
+          ...etapasKilos('cantidad', 'productoId'),
+          { $group: { _id: mes, kg: { $sum: '$kg' } } },
+        ])
+        .toArray(),
+      this.kilosDe('entregas', filtroDias(rango), mes),
+      this.kilosDe('merma', filtroDias(rango), mes),
+    ]);
+    const meses = [...new Set([...recibido, ...comprado, ...entregado, ...perdido].map((x) => x._id as string))].sort();
+    const de = (lista: Record<string, any>[], m: string) => lista.find((x) => x._id === m);
+    const filas = meses.map((m) => {
+      const kgEntregados = r2(de(entregado, m)?.kg ?? 0);
+      const kgMerma = r2(de(perdido, m)?.kg ?? 0);
+      const salida = kgEntregados + kgMerma;
+      return {
+        mes: m,
+        kgDonados: r2(de(recibido, m)?.kg ?? 0),
+        kgComprados: r2(de(comprado, m)?.kg ?? 0),
+        kgEntregados,
+        kgMerma,
+        aprovechamiento: salida > 0 ? Math.round((kgEntregados / salida) * 1000) / 10 : 0,
+        co2EvitadoKg: Math.round(de(entregado, m)?.co2 ?? 0),
+      };
+    });
+    const tot = (k: keyof (typeof filas)[number]) => r2(filas.reduce((s, f) => s + (f[k] as number), 0));
+    const salidaTotal = tot('kgEntregados') + tot('kgMerma');
+    return {
+      titulo: 'Aprovechamiento de alimentos (kg y CO2 evitado)',
+      columnas: [
+        { clave: 'mes', titulo: 'Mes' },
+        { clave: 'kgDonados', titulo: 'Kg donados', numero: true },
+        { clave: 'kgComprados', titulo: 'Kg comprados', numero: true },
+        { clave: 'kgEntregados', titulo: 'Kg entregados', numero: true },
+        { clave: 'kgMerma', titulo: 'Kg perdidos (merma)', numero: true },
+        { clave: 'aprovechamiento', titulo: '% aprovechado', numero: true },
+        { clave: 'co2EvitadoKg', titulo: 'CO2 evitado (kg)', numero: true },
+      ],
+      filas,
+      totales: {
+        kgDonados: tot('kgDonados'),
+        kgComprados: tot('kgComprados'),
+        kgEntregados: tot('kgEntregados'),
+        kgMerma: tot('kgMerma'),
+        aprovechamiento: salidaTotal > 0 ? Math.round((tot('kgEntregados') / salidaTotal) * 1000) / 10 : 0,
+        co2EvitadoKg: Math.round(tot('co2EvitadoKg')),
+      },
+      nota: 'Kg entregados y perdidos se calculan con el peso por unidad de cada producto. CO2 evitado: 2,5 kg CO2e por kg rescatado salvo otro factor en la categoría (FAO, Food wastage footprint, 2013).',
+    };
+  }
+
+  /** Personas atendidas según los informes mensuales de cada organización (no cuenta dos veces a la misma gente). */
+  async beneficiarios(r: Rango) {
+    const rango = rangoDias(r);
+    const match: Record<string, unknown> = {};
+    if (rango?.desde || rango?.hasta) {
+      match.mes = { ...(rango.desde ? { $gte: rango.desde.slice(0, 7) } : {}), ...(rango.hasta ? { $lte: rango.hasta.slice(0, 7) } : {}) };
+    }
+    const filas = await this.col('reportes_mensuales')
+      .aggregate([
+        { $match: match },
+        { $lookup: { from: 'organizaciones', localField: 'organizacionId', foreignField: '_id', as: 'o' } },
+        { $sort: { mes: 1 } },
+        {
+          $group: {
+            _id: '$organizacionId',
+            organizacion: { $first: { $arrayElemAt: ['$o.nombre', 0] } },
+            tipo: { $first: { $arrayElemAt: ['$o.tipo', 0] } },
+            meses: { $sum: 1 },
+            personasUltimoMes: { $last: '$personas' },
+            promedioPersonas: { $avg: '$personas' },
+            raciones: { $sum: '$raciones' },
+            ninos: { $last: '$ninos' },
+            adolescentes: { $last: '$adolescentes' },
+            adultosMayores: { $last: '$adultosMayores' },
+            mujeres: { $last: '$mujeres' },
+            conDiscapacidad: { $last: '$conDiscapacidad' },
+            ultimoMes: { $last: '$mes' },
+          },
+        },
+        { $project: { _id: 0 } },
+        { $sort: { personasUltimoMes: -1 } },
+      ])
+      .toArray();
+    const sum = (k: string) => filas.reduce((s, f) => s + Number(f[k] ?? 0), 0);
+    return {
+      titulo: 'Personas atendidas por organización (informes mensuales)',
+      columnas: [
+        { clave: 'organizacion', titulo: 'Organización' },
+        { clave: 'tipo', titulo: 'Tipo' },
+        { clave: 'ultimoMes', titulo: 'Último mes informado' },
+        { clave: 'personasUltimoMes', titulo: 'Personas (último mes)', numero: true },
+        { clave: 'promedioPersonas', titulo: 'Promedio por mes', numero: true },
+        { clave: 'raciones', titulo: 'Raciones', numero: true },
+        { clave: 'ninos', titulo: 'Niñas y niños', numero: true },
+        { clave: 'adolescentes', titulo: 'Adolescentes', numero: true },
+        { clave: 'adultosMayores', titulo: 'Adultos mayores', numero: true },
+        { clave: 'mujeres', titulo: 'Mujeres', numero: true },
+        { clave: 'conDiscapacidad', titulo: 'Con discapacidad', numero: true },
+        { clave: 'meses', titulo: 'Meses informados', numero: true },
+      ],
+      filas: filas.map((f) => ({ ...f, promedioPersonas: Math.round(f.promedioPersonas ?? 0) })),
+      totales: {
+        personasUltimoMes: sum('personasUltimoMes'),
+        raciones: sum('raciones'),
+        ninos: sum('ninos'),
+        adolescentes: sum('adolescentes'),
+        adultosMayores: sum('adultosMayores'),
+        mujeres: sum('mujeres'),
+        conDiscapacidad: sum('conDiscapacidad'),
+      },
+    };
+  }
+
+  /** Personas atendidas: la suma del último informe mensual de cada organización verificada. */
+  async personasAtendidas() {
+    const [r] = await this.col('reportes_mensuales')
+      .aggregate([
+        { $sort: { mes: -1 } },
+        { $group: { _id: '$organizacionId', personas: { $first: '$personas' } } },
+        { $group: { _id: null, personas: { $sum: '$personas' }, organizaciones: { $sum: 1 } } },
+      ])
+      .toArray();
+    return { personas: r?.personas ?? 0, organizacionesQueInforman: r?.organizaciones ?? 0 };
+  }
+
+  /** Alertas de control: monitoreo de organizaciones, cadena de frío, retiros, informes y datos faltantes. */
+  async alertasControl() {
+    const hoy = inicioDeHoy();
+    const en30 = new Date(hoy.getTime() + 30 * 86400000);
+    const mesPasado = hoyMenos(Number(hoyLocal().slice(8, 10))).slice(0, 7);
+    const [visitasVencidas, documentos, capacitacion, retiros, retenidos, preferente, sinPeso] = await Promise.all([
+      this.col('organizaciones').countDocuments({ estado: 'verificada', proximaVisita: { $lt: hoy } }),
+      this.col('organizaciones').countDocuments({ estado: { $ne: 'inactiva' }, documentoVence: { $lte: en30 } }),
+      this.col('organizaciones').countDocuments({ estado: { $ne: 'inactiva' }, capacitadoVence: { $lte: en30 } }),
+      this.col('retiros').countDocuments({ estado: 'abierto' }),
+      this.col('lotes').countDocuments({ activo: true, retenido: true, disponible: { $gt: 0 } }),
+      this.col('lotes').countDocuments({ activo: true, retenido: { $ne: true }, disponible: { $gt: 0 }, tipoFecha: 'consumo_preferente', vencimiento: { $lt: hoy } }),
+      this.col('productos').countDocuments({ activo: true, unidad: { $in: ['unidad', 'paquete'] }, $or: [{ pesoKg: { $exists: false } }, { pesoKg: null }] }),
+    ]);
+    const sinVisita = await this.col('organizaciones').countDocuments({ estado: 'verificada', ultimaVisita: { $exists: false } });
+    const verificadas = await this.col('organizaciones').find({ estado: 'verificada' }).project({ _id: 1 }).toArray();
+    const informaron = await this.col('reportes_mensuales').distinct('organizacionId', { mes: mesPasado });
+    const faltanInformes = Number(hoyLocal().slice(8, 10)) >= 5 ? verificadas.filter((o) => !informaron.some((i) => String(i) === String(o._id))).length : 0;
+    const frias = await this.col('ubicaciones').find({ activo: true, conservacion: { $in: Object.keys(RANGOS_FRIO) } }).toArray();
+    const sinMedir: string[] = [];
+    let fueraDeRango = 0;
+    for (const u of frias) {
+      const ultimo = await this.col('temperaturas').findOne({ ubicacionId: u._id }, { sort: { fecha: -1 } });
+      if (!ultimo || ultimo.fecha < hoy) sinMedir.push(u.nombre);
+      if (ultimo?.fueraDeRango && ultimo.fecha >= new Date(Date.now() - 86400000)) fueraDeRango++;
+    }
+    return [
+      retiros && { nivel: 'peligro', texto: `${retiros} retiro(s) de producto abiertos: avisa a las organizaciones y ciérralos`, enlace: '/retiros' },
+      retenidos && { nivel: 'peligro', texto: `${retenidos} lote(s) retenidos por un retiro: no se pueden entregar`, enlace: '/retiros' },
+      fueraDeRango && { nivel: 'peligro', texto: `${fueraDeRango} cámara(s) con temperatura fuera de rango en las últimas 24 h`, enlace: '/temperaturas' },
+      sinMedir.length && { nivel: 'atencion', texto: `Falta registrar la temperatura de hoy: ${sinMedir.join(', ')}`, enlace: '/temperaturas' },
+      visitasVencidas && { nivel: 'atencion', texto: `${visitasVencidas} organización(es) con la visita de monitoreo vencida`, enlace: '/visitas' },
+      sinVisita && { nivel: 'info', texto: `${sinVisita} organización(es) verificadas sin ninguna visita registrada`, enlace: '/visitas' },
+      documentos && { nivel: 'atencion', texto: `${documentos} organización(es) con la personería o el acuerdo vencido o por vencer en 30 días`, enlace: '/organizaciones' },
+      capacitacion && { nivel: 'atencion', texto: `${capacitacion} organización(es) con la capacitación en inocuidad vencida o por vencer`, enlace: '/organizaciones' },
+      faltanInformes && { nivel: 'info', texto: `${faltanInformes} organización(es) no enviaron su informe de ${mesPasado}`, enlace: '/informes' },
+      preferente && { nivel: 'info', texto: `${preferente} lote(s) pasaron su fecha de consumo preferente: revisa el envase antes de entregarlos`, enlace: '/lotes' },
+      sinPeso && { nivel: 'atencion', texto: `${sinPeso} producto(s) por unidad o paquete sin peso: los kg entregados quedan incompletos`, enlace: '/productos' },
+    ].filter(Boolean);
   }
 }

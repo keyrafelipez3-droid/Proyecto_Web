@@ -21,6 +21,13 @@ export class UsuariosController {
     return this.service.listar({ ...query, rolId });
   }
 
+  @Get('equipo')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Personas del equipo activas (administración, coordinación y voluntariado), para asignar recojos' })
+  equipo() {
+    return this.service.equipo();
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Ver un usuario' })
   ver(@Param('id', ParseObjectIdPipe) id: string) {

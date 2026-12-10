@@ -5,6 +5,7 @@ import { CrudPage } from '@/components/ui/CrudPage';
 import { api } from '@/lib/api';
 import { bs, etiqueta, fecha, ref } from '@/lib/formato';
 import { hoy } from '@/lib/formato';
+import { BotonConstancia } from '@/components/constancias/BotonConstancia';
 
 function Saldo({ version }: { version: number }) {
   const [s, setS] = useState<{ saldo: number; totalAportes: number; totalCompras: number } | null>(null);
@@ -34,15 +35,15 @@ export default function AportesPage() {
   return (
     <CrudPage
       titulo="Aportes"
-      descripcion="Donaciones en dinero. El saldo es la suma de aportes menos la suma de compras."
+      descripcion="Solo donaciones en dinero y sus comprobantes. El saldo financia Compras; los alimentos recibidos se registran en Donaciones."
       endpoint="/aportes"
       singular="aporte"
       encabezado={({ version }) => <Saldo version={version} />}
       inicial={{ fecha: hoy() }}
       columnas={[
-        { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
+        { clave: 'fecha', ordenable: true, titulo: 'Fecha', render: (r) => fecha(r.fecha) },
         { clave: 'donanteId', titulo: 'Donante', render: (r) => ref(r.donanteId) },
-        { clave: 'monto', titulo: 'Monto', render: (r) => bs(r.monto) },
+        { clave: 'monto', ordenable: true, titulo: 'Monto', render: (r) => bs(r.monto) },
         { clave: 'formaPago', titulo: 'Forma de pago', render: (r) => etiqueta(r.formaPago) },
         {
           clave: 'comprobanteId',
@@ -64,6 +65,7 @@ export default function AportesPage() {
         { clave: 'formaPago', etiqueta: 'Forma de pago', tipo: 'select', opciones: ['efectivo', 'transferencia', 'qr', 'cheque'], requerido: true },
         { clave: 'comprobanteId', etiqueta: 'Comprobante', tipo: 'archivo', tabla: 'aportes', aceptar: '.pdf,.jpg,.jpeg,.png' },
       ]}
+      acciones={(r, ctx) => (r.activo ? <BotonConstancia tipo="dinero" origenId={r._id} avisar={ctx.avisar} /> : null)}
     />
   );
 }

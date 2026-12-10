@@ -8,10 +8,14 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
+  Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { ESTADOS_DONACION, PUNTOS_RECEPCION } from '../schemas/donacion.schema';
+import { TIPOS_FECHA } from '../../common/frio';
 
 export class RechazoDto {
   @ApiProperty({ description: 'Id del producto rechazado' })
@@ -52,6 +56,24 @@ export class LoteRecepcionDto {
   @IsOptional()
   @IsMongoId()
   ubicacionId?: string;
+
+  @ApiPropertyOptional({ enum: TIPOS_FECHA, default: 'vencimiento' })
+  @IsOptional()
+  @IsEnum(TIPOS_FECHA, { message: 'tipoFecha debe ser vencimiento o consumo_preferente' })
+  tipoFecha?: string;
+
+  @ApiPropertyOptional({ example: 'L2611A' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  loteFabricante?: string;
+
+  @ApiPropertyOptional({ example: 4, description: 'Temperatura al recibir (°C); obligatoria si va a refrigerado o congelado' })
+  @IsOptional()
+  @IsNumber()
+  @Min(-60)
+  @Max(60)
+  temperaturaRecepcion?: number;
 }
 
 export class CreateDonacionDto {
@@ -114,6 +136,33 @@ export class CreateDonacionDto {
   @IsOptional()
   @IsString()
   observaciones?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-10', description: 'Día del recojo (AAAA-MM-DD). Obligatorio si el punto es recojo y está programada.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'El día del recojo debe ser AAAA-MM-DD' })
+  recojoFecha?: string;
+
+  @ApiPropertyOptional({ example: '09:30' })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'La hora del recojo debe ser HH:MM (por ejemplo 09:30)' })
+  recojoHora?: string;
+
+  @ApiPropertyOptional({ example: 'Av. Blanco Galindo km 4, depósito 2' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  recojoDireccion?: string;
+
+  @ApiPropertyOptional({ example: 'Camioneta 2345-ABC' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  recojoVehiculo?: string;
+
+  @ApiPropertyOptional({ description: 'Usuario que va a recoger' })
+  @IsOptional()
+  @IsMongoId()
+  recojoResponsableId?: string;
 }
 
 export class RecibirDonacionDto {

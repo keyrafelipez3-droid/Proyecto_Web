@@ -11,7 +11,7 @@ export default function PrivacidadPage() {
           ← Volver
         </Link>
         <h1>Aviso de privacidad</h1>
-        <p className="ayuda">Última actualización: 7 de diciembre de 2026. Forma parte de los <Link href="/terminos">Términos y condiciones</Link>.</p>
+        <p className="ayuda">Última actualización: 8 de diciembre de 2026. Forma parte de los <Link href="/terminos">Términos y condiciones</Link>.</p>
 
         <h2>Quién trata tus datos</h2>
         <p>
@@ -41,6 +41,19 @@ export default function PrivacidadPage() {
         </ul>
         <p>Solo pedimos los datos necesarios. No vendemos ni cedemos tus datos a terceros con fines comerciales.</p>
 
+        <h2>Certificados y reconocimiento público</h2>
+        <p>
+          Donantes y voluntarios pueden descargar un certificado de reconocimiento con su nombre, desde cuándo ayudan y lo que aportaron
+          (kilos, donaciones, entregas y organizaciones alcanzadas). Cada certificado tiene un código: quien lo reciba puede comprobarlo en la
+          página <Link href="/reconocimientos">Quienes ayudan</Link>, que muestra solo lo que dice el certificado, sin email ni montos en
+          bolivianos.
+        </p>
+        <p>
+          Aparecer en la lista pública de quienes ayudan es <strong>opcional</strong>: solo apareces si lo activas en «Mi cuenta», y puedes
+          quitarlo cuando quieras. Ahí se muestra tu nombre (o el de tu empresa) y tus cifras, nunca tus datos de contacto ni los montos de
+          dinero. Guardamos la fecha en que lo activaste o lo quitaste.
+        </p>
+
         <h2>Quién puede verlos</h2>
         <p>
           Cada rol ve solo lo que necesita para su trabajo: los donantes ven únicamente sus donaciones y las organizaciones solo sus
@@ -52,6 +65,15 @@ export default function PrivacidadPage() {
           Mientras tu cuenta esté activa. Las donaciones, lotes, entregas y la bitácora se conservan aunque se desactive la cuenta, porque
           son el respaldo de la trazabilidad de los alimentos y de la rendición de cuentas del Banco. Si pides la baja, desactivamos tu
           cuenta y dejamos de usar tus datos de contacto.
+        </p>
+        <p>
+          El carnet y el teléfono de la persona que firma la recepción de una entrega se borran automáticamente a los 24 meses (queda solo
+          el nombre, para la trazabilidad). Los registros de inicio de sesión guardan la dirección IP para la seguridad del sistema. Las
+          copias de respaldo de la base de datos se guardan cifradas durante 30 días.
+        </p>
+        <p>
+          Puedes activar la verificación en dos pasos en “Mi cuenta” para proteger tu acceso. Si olvidas tu contraseña, el enlace para
+          cambiarla dura 30 minutos y sirve una sola vez.
         </p>
 
         <h2>Tus derechos</h2>

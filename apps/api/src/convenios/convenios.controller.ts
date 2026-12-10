@@ -67,7 +67,7 @@ export class ConveniosController {
 
   @Patch(':id')
   @Protegido('administrador', 'coordinador')
-  @ApiOperation({ summary: 'Editar un registro de convenios' })
+  @ApiOperation({ summary: 'No se permite editar en el lugar: usar POST /convenios/:id/nueva-version para conservar el historial' })
   editar(
     @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateConvenioDto,

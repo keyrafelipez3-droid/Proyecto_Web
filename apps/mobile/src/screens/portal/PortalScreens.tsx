@@ -108,6 +108,7 @@ export function InicioOrganizacion({ salir, ir }: { salir: () => void; ir: Naveg
       ) : null}
       <Text style={estilos.subtitulo}>Mis solicitudes</Text>
       <Boton texto="+ Pedir alimentos" onPress={() => ir({ pantalla: 'nuevaSolicitud' })} />
+      <Boton secundario texto="Informe del mes (personas atendidas)" onPress={() => ir({ pantalla: 'reporteMensual' })} />
       {solicitudes.datos?.data.length === 0 ? <Text style={estilos.suave}>Todavía no hiciste solicitudes.</Text> : null}
       {solicitudes.datos?.data.map((s) => (
         <View key={s._id} style={estilos.tarjeta}>

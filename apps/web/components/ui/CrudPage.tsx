@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Pagina } from '@/lib/api';
-import { leer, nuevo } from '@/lib/formato';
+import { etiqueta, leer, nuevo } from '@/lib/formato';
+import { crearExcel, descargar } from '@/lib/excel';
+import { textoDeNodo } from '@/lib/textoNodo';
 import { aFormulario, Campo, CampoFormulario, DEPTOS, limpiar, limpiarCacheRefs, Resumen } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
 import { iconoDeRuta } from '@/lib/menu';
-import { Ban, Download, Pencil, Plus, Search } from 'lucide-react';
+import { Ban, FileSpreadsheet, Pencil, Plus, Search, X } from 'lucide-react';
 
 export type Registro = Record<string, any>;
 
@@ -17,15 +19,20 @@ export interface Columna {
   titulo: string;
   ordenable?: boolean;
   render?: (r: Registro) => React.ReactNode;
+  /** Valor para Excel cuando la celda dibuja algo que no es texto */
+  texto?: (r: Registro) => string | number;
+  /** false: no va al Excel (por ejemplo, enlaces a fotos) */
+  exportar?: boolean;
+  /** Igual que texto (nombre usado en la rama de Sebas) */
   csv?: (r: Registro) => string | number | null | undefined;
 }
 
-function celdaCsv(valor: unknown): string {
-  let texto = String(valor ?? '');
-  if (typeof valor === 'string' && (/^[\t\r\n]/.test(texto) || /^\s*[=+\-@＝＋－＠]/.test(texto))) {
-    texto = `'${texto}`;
-  }
-  return `"${texto.replace(/"/g, '""')}"`;
+/** Filtro por otro registro (por ejemplo, donaciones de un donante). Se puede abrir con ?clave=id en la dirección. */
+export interface FiltroRef {
+  clave: string;
+  etiqueta: string;
+  endpoint: string;
+  mostrar?: (r: Registro) => string;
 }
 
 interface Formulario {
@@ -61,10 +68,17 @@ interface Props {
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   filtro?: { clave: string; opciones: string[] };
+  /** Muestra el filtro por departamento (los endpoints con geo aceptan ?departamento=) */
   filtroDepartamento?: boolean;
-  archivoCsv?: string;
+  /** No ofrecer una búsqueda que el endpoint no implementa. */
+  busqueda?: boolean;
+  /** Solo las columnas marcadas ordenable=true muestran el control. */
+  ordenamiento?: boolean;
+  filtrosRef?: FiltroRef[];
   acciones?: (r: Registro, ctx: AccionesCtx) => React.ReactNode;
   encabezado?: (ctx: { version: number }) => React.ReactNode;
+  /** Filtros que siempre se mandan al listar (ej. { organizacionId }) */
+  filtrosFijos?: Record<string, string>;
 }
 
 export function CrudPage(props: Props) {
@@ -87,6 +101,9 @@ export function CrudPage(props: Props) {
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
   const [departamento, setDepartamento] = useState('');
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const [opcionesRef, setOpcionesRef] = useState<Record<string, Registro[]>>({});
+  const [exportando, setExportando] = useState(false);
   const [orden, setOrden] = useState<{ campo: string; dir: 'asc' | 'desc' } | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -97,38 +114,65 @@ export function CrudPage(props: Props) {
   const [paso, setPaso] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
-  const [descargando, setDescargando] = useState(false);
-  const [errorCsv, setErrorCsv] = useState('');
 
-  const filtros = new URLSearchParams();
-  if (orden) {
-    filtros.set('orden', orden.campo);
-    filtros.set('dir', orden.dir);
-  }
-  if (q) filtros.set('q', q);
-  if (filtro && props.filtro) filtros.set(props.filtro.clave, filtro);
-  if (departamento && props.filtroDepartamento) filtros.set('departamento', departamento);
-  const consulta = filtros.toString();
+  const filtrosRef = props.filtrosRef;
+  const claveFiltrosRef = filtrosRef?.map((f) => f.clave).join(',') ?? '';
+
+  // Filtro inicial desde la dirección (por ejemplo /donaciones?donanteId=…) y opciones de cada filtro
+  useEffect(() => {
+    if (!filtrosRef?.length) return;
+    const url = new URLSearchParams(window.location.search);
+    const inicial = Object.fromEntries(filtrosRef.map((f) => [f.clave, url.get(f.clave) ?? '']).filter(([, v]) => v));
+    if (Object.keys(inicial).length) setRefs(inicial);
+    filtrosRef.forEach((f) =>
+      api<Pagina<Registro>>(`${f.endpoint}${f.endpoint.includes('?') ? '&' : '?'}limit=100&orden=nombre&dir=asc`)
+        .then((r) => setOpcionesRef((o) => ({ ...o, [f.clave]: r.data })))
+        .catch(() => undefined),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveFiltrosRef]);
+
+  const parametros = useCallback(() => {
+    const params = new URLSearchParams();
+    if (orden) {
+      params.set('orden', orden.campo);
+      params.set('dir', orden.dir);
+    }
+    if (q) params.set('q', q);
+    if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
+    if (departamento && props.filtroDepartamento) params.set('departamento', departamento);
+    Object.entries(props.filtrosFijos ?? {}).forEach(([k, v]) => v && params.set(k, v));
+    Object.entries(refs).forEach(([k, v]) => v && params.set(k, v));
+    return params;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, filtro, props.filtro, departamento, props.filtroDepartamento, orden, refs, JSON.stringify(props.filtrosFijos ?? {})]);
+
+  const cargar = useCallback(async (signal: AbortSignal) => {
+    setError('');
+    const params = parametros();
+    params.set('page', String(page));
+    params.set('limit', '15');
+    try {
+      const resultado = await api<Pagina<Registro>>(`${endpoint}?${params}`, { signal });
+      if (signal.aborted) return;
+      // Después de desactivar el último registro de una página, vuelve a una página válida.
+      const ultimaPagina = Math.max(1, Math.ceil(resultado.total / resultado.limit));
+      if (page > ultimaPagina) { setPage(ultimaPagina); return; }
+      setPagina(resultado);
+    } catch (e) {
+      if (!signal.aborted) {
+        setPagina(null);
+        setError((e as Error).message);
+      }
+    }
+  }, [endpoint, page, parametros]);
 
   useEffect(() => {
-    let vigente = true;
-    const t = setTimeout(async () => {
-      setError('');
-      const params = new URLSearchParams(consulta);
-      params.set('page', String(page));
-      params.set('limit', '15');
-      try {
-        const datos = await api<Pagina<Registro>>(`${endpoint}?${params}`);
-        if (vigente) setPagina(datos);
-      } catch (e) {
-        if (vigente) setError((e as Error).message);
-      }
-    }, 250);
-    return () => {
-      vigente = false;
-      clearTimeout(t);
-    };
-  }, [consulta, endpoint, page, version]);
+    const controller = new AbortController();
+    setPagina(null);
+    const t = setTimeout(() => cargar(controller.signal), 250);
+    return () => { clearTimeout(t); controller.abort(); };
+  }, [cargar, version]);
 
   const recargar = () => setVersion((v) => v + 1);
   const avisar = (texto: string) => {
@@ -136,33 +180,44 @@ export function CrudPage(props: Props) {
     setTimeout(() => setAviso(''), 4000);
   };
 
-  const descargarCsv = async () => {
-    setDescargando(true);
-    setErrorCsv('');
-    const params = new URLSearchParams(consulta);
-    params.set('limit', '100');
-    const lineas = [columnas.map((c) => celdaCsv(c.titulo)).join(';')];
+  /** Descarga en Excel todas las filas que coinciden con la búsqueda y los filtros (hasta 5000). */
+  const exportar = async () => {
+    setExportando(true);
+    setError('');
     try {
-      let ultimaPagina = 1;
-      for (let numero = 1; numero <= ultimaPagina; numero += 1) {
-        params.set('page', String(numero));
-        const datos = await api<Pagina<Registro>>(`${endpoint}?${params}`);
-        if (numero === 1) ultimaPagina = Math.ceil(datos.total / datos.limit);
-        for (const fila of datos.data) {
-          lineas.push(columnas.map((c) => celdaCsv(c.csv ? c.csv(fila) : leer(fila, c.clave))).join(';'));
-        }
+      const filas: Registro[] = [];
+      for (let p = 1; p <= 50; p++) {
+        const params = parametros();
+        params.set('page', String(p));
+        params.set('limit', '100');
+        const r = await api<Pagina<Registro>>(`${endpoint}?${params}`);
+        filas.push(...r.data);
+        if (filas.length >= r.total || r.data.length === 0) break;
       }
-
-      const url = URL.createObjectURL(new Blob(['\uFEFF', lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `${props.archivoCsv}.csv`;
-      enlace.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const cols = columnas.filter((c) => c.exportar !== false);
+      const valor = (c: Columna, r: Registro): string | number => {
+        if (c.texto) return c.texto(r);
+        if (c.csv) return c.csv(r) ?? '';
+        if (!c.render) {
+          const v = leer(r, c.clave);
+          if (c.clave === 'estado' || c.clave === 'tipo') return etiqueta(v);
+          return typeof v === 'number' ? v : v === undefined || v === null ? '' : String(v);
+        }
+        const t = textoDeNodo(c.render(r)).trim();
+        return t === '—' ? '' : t;
+      };
+      const blob = crearExcel(
+        titulo,
+        cols.map((c) => c.titulo),
+        filas.map((r) => cols.map((c) => valor(c, r))),
+        `${titulo} · Banco de Alimentos de Bolivia`,
+      );
+      descargar(blob, `${titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-')}-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+      avisar(`Se descargaron ${filas.length} fila(s) en Excel`);
     } catch (e) {
-      setErrorCsv(`No se pudo descargar el CSV. ${(e as Error).message}`);
+      setError((e as Error).message);
     } finally {
-      setDescargando(false);
+      setExportando(false);
     }
   };
 
@@ -251,6 +306,7 @@ export function CrudPage(props: Props) {
     r.activo === false || ['inactivo', 'inactiva', 'cerrada', 'reemplazado', 'cancelada', 'rechazada'].includes(r.estado);
 
   const Icono = iconoDeRuta(endpoint);
+  const mostrarAcciones = Boolean(props.acciones || (puedeEditar !== false && campos.length > 0) || puedeDesactivar !== false);
 
   return (
     <div className="pagina">
@@ -281,8 +337,8 @@ export function CrudPage(props: Props) {
 
       {props.encabezado ? props.encabezado({ version }) : null}
 
-      <div className="barra" style={props.archivoCsv ? { flexWrap: 'wrap' } : undefined}>
-        <label className="buscar-con-icono">
+      <div className="barra">
+        {props.busqueda !== false ? <label className="buscar-con-icono">
           <Search aria-hidden size={16} />
           <input
             className="buscar"
@@ -294,7 +350,7 @@ export function CrudPage(props: Props) {
               setPage(1);
             }}
           />
-        </label>
+        </label> : null}
         {props.filtro ? (
           <select
             value={filtro}
@@ -326,26 +382,68 @@ export function CrudPage(props: Props) {
             ))}
           </select>
         ) : null}
-        {props.archivoCsv ? (
-          <button type="button" className="boton secundario con-icono" onClick={descargarCsv} disabled={descargando}>
-            <Download aria-hidden size={16} />
-            {descargando ? 'Preparando descarga…' : 'Descargar Excel (CSV)'}
-          </button>
-        ) : null}
+        {filtrosRef?.map((f) => (
+          <label key={f.clave} className="filtro-ref">
+            <span className="sr-only">{f.etiqueta}</span>
+            <select
+              value={refs[f.clave] ?? ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                setRefs((x) => ({ ...x, [f.clave]: v }));
+                setPage(1);
+                const url = new URL(window.location.href);
+                if (v) url.searchParams.set(f.clave, v);
+                else url.searchParams.delete(f.clave);
+                window.history.replaceState(null, '', url);
+              }}
+            >
+              <option value="">{f.etiqueta}: todos</option>
+              {(opcionesRef[f.clave] ?? []).map((o) => (
+                <option key={o._id} value={o._id}>
+                  {f.mostrar ? f.mostrar(o) : o.nombre}
+                </option>
+              ))}
+              {refs[f.clave] && !(opcionesRef[f.clave] ?? []).some((o) => o._id === refs[f.clave]) ? (
+                <option value={refs[f.clave]}>{f.etiqueta} elegido</option>
+              ) : null}
+            </select>
+            {refs[f.clave] ? (
+              <button
+                type="button"
+                className="boton-icono"
+                title="Quitar filtro"
+                onClick={() => {
+                  setRefs((x) => ({ ...x, [f.clave]: '' }));
+                  setPage(1);
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete(f.clave);
+                  window.history.replaceState(null, '', url);
+                }}
+              >
+                <X aria-hidden size={14} />
+                <span className="sr-only">Quitar filtro de {f.etiqueta}</span>
+              </button>
+            ) : null}
+          </label>
+        ))}
         <span className="contador">{pagina ? `${pagina.total} registro(s)` : ''}</span>
+        <button type="button" className="boton secundario con-icono boton-excel" onClick={exportar} disabled={exportando || !pagina?.total} title="Descargar en Excel lo que muestra la tabla">
+          <FileSpreadsheet aria-hidden size={16} />
+          {exportando ? 'Preparando…' : 'Excel'}
+        </button>
       </div>
 
       {aviso ? <div className="aviso">{aviso}</div> : null}
       {error ? <div className="error">{error}</div> : null}
-      {errorCsv ? <div className="error" role="alert">{errorCsv}</div> : null}
 
+      <div className="tabla-envoltura">
       <div className="tabla-contenedor">
-        <table className="tabla tabla-crud">
+        <table className={`tabla tabla-crud ${mostrarAcciones ? 'con-acciones' : ''}`}>
           <thead>
             <tr>
               {columnas.map((c) => (
                 <th key={c.clave} aria-sort={orden?.campo === c.clave ? (orden.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  {c.ordenable === false ? (
+                  {props.ordenamiento === false || c.ordenable !== true ? (
                     c.titulo
                   ) : (
                     <button
@@ -364,14 +462,14 @@ export function CrudPage(props: Props) {
                   )}
                 </th>
               ))}
-              <th className="acciones-col">Acciones</th>
+              {mostrarAcciones ? <th className="acciones-col">Acciones</th> : null}
             </tr>
           </thead>
           <tbody>
             {pagina?.data.length === 0 ? (
               <tr>
-                <td colSpan={columnas.length + 1} className="vacio">
-                  {q || filtro || departamento
+                <td colSpan={columnas.length + (mostrarAcciones ? 1 : 0)} className="vacio">
+                  {q || filtro || departamento || Object.values(refs).some(Boolean)
                     ? 'No hay registros que coincidan con los filtros.'
                     : `Todavía no hay registros.${puedeCrear && campos.length ? ` Usa “${nuevo(singular)}” para empezar.` : ''}`}
                 </td>
@@ -385,7 +483,7 @@ export function CrudPage(props: Props) {
                         <span className="esqueleto" />
                       </td>
                     ))}
-                    <td />
+                    {mostrarAcciones ? <td /> : null}
                   </tr>
                 ))
               : null}
@@ -396,7 +494,7 @@ export function CrudPage(props: Props) {
                     {c.render ? c.render(r) : c.clave === 'estado' ? <Estado valor={r.estado} /> : String(leer(r, c.clave) ?? '—')}
                   </td>
                 ))}
-                <td className="acciones">
+                {mostrarAcciones ? <td className="acciones">
                   {props.acciones?.(r, ctx)}
                   {(typeof puedeEditar === 'function' ? puedeEditar(r) : puedeEditar) && campos.length > 0 && !inactivo(r) ? (
                     <button
@@ -423,11 +521,12 @@ export function CrudPage(props: Props) {
                       {props.textoDesactivar ?? 'Desactivar'}
                     </button>
                   ) : null}
-                </td>
+                </td> : null}
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
       </div>
 
       {pagina && pagina.total > pagina.limit ? (

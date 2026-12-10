@@ -1,0 +1,72 @@
+name: Respaldo de la base de datos
+
+# Copia diaria de MongoDB Atlas, cifrada, guardada 30 días como artefacto de GitHub,
+# y prueba de que se puede restaurar (un respaldo que no se prueba no sirve).
+on:
+  schedule:
+    - cron: '0 7 * * *' # 03:00 en Bolivia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    name: Respaldar y probar la restauración
+    runs-on: ubuntu-22.04
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - name: Revisar que los secretos existan
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          CLAVE_RESPALDO: ${{ secrets.CLAVE_RESPALDO }}
+        run: |
+          if [ -z "$MONGODB_URI" ] || [ -z "$CLAVE_RESPALDO" ]; then
+            echo "::error::Faltan los secretos MONGODB_URI y CLAVE_RESPALDO (Settings > Secrets and variables > Actions). Ver docs/RESPALDOS.md"
+            exit 1
+          fi
+
+      - name: Instalar las herramientas de MongoDB
+        run: |
+          curl -fsSL -o tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.10.0.deb
+          sudo apt-get install -y ./tools.deb
+
+      - name: Copiar la base (mongodump) y cifrarla
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          CLAVE_RESPALDO: ${{ secrets.CLAVE_RESPALDO }}
+        run: |
+          FECHA=$(date -u +%Y-%m-%d)
+          echo "FECHA=$FECHA" >> "$GITHUB_ENV"
+          mongodump --uri="$MONGODB_URI" --gzip --archive=bab.archive.gz
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in bab.archive.gz -out "bab-$FECHA.archive.gz.enc" -pass env:CLAVE_RESPALDO
+          sha256sum "bab-$FECHA.archive.gz.enc" > "bab-$FECHA.sha256"
+          ls -lh bab-*
+
+      - name: Probar la restauración en una base vacía
+        env:
+          CLAVE_RESPALDO: ${{ secrets.CLAVE_RESPALDO }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "bab-$FECHA.archive.gz.enc" -out prueba.archive.gz -pass env:CLAVE_RESPALDO
+          mongorestore --uri="mongodb://localhost:27017" --gzip --archive=prueba.archive.gz --drop
+          N=$(mongosh --quiet "mongodb://localhost:27017/bab" --eval 'db.usuarios.countDocuments()' 2>/dev/null || echo "")
+          if [ -z "$N" ]; then
+            # mongosh no viene en la imagen del runner: se cuenta con el contenedor
+            N=$(docker exec "$(docker ps -q --filter ancestor=mongo:7)" mongosh --quiet bab --eval 'db.usuarios.countDocuments()')
+          fi
+          echo "Usuarios restaurados: $N"
+          [ "$N" -gt 0 ] || (echo "::error::La restauración quedó vacía" && exit 1)
+          rm -f prueba.archive.gz bab.archive.gz
+
+      - name: Guardar el respaldo cifrado (30 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-bab-${{ env.FECHA }}
+          path: |
+            bab-*.archive.gz.enc
+            bab-*.sha256
+          retention-days: 30

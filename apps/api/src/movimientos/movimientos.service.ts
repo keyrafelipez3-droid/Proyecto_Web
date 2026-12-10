@@ -22,15 +22,21 @@ export class MovimientosService {
 
   async crear(dto: CreateMovimientoDto, usuarioId: string) {
     const tipo = dto.tipo as TipoMovimiento;
+    if (tipo === 'entrada' || tipo === 'salida') {
+      throw new BadRequestException('Las entradas se generan al recibir alimentos y las salidas al registrar entregas');
+    }
     return enTransaccion(this.connection, async (session) => {
       const lote = await this.lotes.findById(dto.loteId).session(session ?? null);
       if (!lote) throw new NotFoundException(`No existe el lote ${dto.loteId}`);
       if (!lote.activo) throw new BadRequestException('El lote está desactivado');
+      if (lote.retenido && tipo !== 'merma') {
+        throw new BadRequestException(`El lote ${lote.codigo} está retenido por un retiro de producto: solo se puede dar de baja (merma) o liberarlo desde el retiro`);
+      }
 
       let cantidad = Number(dto.cantidad ?? 0);
       const extra: Record<string, unknown> = {};
 
-      if (tipo === 'salida' || tipo === 'merma') {
+      if (tipo === 'merma') {
         if (cantidad <= 0) throw new BadRequestException('La cantidad debe ser mayor a 0');
         if (cantidad > lote.disponible) {
           throw new BadRequestException(
@@ -42,6 +48,11 @@ export class MovimientosService {
         if (lote.disponible + cantidad < 0) {
           throw new BadRequestException(
             `El ajuste dejaría el lote ${lote.codigo} en negativo (disponible: ${lote.disponible})`,
+          );
+        }
+        if (lote.disponible + cantidad > lote.cantidad + 1e-9) {
+          throw new BadRequestException(
+            `Un ajuste no puede dejar el lote ${lote.codigo} con más de lo que ingresó (${lote.cantidad}). Si llegó más producto, regístralo como una donación o compra nueva`,
           );
         }
       } else if (tipo === 'traslado') {

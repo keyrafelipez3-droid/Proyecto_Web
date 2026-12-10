@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { RolNombre, UsuarioToken } from './roles';
+import { contexto } from '../contexto';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -57,6 +58,8 @@ export class JwtAuthGuard implements CanActivate {
       nombre: usuario.nombre,
       rol: usuario.rol as RolNombre,
     } satisfies UsuarioToken;
+    const store = contexto.getStore();
+    if (store) store.usuarioId = token.sub;
     return true;
   }
 }

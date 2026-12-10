@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { api, API_URL, sesion, UsuarioSesion } from '../../lib/api';
+import { api, API_URL, sesion, UsuarioSesion, WEB_URL } from '../../lib/api';
 import { Boton, Campo, colores, Error, estilos } from '../../ui';
 import { Entrada, Pulso } from '../../componentes/Movimiento';
 
@@ -11,6 +11,8 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
   const [tocado, setTocado] = useState({ email: false, password: false });
+  const [pideCodigo, setPideCodigo] = useState(false);
+  const [codigo, setCodigo] = useState('');
 
   const correo = email.trim();
   const errores = {
@@ -22,12 +24,20 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
     setError('');
     setTocado({ email: true, password: true });
     if (errores.email || errores.password) return;
+    if (pideCodigo && !/^\d{6}$/.test(codigo)) {
+      setError('Escribe los 6 números de tu aplicación de verificación');
+      return;
+    }
     setCargando(true);
     try {
-      const r = await api<{ access_token: string; usuario: UsuarioSesion }>('/auth/login', {
+      const r = await api<{ access_token?: string; usuario?: UsuarioSesion; requiereCodigo?: boolean }>('/auth/login', {
         method: 'POST',
-        body: { email: correo, password },
+        body: pideCodigo ? { email: correo, password, codigo } : { email: correo, password },
       });
+      if (r.requiereCodigo || !r.access_token || !r.usuario) {
+        setPideCodigo(true);
+        return;
+      }
       await sesion.guardar(r.access_token, r.usuario);
       onEntrar(r.usuario);
     } catch (e) {
@@ -73,8 +83,23 @@ export function LoginScreen({ onEntrar, verViaje }: { onEntrar: (u: UsuarioSesio
             textContentType="password"
             onSubmitEditing={entrar}
           />
+          {pideCodigo ? (
+            <Campo
+              etiqueta="Código de verificación (6 dígitos)"
+              value={codigo}
+              onChangeText={(t) => setCodigo(t.replace(/\D/g, '').slice(0, 6))}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              placeholder="123456"
+              autoFocus
+            />
+          ) : null}
           <Error texto={error} />
-          <Boton texto="Entrar" onPress={entrar} cargando={cargando} />
+          <Boton texto={pideCodigo ? 'Verificar y entrar' : 'Entrar'} onPress={entrar} cargando={cargando} />
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${WEB_URL}/olvide`)} hitSlop={8}>
+            <Text style={{ color: colores.primario, fontWeight: '600', textAlign: 'center' }}>¿Olvidaste tu contraseña?</Text>
+          </Pressable>
           <Text style={estilos.suave}>API: {API_URL}</Text>
         </Entrada>
         <Entrada retraso={320}>

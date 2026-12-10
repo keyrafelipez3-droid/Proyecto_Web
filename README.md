@@ -27,6 +27,32 @@ Guía para la presentación, historias de usuario y tablas: [docs/PRESENTACION.m
 
 La prueba automática `npm run test:e2e` (en `apps/api`) revisa los criterios de “terminado” de la guía (sección 9): **98 de 98 correctas**. Además `npm test` corre las pruebas unitarias con Jest y GitHub Actions las ejecuta en cada push (`.github/workflows/ci.yml`).
 
+## Funciones agregadas para estar a la par de los bancos de alimentos líderes (8/12)
+
+Comparación con GFN, Feeding America, FEBA, Link2Feed y Red de Alimentos: todas las brechas encontradas quedaron implementadas.
+
+| Brecha | Dónde |
+|---|---|
+| Retiro de producto (recall) por lote del fabricante: bloquea lotes, lista las organizaciones que lo recibieron, aviso por WhatsApp y cierre con merma | Web **Retiros de producto**, `POST /api/retiros` |
+| Kg entregados, kg de merma, % aprovechado y CO2 evitado (FAO, 2,5 kg CO2e/kg) | Productos con *peso por unidad*; Informes → Aprovechamiento; tablero |
+| Recibir una compra (crea lotes con origen compra) | Compras → **Recibir**, `POST /api/compras/:id/recibir` |
+| Constancia de donación con valor en Bs y número correlativo (DS 24051, art. 18 f) | Donaciones/Aportes → **Constancia**, portal del donante |
+| Visitas de monitoreo a organizaciones con lista de chequeo; documentos y certificados que vencen | **Visitas de monitoreo**, Organizaciones |
+| Avisos en el sistema y por correo (vencimientos, retiros, temperaturas, solicitudes, recojos) | Campana 🔔 y **Avisos**; correo con `RESEND_API_KEY` |
+| Recuperar contraseña (enlace de un solo uso de 30 min) y verificación en dos pasos (TOTP) | Login → *¿Olvidaste tu contraseña?*; Mi cuenta |
+| Bitácora con antes/después de cada campo e IP | **Bitácora** |
+| Cadena de frío: temperatura al recibir y registro diario de cámaras | **Temperaturas**, app móvil |
+| Informe mensual de personas atendidas (sin contar dos veces) | Portal de la organización, **Reportes mensuales** |
+| “Vence” vs “consumir preferentemente antes de” | Al recibir; FEFO lo respeta |
+| Respaldo diario cifrado y probado | [docs/RESPALDOS.md](docs/RESPALDOS.md) |
+| Etiqueta con QR por lote y escaneo en el móvil | Lotes → **Etiqueta**; app → *Escanear etiqueta* |
+| Agenda de recojos (día, hora, vehículo, responsable) | **Agenda de recojos** |
+| Detección de donantes, proveedores y organizaciones duplicados | Al crear o editar (409) |
+| App móvil sin señal: guarda recepciones, movimientos, entregas y temperaturas y los envía al volver la conexión | Franja amarilla en la app |
+| Conservación de datos personales (carnet y teléfono se borran a los 24 meses) | Tareas automáticas, aviso de privacidad |
+
+Variables nuevas de la API (ver `apps/api/.env.example`): `RESEND_API_KEY`, `CORREO_REMITENTE`, `WEB_URL`, `BAB_RAZON_SOCIAL`, `BAB_NIT`, `BAB_DIRECCION`, `BAB_CIUDAD`, `BAB_RESPONSABLE_CONSTANCIAS`, `BAB_CARGO_RESPONSABLE`, `RETENCION_DATOS_MESES`. Móvil: `EXPO_PUBLIC_WEB_URL`.
+
 ## Cómo correrlo
 
 Necesitas **Node.js 20 o más nuevo** y Git.
@@ -115,11 +141,12 @@ Son solo para desarrollo: cámbialos o desactívalos antes de usar datos reales.
 | `GET /api/convenios/:id/historial` · `GET /api/convenios/por-vencer` | Versiones y convenios que vencen pronto |
 | `GET /api/aportes/saldo` | Suma de aportes − suma de compras |
 | `POST /api/compras` | Calcula subtotales y total; rechaza si el saldo no alcanza |
+| `POST /api/compras/:id/recibir` | Recibe cada producto comprado en uno o varios lotes, verifica cantidades, actualiza stock y bloquea una segunda recepción |
 | `POST /api/donaciones/:id/recibir` | Marca recibida, guarda rechazos y fotos, y crea los lotes (una transacción) |
-| `POST /api/lotes` | Crea el lote y su movimiento de entrada |
+| `POST /api/lotes` | Crea un lote con origen de donación; los lotes de compras se crean obligatoriamente desde `POST /api/compras/:id/recibir` |
 | `GET /api/lotes/:id/verificacion` | ¿El disponible cuadra con la suma de movimientos? |
 | `GET /api/lotes/stock` · `GET /api/lotes/por-vencer` | Stock por producto y lotes que vencen pronto |
-| `POST /api/movimientos` | Salida, traslado, ajuste o merma; nunca deja el lote en negativo |
+| `POST /api/movimientos` | Solo traslado, ajuste o merma. Las entradas se generan en recepciones y las salidas únicamente en entregas |
 | `POST /api/solicitudes` · `PATCH /api/solicitudes/:id/aprobar` · `PATCH /api/solicitudes/:id/rechazar` | Pedidos de organizaciones verificadas o emergencias activas |
 | `POST /api/entregas` | Entrega una solicitud aprobada: elige lotes por vencimiento, crea salidas y genera el comprobante E-AAAAMMDD-NNN |
 | `GET /api/informes/resumen` | Números del tablero |

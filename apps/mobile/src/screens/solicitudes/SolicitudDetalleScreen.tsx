@@ -21,7 +21,7 @@ export function SolicitudDetalleScreen({
   avisar: (titulo: string, detalle?: string) => void;
 }) {
   const solicitud = usarCarga<Solicitud>(`/solicitudes/${solicitudId}`);
-  const entregas = usarCarga<Pagina<Entrega>>('/entregas?limit=100');
+  const entregas = usarCarga<Pagina<Entrega>>(`/entregas?solicitudId=${solicitudId}&limit=100`);
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');

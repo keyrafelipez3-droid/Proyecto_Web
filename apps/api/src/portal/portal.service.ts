@@ -24,6 +24,7 @@ export class PortalService {
 
   async anunciarDonacion(usuarioId: string, dto: AnunciarDonacionDto) {
     const d = await this.donanteDe(usuarioId);
+    if (d.activo === false) throw new ForbiddenException('Tu ficha de donante está desactivada. Habla con el Banco de Alimentos.');
     return this.donaciones.anunciar(d._id, dto, usuarioId);
   }
 
@@ -37,9 +38,23 @@ export class PortalService {
     if (d) return d;
     const u = await this.col('usuarios').findOne({ _id: id });
     if (!u) throw new ForbiddenException('Tu cuenta todavía no está vinculada a un donante. Pide al Banco que la vincule.');
-    const nuevo = { tipo: 'persona', nombre: u.nombre, contacto: { email: u.email }, usuarioId: id, activo: true, createdAt: new Date(), updatedAt: new Date() };
-    const { insertedId } = await this.col('donantes').insertOne(nuevo);
-    return { _id: insertedId, ...nuevo };
+    // El portal pide resumen, donaciones, aportes y convenios a la vez: con findOne + insertOne cada
+    // petición creaba su propio donante (duplicados). El upsert es atómico y el índice único
+    // { usuarioId } de donantes impide el segundo; si choca, se lee el que ganó.
+    const ahora = new Date();
+    try {
+      const creado = await this.col('donantes').findOneAndUpdate(
+        { usuarioId: id },
+        { $setOnInsert: { tipo: 'persona', nombre: u.nombre, contacto: { email: u.email }, usuarioId: id, activo: true, createdAt: ahora, updatedAt: ahora } },
+        { upsert: true, returnDocument: 'after' },
+      );
+      if (creado) return creado;
+    } catch (e) {
+      if ((e as { code?: number }).code !== 11000) throw e;
+    }
+    const existente = await this.col('donantes').findOne({ usuarioId: id });
+    if (!existente) throw new ForbiddenException('No se pudo vincular tu cuenta a un donante. Inténtalo de nuevo.');
+    return existente;
   }
 
   private async organizacionDe(usuarioId: string) {

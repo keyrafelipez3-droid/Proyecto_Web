@@ -40,6 +40,13 @@ export class LotesController {
     return this.service.porVencer(Number(dias) || 30);
   }
 
+  @Get('codigo/:codigo')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Buscar un lote por su código o por el texto del QR de la etiqueta (BAB-LOTE:L-AAAAMMDD-NNN)' })
+  porCodigo(@Param('codigo') codigo: string) {
+    return this.service.buscarPorCodigo(codigo);
+  }
+
   @Get(':id/historia')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Trazabilidad completa del lote: origen, movimientos y entregas' })
@@ -70,7 +77,7 @@ export class LotesController {
 
   @Patch(':id')
   @Protegido('administrador', 'coordinador', 'voluntario')
-  @ApiOperation({ summary: 'Editar un lote (solo vencimiento: cantidad y ubicación cambian con movimientos)' })
+  @ApiOperation({ summary: 'Editar un lote (vencimiento, tipo de fecha y lote del fabricante: cantidad y ubicación cambian con movimientos)' })
   editar(
     @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateLoteDto,

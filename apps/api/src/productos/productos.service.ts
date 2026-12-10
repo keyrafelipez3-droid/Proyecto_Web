@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Producto } from './schemas/producto.schema';
 
@@ -12,6 +12,7 @@ export class ProductosService extends BaseCrudService<Producto> {
   protected desactivacion = { activo: false };
   protected populate = [{ path: 'categoriaId', select: 'nombre requiereFrio' }];
   protected filtrosPermitidos = ['categoriaId', 'unidad'];
+  protected referencias: Referencia[] = [{ campo: 'categoriaId', coleccion: 'categorias', etiqueta: 'La categoría' }];
 
   constructor(@InjectModel(Producto.name) model: Model<Producto>, bitacora: BitacoraService) {
     super(model, bitacora);

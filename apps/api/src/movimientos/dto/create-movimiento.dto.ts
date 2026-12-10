@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsMongoId, IsNumber, IsOptional, IsString, ValidateIf } from 'class-validator';
+import { IsEnum, IsMongoId, IsNumber, IsString, ValidateIf } from 'class-validator';
 
-export const TIPOS_MOVIMIENTO_MANUAL = ['salida', 'traslado', 'ajuste', 'merma'] as const;
+// La salida se genera exclusivamente al registrar una entrega; no se permite duplicarla manualmente.
+export const TIPOS_MOVIMIENTO_MANUAL = ['traslado', 'ajuste', 'merma'] as const;
 
 export class CreateMovimientoDto {
   @ApiProperty({ description: 'Id del lote' })
@@ -10,13 +11,13 @@ export class CreateMovimientoDto {
 
   @ApiProperty({ enum: TIPOS_MOVIMIENTO_MANUAL, example: 'merma' })
   @IsEnum(TIPOS_MOVIMIENTO_MANUAL, {
-    message: 'tipo debe ser: salida, traslado, ajuste o merma (la entrada se crea con el lote)',
+    message: 'tipo debe ser: traslado, ajuste o merma (entrada y salida se crean desde recepción y entrega)',
   })
   tipo: string;
 
   @ApiPropertyOptional({
     example: 2,
-    description: 'Positiva en salida y merma; en ajuste puede ser negativa; en traslado se mueve el lote completo',
+    description: 'Positiva en merma; en ajuste puede ser negativa; en traslado se mueve el lote completo',
   })
   @ValidateIf((o) => o.tipo !== 'traslado')
   @IsNumber({}, { message: 'cantidad debe ser un número' })

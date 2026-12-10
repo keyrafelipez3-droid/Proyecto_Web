@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
@@ -8,6 +8,12 @@ import { Lote } from './schemas/lote.schema';
 import { CreateLoteDto } from './dto/create-lote.dto';
 import { efectoEnDisponible, Movimiento } from '../movimientos/schemas/movimiento.schema';
 import { hoyCompacto, inicioDeHoy } from '../common/fechas';
+import { fueraDeRango } from '../common/frio';
+
+export interface DatosRecepcion {
+  tipoFecha?: string;
+  temperaturaRecepcion?: number;
+}
 
 @Injectable()
 export class LotesService extends BaseCrudService<Lote> {
@@ -40,8 +46,18 @@ export class LotesService extends BaseCrudService<Lote> {
     return `${prefijo}${String(n).padStart(3, '0')}`;
   }
 
-  async validarAlmacenamiento(productoId: string, ubicacionId: string, vencimiento?: string | Date, session?: ClientSession) {
-    if (vencimiento) {
+  /**
+   * Reglas de inocuidad al guardar un lote en una ubicación. `recepcion` se pasa cuando el lote entra al
+   * inventario (donación, compra o POST /lotes): ahí se exige la temperatura si va a frío. En un traslado no.
+   */
+  async validarAlmacenamiento(
+    productoId: string,
+    ubicacionId: string,
+    vencimiento?: string | Date,
+    session?: ClientSession,
+    recepcion?: DatosRecepcion,
+  ) {
+    if (vencimiento && (recepcion?.tipoFecha ?? 'vencimiento') === 'vencimiento') {
       if (new Date(vencimiento) < inicioDeHoy()) {
         throw new BadRequestException('Ese producto ya está vencido: regístralo como rechazado, no como lote');
       }
@@ -67,15 +83,29 @@ export class LotesService extends BaseCrudService<Lote> {
         `${producto.nombre} requiere cadena de frío: guárdalo en una ubicación refrigerada o congelada (no en "${ubicacion.nombre}")`,
       );
     }
+    if (recepcion && (ubicacion.conservacion ?? 'ambiente') !== 'ambiente') {
+      const t = recepcion.temperaturaRecepcion;
+      if (t === undefined || t === null || Number.isNaN(Number(t))) {
+        throw new BadRequestException(`${producto.nombre} va a "${ubicacion.nombre}" (${ubicacion.conservacion}): mide e indica la temperatura al recibir`);
+      }
+      const motivo = fueraDeRango(ubicacion.conservacion, Number(t));
+      if (motivo) {
+        throw new BadRequestException(`${producto.nombre}: ${motivo}. Se rompió la cadena de frío: regístralo como rechazado`);
+      }
+    }
   }
 
-  async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession): Promise<Lote> {
+  async crear(dto: CreateLoteDto, usuarioId?: string, session?: ClientSession, recepcionCompraValidada = false): Promise<Lote> {
     const trabajo = async (s: ClientSession | undefined) => {
-      await this.validarAlmacenamiento(dto.productoId, dto.ubicacionId, dto.vencimiento, s);
+      await this.validarAlmacenamiento(dto.productoId, dto.ubicacionId, dto.vencimiento, s, {
+        tipoFecha: dto.tipoFecha,
+        temperaturaRecepcion: dto.temperaturaRecepcion,
+      });
       const [lote] = await this.model.create(
         [
           {
             ...dto,
+            loteFabricante: dto.loteFabricante?.trim() || undefined,
             origen: { tipo: dto.origen.tipo, id: new Types.ObjectId(dto.origen.id) },
             disponible: dto.cantidad,
             codigo: await this.siguienteCodigo(s),
@@ -99,10 +129,13 @@ export class LotesService extends BaseCrudService<Lote> {
       await this.bitacora.registrar(usuarioId, 'crear', this.tabla, lote._id, s);
       return lote.toObject();
     };
+    if (dto.origen.tipo === 'compra' && !recepcionCompraValidada) {
+      throw new BadRequestException('Los lotes comprados se registran al recibir la compra desde Compras, no manualmente desde Lotes');
+    }
     if (session) return trabajo(session);
-    // Por POST /lotes (fuera de la recepción) el origen tiene que existir: si no, el lote rompe la
-    // trazabilidad lote → donación/compra → donante/proveedor.
-    await this.validarOrigen(dto.origen.tipo, dto.origen.id);
+    // En instalaciones de desarrollo sin replica set, la recepción puede operar sin sesión.
+    // Solo el servicio de Compras puede indicar que ya validó cada cantidad y el origen.
+    if (!recepcionCompraValidada) await this.validarOrigen(dto.origen.tipo, dto.origen.id);
     return enTransaccion(this.connection, trabajo);
   }
 
@@ -117,14 +150,14 @@ export class LotesService extends BaseCrudService<Lote> {
     }
   }
 
-  async editar(id: string, dto: { vencimiento?: string }, usuarioId?: string): Promise<Lote> {
-    if (dto.vencimiento) {
+  async editar(id: string, dto: { vencimiento?: string; tipoFecha?: string; loteFabricante?: string }, usuarioId?: string): Promise<Lote> {
+    if (dto.vencimiento && (dto.tipoFecha ?? 'vencimiento') === 'vencimiento') {
       // Inocuidad (Ley 830): un lote vencido no se "revive" cambiando la fecha; se da de baja con una merma.
       if (new Date(dto.vencimiento) < inicioDeHoy()) {
         throw new BadRequestException('La nueva fecha de vencimiento no puede ser pasada');
       }
       const actual = await this.model.findById(id).lean();
-      if (actual?.vencimiento && actual.vencimiento < inicioDeHoy()) {
+      if (actual?.vencimiento && actual.vencimiento < inicioDeHoy() && (actual.tipoFecha ?? 'vencimiento') === 'vencimiento') {
         throw new BadRequestException('El lote ya está vencido: regístralo como merma, no cambies la fecha');
       }
     }
@@ -146,13 +179,21 @@ export class LotesService extends BaseCrudService<Lote> {
     };
   }
 
+  async buscarPorCodigo(codigo: string) {
+    const limpio = codigo.trim().toUpperCase().replace(/^BAB-LOTE:/, '');
+    const lote = await this.model.findOne({ codigo: limpio }).populate(this.populate).lean();
+    if (!lote) throw new NotFoundException(`No existe el lote ${limpio}`);
+    return lote;
+  }
+
   stock() {
     return this.model.aggregate([
       { $match: { activo: true, disponible: { $gt: 0 } } },
       {
         $group: {
           _id: '$productoId',
-          disponible: { $sum: '$disponible' },
+          disponible: { $sum: { $cond: [{ $eq: ['$retenido', true] }, 0, '$disponible'] } },
+          retenido: { $sum: { $cond: [{ $eq: ['$retenido', true] }, '$disponible', 0] } },
           lotes: { $sum: 1 },
           proximoVencimiento: { $min: '$vencimiento' },
         },
@@ -166,6 +207,7 @@ export class LotesService extends BaseCrudService<Lote> {
           nombre: '$producto.nombre',
           unidad: '$producto.unidad',
           disponible: 1,
+          retenido: 1,
           lotes: 1,
           proximoVencimiento: 1,
         },

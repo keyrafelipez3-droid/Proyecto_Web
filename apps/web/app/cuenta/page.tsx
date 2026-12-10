@@ -7,6 +7,11 @@ import { api } from '@/lib/api';
 import { etiqueta } from '@/lib/formato';
 import { useSesion } from '@/lib/sesion';
 import { claveSegura } from '@/lib/validacion';
+import { descargarContrato, type FirmaContrato } from '@/lib/contratoPdf';
+import { MiCertificado } from '@/components/MiCertificado';
+import { DosPasos } from '@/components/seguridad/DosPasos';
+import { FotoPerfil } from '@/components/FotoPerfil';
+import { guardarPreferencias, usePreferencias } from '@/lib/preferencias';
 
 export default function CuentaPage() {
   const { usuario } = useSesion();
@@ -17,6 +22,20 @@ export default function CuentaPage() {
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [bajando, setBajando] = useState(false);
+  const [errorContrato, setErrorContrato] = useState('');
+
+  const bajarContrato = async () => {
+    setBajando(true);
+    setErrorContrato('');
+    try {
+      await descargarContrato(await api<FirmaContrato>('/auth/mi-firma'));
+    } catch (e) {
+      setErrorContrato((e as Error).message);
+    } finally {
+      setBajando(false);
+    }
+  };
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +78,10 @@ export default function CuentaPage() {
           <p className="descripcion">Tus datos de acceso al sistema.</p>
         </div>
       </header>
+      <div className="dos-columnas cuenta-arriba">
+        <FotoPerfil />
+        <Preferencias />
+      </div>
       <div className="dos-columnas">
         <section className="panel">
           <h2>Datos</h2>
@@ -80,6 +103,14 @@ export default function CuentaPage() {
             Para corregir tu nombre o email, o pedir que se eliminen tus datos, escribe al Banco de Alimentos. Lee el{' '}
             <Link href="/privacidad">aviso de privacidad</Link>.
           </p>
+          <h2>Mi contrato firmado</h2>
+          <p className="ayuda">
+            Descarga tu copia de los <Link href="/terminos">términos y condiciones</Link> con tu firma y el registro de cuándo los aceptaste.
+          </p>
+          {errorContrato ? <div className="error" role="alert">{errorContrato}</div> : null}
+          <button type="button" className="boton secundario" onClick={bajarContrato} disabled={bajando}>
+            {bajando ? 'Preparando…' : 'Descargar contrato (PDF)'}
+          </button>
         </section>
         <form className="panel" onSubmit={enviar} noValidate>
           <h2>Cambiar contraseña</h2>
@@ -96,6 +127,43 @@ export default function CuentaPage() {
           </button>
         </form>
       </div>
+      {['donante', 'voluntario', 'coordinador'].includes(usuario?.rol ?? '') ? <MiCertificado /> : null}
+      <DosPasos />
     </div>
+  );
+}
+
+function Preferencias() {
+  const p = usePreferencias();
+  return (
+    <section className="panel" aria-labelledby="titulo-preferencias">
+      <h2 id="titulo-preferencias">Preferencias</h2>
+      <fieldset className="opciones-tema">
+        <legend className="campo-etiqueta">Apariencia</legend>
+        {(
+          [
+            ['claro', 'Claro'],
+            ['oscuro', 'Oscuro'],
+            ['sistema', 'Igual que mi equipo'],
+          ] as const
+        ).map(([v, t]) => (
+          <label key={v} className={`opcion-tema ${p.tema === v ? 'elegido' : ''}`}>
+            <input type="radio" name="tema" checked={p.tema === v} onChange={() => guardarPreferencias({ tema: v })} />
+            {t}
+          </label>
+        ))}
+      </fieldset>
+      <label className="interruptor">
+        <input type="checkbox" checked={p.sonido} onChange={(e) => guardarPreferencias({ sonido: e.target.checked })} />
+        Sonido cuando llega un aviso nuevo
+      </label>
+      <label className="interruptor">
+        <input type="checkbox" checked={p.panelFijo} onChange={(e) => guardarPreferencias({ panelFijo: e.target.checked })} />
+        Dejar el panel de avisos fijo a la derecha (pantallas anchas)
+      </label>
+      <button type="button" className="boton secundario" onClick={() => window.dispatchEvent(new Event('bab:tutorial'))}>
+        Ver el tutorial otra vez
+      </button>
+    </section>
   );
 }

@@ -1,13 +1,37 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
-import { BitacoraService } from '../../bitacora/bitacora.service';
+import { BitacoraService, diferencias } from '../../bitacora/bitacora.service';
 import { ListarGeoQueryDto, ListarQueryDto, Pagina } from '../dto/listar-query.dto';
 
 export function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Referencia de un campo a otra colección (la "llave foránea" de MongoDB). Mongo no comprueba que
+ * el id exista, así que el servicio lo hace antes de guardar: un registro nunca apunta a algo que
+ * no existe (integridad referencial) ni se crea apuntando a algo desactivado.
+ * El campo puede estar dentro de un arreglo: 'productos.productoId' o 'items.productoId'.
+ */
+export interface Referencia {
+  campo: string;
+  coleccion: string;
+  etiqueta: string;
+  /** false = basta con que exista (por ejemplo un archivo o un usuario histórico) */
+  exigirActivo?: boolean;
+}
+
+const INACTIVOS = ['inactivo', 'inactiva'];
+
+function valoresDe(obj: unknown, ruta: string[]): unknown[] {
+  if (obj === undefined || obj === null) return [];
+  if (Array.isArray(obj)) return obj.flatMap((o) => valoresDe(o, ruta));
+  if (ruta.length === 0) return [obj];
+  return valoresDe((obj as Record<string, unknown>)[ruta[0]], ruta.slice(1));
+}
+
 export abstract class BaseCrudService<T> {
+  protected referencias: Referencia[] = [];
   protected abstract readonly tabla: string;
   protected camposBusqueda: string[] = ['nombre'];
   protected desactivacion: Record<string, unknown> = { activo: false };
@@ -76,18 +100,54 @@ export abstract class BaseCrudService<T> {
     return doc as T;
   }
 
+  /**
+   * Comprueba las referencias del dto. Al editar (actual) solo se exige que esté activo lo que
+   * cambia: un registro viejo se puede seguir editando aunque su donante ya esté desactivado.
+   */
+  protected async validarReferencias(dto: object, actual?: Record<string, unknown> | null) {
+    for (const ref of this.referencias) {
+      const ruta = ref.campo.split('.');
+      const ids = [...new Set(valoresDe(dto, ruta).filter((v) => v !== undefined && v !== null && v !== '').map(String))];
+      if (ids.length === 0) continue;
+      if (ids.some((id) => !Types.ObjectId.isValid(id))) {
+        throw new BadRequestException(`${ref.etiqueta}: el id no es válido`);
+      }
+      const previos = new Set(actual ? valoresDe(actual, ruta).map(String) : []);
+      const docs = await this.model.db
+        .collection(ref.coleccion)
+        .find({ _id: { $in: ids.map((id) => new Types.ObjectId(id)) } })
+        .project({ activo: 1, estado: 1 })
+        .toArray();
+      if (docs.length !== ids.length) throw new BadRequestException(`${ref.etiqueta} no existe`);
+      if (ref.exigirActivo !== false) {
+        const inactivo = docs.find(
+          (d) => !previos.has(String(d._id)) && (d.activo === false || INACTIVOS.includes(String(d.estado))),
+        );
+        if (inactivo) throw new BadRequestException(`${ref.etiqueta} está desactivado(a)`);
+      }
+    }
+  }
+
   async crear(dto: Partial<T> | object, usuarioId?: string): Promise<T> {
+    await this.validarReferencias(dto);
     const doc = await this.model.create(dto as any);
     await this.bitacora.registrar(usuarioId, 'crear', this.tabla, doc._id as Types.ObjectId);
     return doc.toObject() as T;
   }
 
   async editar(id: string, dto: Partial<T> | object, usuarioId?: string): Promise<T> {
+    const antes = await this.model.findById(id).lean();
+    if (this.referencias.length) {
+      if (!antes) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
+      await this.validarReferencias(dto, antes as Record<string, unknown>);
+    }
     const doc = await this.model
       .findByIdAndUpdate(id, { $set: dto }, { new: true, runValidators: true })
       .lean();
     if (!doc) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
-    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id);
+    await this.bitacora.registrar(usuarioId, 'editar', this.tabla, id, undefined, {
+      cambios: diferencias(antes as Record<string, unknown>, dto as Record<string, unknown>),
+    });
     return doc as T;
   }
 
@@ -97,11 +157,14 @@ export abstract class BaseCrudService<T> {
   }
 
   async desactivar(id: string, usuarioId?: string): Promise<T> {
+    const antes = await this.model.findById(id).lean();
     const doc = await this.model
       .findByIdAndUpdate(id, { $set: this.desactivacion }, { new: true })
       .lean();
     if (!doc) throw new NotFoundException(`No existe el registro ${id} en ${this.tabla}`);
-    await this.bitacora.registrar(usuarioId, 'desactivar', this.tabla, id);
+    await this.bitacora.registrar(usuarioId, 'desactivar', this.tabla, id, undefined, {
+      cambios: diferencias(antes as Record<string, unknown>, this.desactivacion),
+    });
     return doc as T;
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { api } from '../../lib/api';
+import { api, GuardadoSinConexion } from '../../lib/api';
 import { usarCarga } from '../../lib/usarCarga';
 import { Evidencia, Evidencias } from '../../componentes/Evidencias';
 import { beneficiario } from '../../lib/formato';
@@ -63,10 +63,16 @@ export function EntregarScreen({
           ...(observaciones.trim() ? { observaciones: observaciones.trim() } : {}),
           ...(comprobanteId ? { comprobanteId } : {}),
         },
+        sinConexion: `Entrega a ${beneficiario(s ?? undefined)} (recibió ${nombre.trim()})`,
       });
       avisar('Entrega registrada', `Comprobante ${r.entrega.codigo}${r.solicitud.estado === 'parcial' ? ' · quedó pendiente una parte' : ''}`);
       ir({ pantalla: 'solicitud', solicitudId });
     } catch (e) {
+      if (e instanceof GuardadoSinConexion) {
+        avisar('Entrega guardada sin señal', 'Se registrará cuando vuelva la conexión; ahí se descuenta el stock y se genera el comprobante.');
+        ir({ pantalla: 'solicitud', solicitudId });
+        return;
+      }
       setError((e as Error).message);
     } finally {
       setGuardando(false);

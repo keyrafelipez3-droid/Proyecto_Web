@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model } from 'mongoose';
-import { BaseCrudService } from '../common/crud/base-crud.service';
+import { BaseCrudService, Referencia } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Aporte } from './schemas/aporte.schema';
 import { UpdateAporteDto } from './dto/update-aporte.dto';
@@ -16,6 +16,10 @@ export class AportesService extends BaseCrudService<Aporte> {
     { path: 'comprobanteId', select: 'url formato' },
   ];
   protected filtrosPermitidos = ['donanteId', 'formaPago'];
+  protected referencias: Referencia[] = [
+    { campo: 'donanteId', coleccion: 'donantes', etiqueta: 'El donante' },
+    { campo: 'comprobanteId', coleccion: 'archivos', etiqueta: 'El comprobante', exigirActivo: false },
+  ];
 
   constructor(
     @InjectModel(Aporte.name) model: Model<Aporte>,

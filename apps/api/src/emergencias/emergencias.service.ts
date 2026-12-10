@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { BaseCrudService } from '../common/crud/base-crud.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { Emergencia } from './schemas/emergencia.schema';
@@ -32,6 +32,21 @@ export class EmergenciasService extends BaseCrudService<Emergencia> {
 
   async editar(id: string, dto: Partial<Emergencia> | object, usuarioId?: string): Promise<Emergencia> {
     this.validarFecha((dto as { fecha?: string }).fecha);
+    if ((dto as { estado?: string }).estado === 'cerrada') await this.impedirCierre(id);
     return super.editar(id, dto, usuarioId);
+  }
+
+  /** Una emergencia no se cierra mientras tenga pedidos por entregar: se perderían de vista. */
+  private impedirCierre(id: string) {
+    return this.impedirSi(
+      'solicitudes',
+      { emergenciaId: new Types.ObjectId(id), estado: { $in: ['pendiente', 'aprobada', 'parcial'] } },
+      'Esta emergencia tiene {n} solicitud(es) en curso: entrégalas o cancélalas antes de cerrarla',
+    );
+  }
+
+  async desactivar(id: string, usuarioId?: string): Promise<Emergencia> {
+    await this.impedirCierre(id);
+    return super.desactivar(id, usuarioId);
   }
 }

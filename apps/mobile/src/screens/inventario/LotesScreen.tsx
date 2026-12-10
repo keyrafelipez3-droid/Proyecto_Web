@@ -8,6 +8,9 @@ import { Chips, colores, Error, estilos, Insignia, Vacio } from '../../ui';
 import type { Navegar } from '../../navegacion';
 
 export interface Lote {
+  retenido?: boolean;
+  tipoFecha?: string;
+  loteFabricante?: string;
   _id: string;
   codigo: string;
   cantidad: number;

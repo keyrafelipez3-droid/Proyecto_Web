@@ -58,8 +58,22 @@ export default function HistoriaLotePage({ params }: { params: Promise<{ id: str
           <p className="sobretitulo">Lote {lote.codigo}</p>
           <h1>{ref(lote.productoId)}</h1>
           <p className="descripcion">
-            En {ref(lote.ubicacionId)} · {lote.vencimiento ? `vence el ${fecha(lote.vencimiento)}` : 'sin fecha de vencimiento'}
+            En {ref(lote.ubicacionId)} ·{' '}
+            {lote.vencimiento
+              ? `${lote.tipoFecha === 'consumo_preferente' ? 'consumir preferentemente antes del' : 'vence el'} ${fecha(lote.vencimiento)}`
+              : 'sin fecha de vencimiento'}
+            {lote.loteFabricante ? ` · lote del fabricante ${lote.loteFabricante}` : ''}
+            {typeof lote.temperaturaRecepcion === 'number' ? ` · llegó a ${lote.temperaturaRecepcion} °C` : ''}
           </p>
+          {lote.retenido ? (
+            <p className="error">
+              Lote retenido por un retiro de producto: no se puede entregar.{' '}
+              {lote.retiroId ? <Link href={`/retiros/${lote.retiroId}`}>Ver el retiro</Link> : null}
+            </p>
+          ) : null}
+          <Link className="boton-texto fuerte" href={`/lotes/etiquetas?ids=${lote._id}`}>
+            Imprimir etiqueta con QR
+          </Link>
         </div>
         <span className={`sello ${h.cuadra ? 'sello-ok' : 'sello-error'}`}>
           {h.cuadra ? <CircleCheck aria-hidden size={18} /> : <CircleAlert aria-hidden size={18} />}

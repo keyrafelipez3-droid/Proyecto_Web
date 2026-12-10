@@ -18,7 +18,8 @@ import { BaseCrudService } from './base-crud.service';
 function probarListado<T>(
   nombre: string,
   schema: Schema<T>,
-  Servicio: new (modelo: Model<T>, bitacora: BitacoraService) => BaseCrudService<T>,
+  // Algunos servicios reciben más dependencias (conexión, otros modelos); aquí no se usan
+  Servicio: new (modelo: Model<T>, bitacora: BitacoraService, ...otros: any[]) => BaseCrudService<T>,
   campoBusqueda: string,
 ) {
   describe(nombre, () => {

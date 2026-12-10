@@ -38,3 +38,4 @@ export class Archivo {
 
 export type ArchivoDocument = HydratedDocument<Archivo>;
 export const ArchivoSchema = SchemaFactory.createForClass(Archivo);
+ArchivoSchema.index({ tabla: 1, registroId: 1 });

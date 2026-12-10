@@ -21,6 +21,13 @@ export class DonantesController {
     return this.service.listar({ ...query });
   }
 
+  @Get(':id/resumen')
+  @Protegido('coordinador', 'voluntario')
+  @ApiOperation({ summary: 'Ficha del donante: datos, donaciones, kg recibidos, aportes y convenios' })
+  resumen(@Param('id', ParseObjectIdPipe) id: string) {
+    return this.service.resumen(id);
+  }
+
   @Get(':id')
   @Protegido('coordinador', 'voluntario')
   @ApiOperation({ summary: 'Ver un registro de donantes' })

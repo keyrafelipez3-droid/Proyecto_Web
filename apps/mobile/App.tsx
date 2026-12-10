@@ -26,6 +26,10 @@ import { Aviso, MensajeAviso } from './src/componentes/Aviso';
 import { BarraInferior } from './src/componentes/BarraInferior';
 import { ViajeScreen } from './src/viaje/ViajeScreen';
 import { DonarScreen } from './src/screens/portal/DonarScreen';
+import { Pendientes } from './src/componentes/Pendientes';
+import { EscanearScreen } from './src/screens/inventario/EscanearScreen';
+import { TemperaturasScreen } from './src/screens/inventario/TemperaturasScreen';
+import { ReporteMensualScreen } from './src/screens/portal/ReporteMensualScreen';
 
 function Aplicacion() {
   const insets = useSafeAreaInsets();
@@ -178,6 +182,15 @@ function Aplicacion() {
     case 'donar':
       pantalla = <DonarScreen ir={ir} avisar={avisar} />;
       break;
+    case 'escanear':
+      pantalla = <EscanearScreen ir={ir} />;
+      break;
+    case 'temperaturas':
+      pantalla = <TemperaturasScreen avisar={avisar} />;
+      break;
+    case 'reporteMensual':
+      pantalla = <ReporteMensualScreen avisar={avisar} />;
+      break;
   }
 
   return (
@@ -195,6 +208,7 @@ function Aplicacion() {
           {TITULOS[actual.pantalla]}
         </Text>
       </View>
+      <Pendientes avisar={avisar} />
       <View style={{ flex: 1 }}>{pantalla}</View>
       {usuario.rol === 'donante' || usuario.rol === 'organizacion' ? (
         <View style={{ height: insets.bottom }} />

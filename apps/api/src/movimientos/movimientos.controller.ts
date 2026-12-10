@@ -29,7 +29,7 @@ export class MovimientosController {
 
   @Post()
   @Protegido('administrador', 'coordinador', 'voluntario')
-  @ApiOperation({ summary: 'Registrar salida, traslado, ajuste o merma (actualiza el lote en la misma transacción)' })
+  @ApiOperation({ summary: 'Registrar traslado, ajuste o merma (salidas solo mediante entregas)' })
   crear(@Body() dto: CreateMovimientoDto, @UsuarioActual() user: UsuarioToken) {
     return this.service.crear(dto, user.sub);
   }
