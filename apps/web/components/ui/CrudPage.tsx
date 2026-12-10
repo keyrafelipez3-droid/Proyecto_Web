@@ -5,7 +5,7 @@ import { api, Pagina } from '@/lib/api';
 import { etiqueta, leer, nuevo } from '@/lib/formato';
 import { crearExcel, descargar } from '@/lib/excel';
 import { textoDeNodo } from '@/lib/textoNodo';
-import { aFormulario, Campo, CampoFormulario, limpiar, limpiarCacheRefs, Resumen } from './campos';
+import { aFormulario, Campo, CampoFormulario, DEPTOS, limpiar, limpiarCacheRefs, Resumen } from './campos';
 import { Estado } from './Estado';
 import { Errores, validarCampos } from '@/lib/validacion';
 import { useSesion } from '@/lib/sesion';
@@ -23,6 +23,8 @@ export interface Columna {
   texto?: (r: Registro) => string | number;
   /** false: no va al Excel (por ejemplo, enlaces a fotos) */
   exportar?: boolean;
+  /** Igual que texto (nombre usado en la rama de Sebas) */
+  csv?: (r: Registro) => string | number | null | undefined;
 }
 
 /** Filtro por otro registro (por ejemplo, donaciones de un donante). Se puede abrir con ?clave=id en la dirección. */
@@ -66,6 +68,8 @@ interface Props {
   textoDesactivar?: string;
   puedeDesactivar?: boolean | ((r: Registro) => boolean);
   filtro?: { clave: string; opciones: string[] };
+  /** Muestra el filtro por departamento (los endpoints con geo aceptan ?departamento=) */
+  filtroDepartamento?: boolean;
   /** No ofrecer una búsqueda que el endpoint no implementa. */
   busqueda?: boolean;
   /** Solo las columnas marcadas ordenable=true muestran el control. */
@@ -96,6 +100,7 @@ export function CrudPage(props: Props) {
   const [pagina, setPagina] = useState<Pagina<Registro> | null>(null);
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState('');
+  const [departamento, setDepartamento] = useState('');
   const [refs, setRefs] = useState<Record<string, string>>({});
   const [opcionesRef, setOpcionesRef] = useState<Record<string, Registro[]>>({});
   const [exportando, setExportando] = useState(false);
@@ -135,11 +140,12 @@ export function CrudPage(props: Props) {
     }
     if (q) params.set('q', q);
     if (filtro && props.filtro) params.set(props.filtro.clave, filtro);
+    if (departamento && props.filtroDepartamento) params.set('departamento', departamento);
     Object.entries(props.filtrosFijos ?? {}).forEach(([k, v]) => v && params.set(k, v));
     Object.entries(refs).forEach(([k, v]) => v && params.set(k, v));
     return params;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, filtro, props.filtro, orden, refs, JSON.stringify(props.filtrosFijos ?? {})]);
+  }, [q, filtro, props.filtro, departamento, props.filtroDepartamento, orden, refs, JSON.stringify(props.filtrosFijos ?? {})]);
 
   const cargar = useCallback(async (signal: AbortSignal) => {
     setError('');
@@ -191,6 +197,7 @@ export function CrudPage(props: Props) {
       const cols = columnas.filter((c) => c.exportar !== false);
       const valor = (c: Columna, r: Registro): string | number => {
         if (c.texto) return c.texto(r);
+        if (c.csv) return c.csv(r) ?? '';
         if (!c.render) {
           const v = leer(r, c.clave);
           if (c.clave === 'estado' || c.clave === 'tipo') return etiqueta(v);
@@ -360,6 +367,21 @@ export function CrudPage(props: Props) {
             ))}
           </select>
         ) : null}
+        {props.filtroDepartamento ? (
+          <select
+            aria-label="Filtrar por departamento"
+            value={departamento}
+            onChange={(e) => {
+              setDepartamento(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Todos los departamentos</option>
+            {Object.entries(DEPTOS).map(([codigo, nombre]) => (
+              <option key={codigo} value={codigo}>{nombre}</option>
+            ))}
+          </select>
+        ) : null}
         {filtrosRef?.map((f) => (
           <label key={f.clave} className="filtro-ref">
             <span className="sr-only">{f.etiqueta}</span>
@@ -447,7 +469,9 @@ export function CrudPage(props: Props) {
             {pagina?.data.length === 0 ? (
               <tr>
                 <td colSpan={columnas.length + (mostrarAcciones ? 1 : 0)} className="vacio">
-                  Todavía no hay registros. {puedeCrear && campos.length ? `Usa “${nuevo(singular)}” para empezar.` : ''}
+                  {q || filtro || departamento || Object.values(refs).some(Boolean)
+                    ? 'No hay registros que coincidan con los filtros.'
+                    : `Todavía no hay registros.${puedeCrear && campos.length ? ` Usa “${nuevo(singular)}” para empezar.` : ''}`}
                 </td>
               </tr>
             ) : null}

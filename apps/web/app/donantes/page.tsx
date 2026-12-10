@@ -16,6 +16,7 @@ export default function DonantesPage() {
       titulo="Donantes"
       descripcion="Directorio de quienes apoyan al Banco: datos y contacto. Toca un nombre para ver su ficha con lo que donó; los alimentos y el dinero se registran en Donaciones y Aportes."
       endpoint="/donantes"
+      filtroDepartamento
       singular="donante"
       filtro={{ clave: 'tipo', opciones: ['empresa', 'institucion', 'persona'] }}
       columnas={[

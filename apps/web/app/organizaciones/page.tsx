@@ -13,13 +13,14 @@ export default function OrganizacionesPage() {
       titulo="Organizaciones"
       descripcion="Hogares, asilos, comedores y centros de acogida. Solo las verificadas pueden pedir alimentos."
       endpoint="/organizaciones"
+      filtroDepartamento
       singular="organización"
       filtro={{ clave: 'estado', opciones: ['pendiente', 'verificada', 'inactiva'] }}
       columnas={[
-        { clave: 'nombre', ordenable: true, titulo: 'Nombre' },
+        { clave: 'nombre', ordenable: true, titulo: 'Nombre', texto: (r) => r.nombre, render: (r) => <Link href={`/organizaciones/${r._id}`} title="Ver detalle e historial">{r.nombre}</Link> },
         { clave: 'tipo', titulo: 'Tipo', render: (r) => etiqueta(r.tipo) },
         { clave: 'zona', titulo: 'Zona' },
-        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo) },
+        { clave: 'geo', titulo: 'Departamento', render: (r) => textoGeo(r.geo), csv: (r) => textoGeo(r.geo) },
         { clave: 'responsable.nombre', titulo: 'Responsable' },
         { clave: 'personasAtendidas', titulo: 'Personas', render: (r) => num(r.personasAtendidas) },
         { clave: 'estado', ordenable: true, titulo: 'Estado' },
@@ -28,6 +29,7 @@ export default function OrganizacionesPage() {
         {
           clave: 'documentoId',
           titulo: 'Respaldo',
+          csv: (r) => r.documentoId?.url,
           render: (r) =>
             r.documentoId?.url ? (
               <a href={r.documentoId.url} target="_blank" rel="noreferrer">

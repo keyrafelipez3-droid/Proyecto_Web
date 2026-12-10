@@ -12,6 +12,7 @@ export default function EmergenciasPage() {
       titulo="Emergencias"
       descripcion="Desastres y crisis atendidos junto a Alcaldías, Defensa Civil o juntas vecinales."
       endpoint="/emergencias"
+      filtroDepartamento
       singular="emergencia"
       filtro={{ clave: 'estado', opciones: ['activa', 'cerrada'] }}
       inicial={{ fecha: hoy() }}

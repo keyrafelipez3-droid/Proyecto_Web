@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { DEPARTAMENTOS_BO, DepartamentoBo } from '../geo';
 
 export class ListarQueryDto {
   @ApiPropertyOptional({ description: 'Texto a buscar' })
@@ -47,6 +48,13 @@ export class ListarQueryDto {
   @IsOptional()
   @IsString()
   tipo?: string;
+}
+
+export class ListarGeoQueryDto extends ListarQueryDto {
+  @ApiPropertyOptional({ enum: DEPARTAMENTOS_BO, description: 'Filtrar por departamento de Bolivia' })
+  @IsOptional()
+  @IsIn(DEPARTAMENTOS_BO, { message: 'departamento debe ser uno de: LP, CB, SC, OR, PT, CH, TJ, BE, PA' })
+  departamento?: DepartamentoBo;
 }
 
 export interface Pagina<T> {

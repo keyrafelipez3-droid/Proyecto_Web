@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, PopulateOptions, Types } from 'mongoose';
 import { BitacoraService, diferencias } from '../../bitacora/bitacora.service';
-import { ListarQueryDto, Pagina } from '../dto/listar-query.dto';
+import { ListarGeoQueryDto, ListarQueryDto, Pagina } from '../dto/listar-query.dto';
 
 export function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -43,7 +43,7 @@ export abstract class BaseCrudService<T> {
     protected readonly bitacora: BitacoraService,
   ) {}
 
-  protected construirFiltro(query: ListarQueryDto & Record<string, unknown>): FilterQuery<T> {
+  protected construirFiltro(query: ListarGeoQueryDto & Record<string, unknown>): FilterQuery<T> {
     const filtro: Record<string, unknown> = {};
     if (query.q && this.camposBusqueda.length) {
       const re = new RegExp(escaparRegex(query.q.trim()), 'i');
@@ -54,6 +54,9 @@ export abstract class BaseCrudService<T> {
     }
     if (query.estado && this.model.schema.path('estado')) filtro.estado = query.estado;
     if (query.tipo && this.model.schema.path('tipo')) filtro.tipo = query.tipo;
+    if (query.departamento && this.model.schema.path('geo.departamento')) {
+      filtro['geo.departamento'] = query.departamento;
+    }
     for (const campo of this.filtrosPermitidos) {
       const valor = query[campo];
       if (typeof valor === 'string' && valor !== '') {
@@ -68,13 +71,16 @@ export abstract class BaseCrudService<T> {
   protected orden(query: ListarQueryDto): Record<string, 1 | -1> {
     const campo = query.orden && /^[a-zA-Z.]+$/.test(query.orden) && this.model.schema.path(query.orden) ? query.orden : 'createdAt';
     const dir = query.dir === 'asc' ? 1 : -1;
-    return campo === 'createdAt' ? { createdAt: dir } : { [campo]: dir, createdAt: -1 };
+    return campo === 'createdAt' ? { createdAt: dir, _id: dir } : { [campo]: dir, createdAt: -1, _id: -1 };
   }
 
-  async listar(query: ListarQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
+  listar(query: ListarGeoQueryDto & Record<string, unknown>): Promise<Pagina<T>> {
+    return this.listarConFiltro(query, this.construirFiltro(query));
+  }
+
+  protected async listarConFiltro(query: ListarQueryDto, filtro: FilterQuery<T>): Promise<Pagina<T>> {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
-    const filtro = this.construirFiltro(query);
     const [data, total] = await Promise.all([
       this.model
         .find(filtro)

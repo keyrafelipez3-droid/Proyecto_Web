@@ -17,4 +17,26 @@ describe('departamentoDesdeTexto', () => {
   it('usa varias fuentes de texto juntas', () => {
     expect(departamentoDesdeTexto(undefined, 'Zona Central', 'Tarija')).toBe('TJ');
   });
+
+  it.each([
+    ['Huanuni', 'OR'],
+    ['Guayaramerín', 'BE'],
+    ['Cobija', 'PA'],
+    ['Villa Fátima', 'LP'],
+    ['Puerto—Suárez', 'SC'],
+    ['AV.  RÍO / SECO', 'LP'],
+  ])('reconoce %s como %s', (texto, departamento) => {
+    expect(departamentoDesdeTexto(texto)).toBe(departamento);
+  });
+
+  it('prioriza la pista más específica cuando aparecen dos departamentos', () => {
+    expect(departamentoDesdeTexto('Tarija', 'San Ignacio de Velasco')).toBe('SC');
+    expect(departamentoDesdeTexto('San Ignacio de Velasco', 'Tarija')).toBe('SC');
+  });
+
+  it('requiere palabras completas y admite entradas sin texto', () => {
+    expect(departamentoDesdeTexto('Trinidadito, Sucreño, Cobijamos')).toBeNull();
+    expect(departamentoDesdeTexto(null, undefined, ' / — ')).toBeNull();
+    expect(departamentoDesdeTexto()).toBeNull();
+  });
 });

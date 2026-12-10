@@ -12,7 +12,7 @@ const CampoUbicacion = dynamic(() => import('./CampoUbicacion').then((m) => m.Ca
   loading: () => <div className="campo esqueleto" style={{ height: 120 }} />,
 });
 
-const DEPTOS: Record<string, string> = { LP: 'La Paz', CB: 'Cochabamba', SC: 'Santa Cruz', OR: 'Oruro', PT: 'Potosí', CH: 'Chuquisaca', TJ: 'Tarija', BE: 'Beni', PA: 'Pando' };
+export const DEPTOS: Record<string, string> = { BE: 'Beni', CH: 'Chuquisaca', CB: 'Cochabamba', LP: 'La Paz', OR: 'Oruro', PA: 'Pando', PT: 'Potosí', SC: 'Santa Cruz', TJ: 'Tarija' };
 export const textoGeo = (g: unknown) => {
   const v = g as Geo | undefined;
   if (!v?.departamento) return '—';
