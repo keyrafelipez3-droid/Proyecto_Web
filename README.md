@@ -3,6 +3,9 @@
 Sistema web y móvil para registrar donaciones, inventario y dinero del Banco de Alimentos de Bolivia.
 Proyecto de Programación Web III.
 
+**Entrega final:** enlaces publicados, equipo, capturas y APK en [docs/ENTREGA.md](docs/ENTREGA.md).
+Web: https://bab-web-five.vercel.app · API (Swagger): https://bab-api-gb1o.onrender.com/docs
+
 ```
 banco-alimentos/
 └── apps/
