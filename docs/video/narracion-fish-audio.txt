@@ -1,0 +1,145 @@
+NARRACIÓN PARA FISH AUDIO — Video manual de usuario del BAB
+
+Voz elegida: Voz Femenina Español (Carla Santos) — https://fish.audio/es/app/m/bfed5c0810a347dbb62e8ccce7f59c48/
+Modelo: Fish Audio S2.1 Pro (el Drama 3 pide pagar). Velocidad 1x. Volumen 0. Cuesta 1 crédito por carácter.
+El plan gratis acepta hasta 500 caracteres por audio: cada BLOQUE de abajo cabe en uno.
+TODOS LOS BLOQUES YA GENERADOS Y DESCARGADOS (10/12): B01–B07a (cuenta 1), B07b–B25b (cuenta 2), B25c–B40 (cuenta 3).
+Pegue un bloque, pulse 'Generar voz', descargue el audio y nómbrelo con el número del bloque (B01, B02...).
+Los números entre corchetes son las tomas del guion; no los pegue en Fish Audio.
+
+=== Portada ===
+--- BLOQUE B01  (tomas 1–5, 435 caracteres) ---
+Video manual de usuario del sistema de trazabilidad del Banco de Alimentos de Bolivia. Elaborado por Keyra, Sebas y Sidny, para la materia de Programación Web Tres. El sistema tiene cinco roles que siguen a un mismo alimento: desde que alguien lo dona hasta que llega a una familia. El donante entrega el alimento y el voluntario lo recibe en bodega. El coordinador lo asigna y la organización lo recibe para las personas que atiende.
+
+--- BLOQUE B02  (tomas 6–7, 187 caracteres) ---
+El administrador cuida a los usuarios, la seguridad y los registros de todo el sistema. Todo funciona en la aplicación web, en la aplicación móvil para Android y en un sitio web público.
+
+=== Capítulo 1 — Primeros pasos ===
+--- BLOQUE B03  (tomas 8–12, 465 caracteres) ---
+Para empezar, abra el navegador y escriba la dirección bab guion web guion five punto vercel punto app. Se abre el sitio público del Banco. La canasta en tres dimensiones se puede girar con el ratón. Debajo aparecen las cifras del Banco: alimentos rescatados, organizaciones y personas alcanzadas. La calculadora muestra cuántos platos de comida se pueden preparar con una donación. El mapa de Bolivia muestra en qué departamentos trabaja la red de organizaciones.
+
+--- BLOQUE B04  (tomas 13–17, 416 caracteres) ---
+El recorrido en tres dimensiones cuenta el viaje de un alimento, desde el donante hasta la mesa. Para escribir al Banco, pulse el botón de WhatsApp en la esquina inferior derecha. Al pie están los términos y condiciones y el aviso de privacidad. Si usted quiere donar, o si su organización recibe alimentos, pulse el botón que le corresponde. En el primer paso elija si se registra como donante o como organización.
+
+--- BLOQUE B05  (tomas 18–22, 410 caracteres) ---
+Escriba su nombre o razón social, su carnet o NIT, su correo y su teléfono. Luego elija su departamento y su municipio, y marque su ubicación en el mapa. Cree una contraseña segura y pulse "Crear cuenta". Su cuenta queda pendiente hasta que el Banco verifique sus datos. Recibirá un aviso cuando esté activa. Sus credenciales de acceso son su correo y su contraseña. Son personales: no las comparta con nadie.
+
+--- BLOQUE B06  (tomas 23–26, 405 caracteres) ---
+Las credenciales del personal del Banco las crea el administrador, y cada persona puede cambiar su contraseña en "Mi cuenta". Para entrar, pulse "Iniciar sesión", escriba su correo y su contraseña, y pulse "Entrar". Si escribe mal la contraseña varias veces, el sistema bloquea los intentos por unos minutos para protegerlo. Si olvidó su contraseña, pulse "¿Olvidaste tu contraseña?" y escriba su correo.
+
+--- BLOQUE B07a  (toma 27, 97 caracteres) — YA GENERADO ---
+Le llegará un enlace de un solo uso, válido por treinta minutos, para crear una contraseña nueva.
+
+--- BLOQUE B07b  (tomas 28–31, 318 caracteres) ---
+La primera vez que entra, el sistema le pide leer y firmar los términos y condiciones. Escriba su nombre completo y, si desea, su número de carnet. Dibuje su firma con el ratón o con el dedo dentro del recuadro. Pulse "Firmar y aceptar". La firma queda guardada con la fecha, la hora y la dirección desde donde firmó.
+
+--- BLOQUE B08  (tomas 32–34, 393 caracteres) ---
+Con su firma se genera un contrato de adhesión en PDF: lleva su firma manuscrita, el sello del Banco de Alimentos y el registro electrónico de la aceptación. El contrato tiene un código de verificación. Si alguien altera el documento, el código deja de coincidir con el del sistema. Después aparece un recorrido guiado que le muestra cada parte de su pantalla. Pulse "Siguiente" para avanzar.
+
+--- BLOQUE B09  (tomas 35–39, 466 caracteres) ---
+Si ya conoce el sistema, pulse "Saltar". El recorrido no vuelve a aparecer, pero puede repetirlo desde "Mi cuenta". A la izquierda está el menú. Cada rol ve solo las opciones que le corresponden. En la barra superior, el botón de la luna cambia entre modo claro y modo oscuro. La campana muestra sus avisos. El número rojo indica cuántos no ha visto. Al pulsarla se abre el panel de avisos, agrupado por tema. Los avisos nuevos suenan y aparecen abajo a la derecha.
+
+--- BLOQUE B10  (tomas 40–43, 403 caracteres) ---
+Los avisos llegan por tema: productos por vencer, solicitudes nuevas, retiros de producto, temperaturas fuera de rango, recojos y mensajes. En pantallas grandes puede fijar el panel a la derecha para tenerlo siempre a la vista. En sus preferencias puede apagar el sonido o elegir que el tema siga al de su computadora. Al lado está su foto y su nombre. Desde ahí entra a "Mi cuenta" o cierra la sesión.
+
+--- BLOQUE B11  (tomas 44–48, 461 caracteres) ---
+Todas las listas funcionan igual. En el buscador escriba un nombre o un código para encontrar un registro. Con los filtros puede ver solo un estado, o solo un departamento de Bolivia. Pulse el título de una columna para ordenar la lista. Pulse "Excel" para descargar en una hoja de cálculo todo lo que muestra la tabla. Con "Nuevo" crea un registro, con el lápiz lo edita y con "Desactivar" lo retira. En este sistema nada se borra: todo queda en el historial.
+
+--- BLOQUE B12  (tomas 49–53, 450 caracteres) ---
+En "Mi cuenta" puede cambiar su foto de perfil desde un enlace, un archivo o la cámara. También puede cambiar su contraseña escribiendo la actual y la nueva. Para más seguridad, active la verificación en dos pasos: escanee el código QR con una aplicación de autenticación y escriba el código de seis números. Aquí también puede descargar en cualquier momento su contrato firmado y sellado en PDF. Y si lo necesita, puede repetir el recorrido guiado.
+
+--- BLOQUE B13  (tomas 54–58, 440 caracteres) ---
+En "Mensajes" usted puede escribir al Banco: un reclamo, un pedido urgente, una duda o una sugerencia. Pulse "Escribir", elija el tema, escriba su mensaje y envíelo. Los temas son reclamo, pedido urgente, duda, sugerencia u otro. Los urgentes se marcan en rojo para el Banco. Cuando el Banco resuelve su caso, la conversación se marca como resuelta. La respuesta del Banco aparece en la misma conversación y le llega un aviso a la campana.
+
+--- BLOQUE B14  (tomas 59–63, 459 caracteres) ---
+La aplicación móvil se instala en Android con el archivo APK que entrega el Banco. Entre con el mismo correo y contraseña. El ojo le permite ver lo que escribe. Si es su primer ingreso, firme los términos con el dedo, igual que en la web. La pantalla de inicio muestra los botones de su rol. Arriba está la campana con sus avisos. Si se queda sin señal, aparece una franja amarilla. La aplicación guarda lo que hizo y lo envía sola cuando vuelve la conexión.
+
+=== Capítulo 2 — Donante ===
+--- BLOQUE B15  (tomas 64–69, 405 caracteres) ---
+Al entrar como donante, ve su portal con lo que donó. Las tarjetas muestran sus donaciones recibidas, los kilos donados, sus aportes en dinero y cuántas entregas llevaron sus alimentos. Debajo ve cada producto que donó y en qué estado está. Para avisar una nueva donación, pulse "Donar". Agregue cada producto con su cantidad y su fecha de vencimiento. Si lo sabe, indique también el peso total en kilos.
+
+--- BLOQUE B16  (tomas 70–74, 464 caracteres) ---
+Indique si la llevará al Banco o si necesita que la recojan, con la fecha y la dirección. Puede adjuntar fotos de los productos. Pulse "Enviar". Su donación queda pendiente hasta que la bodega la reciba. En "Constancias de donación" descarga la constancia con número correlativo y valor en bolivianos, útil para su contabilidad. La constancia incluye los datos y el NIT del Banco, sus datos, el detalle de lo donado, la firma del responsable y el sello del Banco.
+
+--- BLOQUE B17  (tomas 75–79, 404 caracteres) ---
+Con "Mi certificado" descarga su certificado de reconocimiento en PDF. El certificado lleva el sello del Banco, un código y un QR para que cualquiera verifique que es auténtico. En el móvil, el donante ve las mismas cifras en su inicio. Desde el teléfono también puede donar: pulse "Donar", agregue los productos y tome fotos con la cámara. Y puede ver su certificado, guardarlo o enviarlo por WhatsApp.
+
+=== Capítulo 3 — Voluntario de bodega ===
+--- BLOQUE B18  (tomas 80–85, 467 caracteres) ---
+El voluntario trabaja en bodega. Su inicio muestra lo que llega hoy y lo que vence pronto. En "Agenda de recojos" ve qué donaciones hay que recoger, el día, la hora, el vehículo y el responsable. En "Donaciones" filtre por "Pendiente" para ver lo que falta recibir. Cuando llega la donación, pulse "Recibir". Revise cada producto. Escriba cuánto acepta y cuánto rechaza, con el motivo. Cada producto aceptado crea su propio lote. Lo rechazado no entra al inventario.
+
+--- BLOQUE B19  (tomas 86–91, 449 caracteres) ---
+Copie el lote del fabricante impreso en el envase. Sirve para encontrarlo si algún día el fabricante lo retira. Indique la fecha de vencimiento, o la fecha de consumo preferente si el producto la tiene. Si es un producto frío, registre la temperatura con la que llegó. Elija en qué ubicación de la bodega lo guarda. Adjunte las fotos y pulse "Confirmar recepción". Puede adjuntar fotos, videos o la planilla de pesaje como respaldo de la recepción.
+
+--- BLOQUE B20  (tomas 92–96, 476 caracteres) ---
+El sistema crea un lote por producto, con su código y su vencimiento, en un solo paso. En "Lotes" ve cuánto queda de cada lote y cuándo vence. Los más próximos a vencer salen primero. El color indica el estado: verde vigente, amarillo por vencer y rojo vencido. Un lote vencido ya no se puede entregar. Pulse "Etiqueta" para imprimir la etiqueta con código QR y pegarla en la caja. En "Movimientos" registra un traslado entre ubicaciones, un ajuste de inventario o una merma.
+
+--- BLOQUE B21  (tomas 97–101, 475 caracteres) ---
+Si un producto se dañó, elija "Merma" y escriba el motivo. El sistema nunca deja el inventario en negativo. En "Temperaturas" registra cada día la temperatura de las cámaras de frío. Si sale del rango, se genera un aviso. Si la temperatura salió del rango, escriba qué se hizo, por ejemplo, mover los productos a otra cámara. El voluntario también prepara las entregas que el coordinador aprobó. En el teléfono, el voluntario tiene botones grandes para el trabajo en bodega.
+
+--- BLOQUE B22  (tomas 102–107, 442 caracteres) ---
+Pulse "Recibir donación", elija la donación y confirme las cantidades. Puede tomar fotos, grabar un video o adjuntar un documento como respaldo. Si alguien llega sin aviso, pulse "Nueva donación" y regístrela en el momento. Con "Escanear etiqueta" apunte la cámara al QR del lote. Se abre el lote con su historia: de qué donación viene, sus movimientos y a quién se entregó. Desde "Temperaturas" registra las cámaras sin ir a la computadora.
+
+--- BLOQUE B23  (tomas 108–110, 222 caracteres) ---
+En "Stock" consulta cuánto hay de cada producto. Con "Movimiento" registra desde el teléfono un traslado, un ajuste o una merma. Y en "El viaje de un alimento" puede mostrar a las visitas el recorrido en tres dimensiones.
+
+=== Capítulo 4 — Coordinador ===
+--- BLOQUE B24  (tomas 111–114, 409 caracteres) ---
+El coordinador ve en su inicio el semáforo de vencimientos, el stock y las solicitudes por atender. En "Donantes" está el directorio de empresas, instituciones y personas que apoyan al Banco. Puede filtrarlos por departamento. Pulse el nombre de un donante para ver su ficha con todo lo que donó, los kilos y sus aportes. Si intenta registrar un donante que ya existe, el sistema le avisa para no duplicarlo.
+
+--- BLOQUE B25a  (tomas 115–116, 210 caracteres) — YA GENERADO ---
+En "Convenios" registra los acuerdos con los donantes, con sus fechas y su documento. Elija el donante, la frecuencia, las fechas de vigencia, los productos comprometidos, las condiciones y suba el PDF firmado.
+
+--- BLOQUE B25b  (toma 117) — YA GENERADO ---
+Un convenio no se edita: pulse "Nueva versión". La anterior queda guardada como reemplazada.
+
+--- BLOQUE B25c  (tomas 118–119, 124 caracteres) ---
+Los convenios que vencen pronto aparecen en sus avisos. En "Aportes" registra el dinero que entra. El saldo se calcula solo.
+
+--- BLOQUE B26  (tomas 120–124, 460 caracteres) ---
+Indique el donante, el monto en bolivianos, la fecha, la forma de pago y el comprobante. En "Proveedores" están las empresas a las que el Banco compra. En "Compras" registre una compra con sus productos. Si el saldo no alcanza, el sistema la rechaza. Agregue cada producto con su cantidad y su precio unitario, y adjunte la factura. El total se calcula solo. Cuando llega la compra, pulse "Recibir". Las cantidades deben coincidir exactamente con lo comprado.
+
+--- BLOQUE B27  (tomas 125–128, 397 caracteres) ---
+Al recibirla se crean los lotes con su ubicación, su fecha y la temperatura, igual que una donación. En "Constancias de donación" emite la constancia de cada donación o aporte. En "Organizaciones" están los comedores, hogares y centros que reciben alimento, también filtrables por departamento. Cada organización tiene su responsable, su zona, cuántas personas atiende y su documento de respaldo.
+
+--- BLOQUE B28  (tomas 129–132, 394 caracteres) ---
+Revise los datos de una organización nueva y cámbiela a "Verificada" para que pueda pedir alimentos. Pulse su nombre para ver el detalle con su historial de solicitudes y entregas. En rojo ve las visitas atrasadas y los documentos vencidos. En "Visitas de monitoreo" registra la visita con una lista de chequeo: si lleva registros, si tiene personal capacitado y si no cobra por los alimentos.
+
+--- BLOQUE B29  (tomas 133–137, 458 caracteres) ---
+Marque el resultado. Si quedó observada, escriba qué debe corregir; la próxima visita se programa sola en tres meses, y si está aprobada, en doce. Adjunte las fotos o el acta de la visita. En "Emergencias" registra una emergencia, como una inundación, para poder atenderla aunque no sea una organización. Registre el tipo, la zona, las personas afectadas y los datos de la autoridad que la reporta. En "Solicitudes" llegan los pedidos de las organizaciones.
+
+--- BLOQUE B30  (tomas 138–143, 442 caracteres) ---
+Abra una solicitud, revise lo pedido y pulse "Aprobar" o "Rechazar" con el motivo. Cada solicitud tiene una prioridad y la fecha para la que se necesita. En "Entregas", elija una solicitud aprobada y pulse "Entregar". El sistema elige solo los lotes que vencen primero y nunca entrega más de lo pedido. Escriba el nombre, el carnet y el teléfono de quien recibe, y cuántas personas se benefician. Adjunte la foto del acta firmada al recibir.
+
+--- BLOQUE B31  (tomas 144–147, 407 caracteres) ---
+Si no hay todo lo pedido, puede entregar una parte y completar el resto después. Al final genera un comprobante con número, para imprimir y firmar al recibir. Desde cualquier entrega puede seguir el camino hacia atrás: qué lotes salieron, de qué donación venían, qué donante la hizo y bajo qué convenio. En el detalle de un lote, el sistema verifica que lo disponible cuadre con la suma de sus movimientos.
+
+--- BLOQUE B32  (tomas 148–152, 450 caracteres) ---
+Si un fabricante retira un producto, vaya a "Retiros de producto" y escriba el lote del fabricante. El sistema bloquea esos lotes y le muestra a qué organizaciones se entregaron. Avise a cada una por WhatsApp desde el mismo botón y cierre el retiro registrando la merma. En "Informes" ve las gráficas de donaciones, entregas, stock y vencimientos. "Aprovechamiento" muestra los kilos entregados, la merma, el porcentaje aprovechado y el CO2 evitado.
+
+--- BLOQUE B33  (tomas 153–155, 300 caracteres) ---
+Cada informe se descarga en Excel o en PDF. En "Productos" registra cada alimento con su categoría, unidad, peso por unidad y valor de referencia en bolivianos. En "Ubicaciones" están las bodegas, cámaras y puntos de acopio. Un punto de acopio puede tener una campaña con fechas y una meta en kilos.
+
+=== Capítulo 5 — Organización ===
+--- BLOQUE B34  (tomas 156–162, 448 caracteres) ---
+La organización ve en su inicio las entregas recibidas y las personas alcanzadas. Para pedir alimentos, pulse "Pedir alimentos". Elija los productos, las cantidades y cuántas personas va a atender. Indique la prioridad y para qué fecha lo necesita. Pulse "Enviar". La solicitud queda pendiente hasta que el coordinador la apruebe. Cuando la aprueben, le llegará un aviso a la campana. En sus entregas ve qué recibió, de qué lotes y el comprobante.
+
+--- BLOQUE B35  (tomas 163–168, 427 caracteres) ---
+Cada mes, en "Reportes mensuales", informe cuántas personas atendió. El sistema cuenta a cada persona una sola vez en el mes, aunque haya recibido varias entregas. Si algo llegó mal, escriba un reclamo en "Mensajes" con el tema "Reclamo". En el móvil, la organización tiene sus cifras y el botón "Pedir alimentos". Puede hacer su pedido desde el teléfono en pocos pasos. Y enviar el informe del mes con las personas atendidas.
+
+=== Capítulo 6 — Administrador ===
+--- BLOQUE B36  (tomas 169–173, 402 caracteres) ---
+El administrador ve el tablero completo: stock, vencimientos, kilos entregados y personas alcanzadas. En "Usuarios" crea las cuentas del personal y elige su rol. Escriba el nombre, el correo, una contraseña inicial, el rol y el departamento donde trabaja. También activa las cuentas de donantes y organizaciones que se registraron. Para retirar a alguien, pulse "Desactivar". Su historial se conserva.
+
+--- BLOQUE B37  (tomas 174–178, 463 caracteres) ---
+En "Bitácora" ve cada cambio que se hizo en el sistema: quién, cuándo y desde qué dirección. Pulse un registro para ver el valor anterior y el nuevo de cada campo. En "Firmas de términos" ve quién firmó, cuándo y con qué firma. Desde ahí descarga el contrato de cada persona en PDF, con su firma, el sello del Banco, la fecha, la dirección IP y el código de verificación. En "Certificados" ve la lista de donantes y voluntarios que pueden recibir un certificado.
+
+--- BLOQUE B38  (tomas 179–182, 371 caracteres) ---
+Pulse "Emitir". El certificado se genera con el sello del Banco, un código y un QR. Si hubo un error, puede anularlo. Al verificarlo, saldrá como anulado. Cualquier persona puede verificar un certificado en la página de reconocimientos, escribiendo su código o escaneando el QR. En "Archivos" están todas las fotos y documentos subidos, con la tabla a la que pertenecen.
+
+--- BLOQUE B39  (tomas 183–185, 285 caracteres) ---
+En "Tareas automáticas" ve los procesos que corren solos: avisos de vencimiento, convenios por vencer y la limpieza de datos personales. Por privacidad, el carnet y el teléfono se borran solos después de veinticuatro meses. Además, la base de datos se respalda cifrada todos los días.
+
+=== Cierre ===
+--- BLOQUE B40  (tomas 186–187, 147 caracteres) ---
+Con esto conoce todo el sistema del Banco de Alimentos de Bolivia. El manual escrito sigue el mismo orden que este video. Gracias por su atención.
