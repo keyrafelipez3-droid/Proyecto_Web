@@ -201,7 +201,9 @@ function Hilo({ c, banco, volver, cambio }: { c: Conversacion; banco: boolean; v
   const [error, setError] = useState('');
   const fin = useRef<HTMLDivElement>(null);
 
-  useEffect(() => fin.current?.scrollIntoView({ block: 'end' }), [c.mensajes.length]);
+  useEffect(() => {
+    fin.current?.scrollIntoView({ block: 'end' });
+  }, [c.mensajes.length]);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
